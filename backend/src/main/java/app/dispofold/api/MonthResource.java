@@ -1,6 +1,7 @@
 package app.dispofold.api;
 
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -102,7 +103,8 @@ public class MonthResource {
 
     /**
      * Stores the period if it is based on the stored revision (header {@code If-Match} or body field
-     * {@code revision}); entries with unknown ids or dates outside the month are rejected. The answer is the stored
+     * {@code revision}); entries with unknown ids or dates outside the month are rejected, and so
+     * are new wishes and fixed duties on a resting shift. The answer is the stored
      * period (with the replaced duties' hours), {@code replacedCells}, the plan cells that added or changed fixed
      * duties replaced, and {@code planHash}; their undo sends them back as {@code restoreCells} and
      * {@code restoreHash} (see {@link PlanService#savePeriod}), and {@code "undo": true}, so that absences come back
@@ -132,11 +134,15 @@ public class MonthResource {
         }
         Period withMonth = new Period(ym, list(period.absences()), list(period.wishes()), list(period.fixed()),
                 list(period.previousDuties()));
-        DatasetValidator.Result result = DatasetValidator.validatePeriod(plans.dataset(), withMonth, store.rules());
-        if (!result.ok()) {
+        List<Issue> errors = new ArrayList<>(
+                DatasetValidator.validatePeriod(plans.dataset(), withMonth, store.rules()).errors());
+        if (errors.isEmpty()) {
+            plans.withoutNewResting(plans.dataset(), withMonth, errors);
+        }
+        if (!errors.isEmpty()) {
             throw new WebApplicationException(Response.status(Status.BAD_REQUEST).type(MediaType.APPLICATION_JSON)
-                    .entity(new PeriodRejected("period.invalid", Map.of("count", result.errors().size()),
-                            "Der Planungsmonat enthält Fehler und wurde nicht gespeichert", result.errors()))
+                    .entity(new PeriodRejected("period.invalid", Map.of("count", errors.size()),
+                            "Der Planungsmonat enthält Fehler und wurde nicht gespeichert", errors))
                     .build());
         }
         PlanService.PeriodSaved saved = plans.savePeriod(withMonth, revision, restore,

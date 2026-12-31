@@ -453,6 +453,14 @@ public class MasterDataService {
                 if (!Objects.equals(old.areaId(), moved.areaId())) {
                     moved = moved.withUsage(null);
                 }
+                // a body without it (a page that does not know it) keeps whether the shift rests
+                if (!object(kind, body).has("resting")) {
+                    moved = moved.withResting(old.resting());
+                }
+                if (moved.resting() && !old.resting()) {
+                    // a running solve may still assign the shift
+                    months.plans.keySet().forEach(plans::requireNotSolving);
+                }
                 item = moved;
                 if (!Objects.equals(old.areaId(), moved.areaId())) {
                     Dataset view = view(master);
@@ -554,7 +562,7 @@ public class MasterDataService {
                 f -> person.test(f.personId()), v -> person.test(v.personId()), c -> person.test(c.personId()));
         closed.addAll(refs.closed);
         int own = (int) master.restrictions.stream().filter(r -> id.equals(r.personId())).count();
-        require(Kind.PEOPLE, id, closed, refs.count + own, refs.open, confirm);
+        require(Kind.PEOPLE, id, closed, refs.count + own, refs.open, confirm, null);
         master.restrictions.removeIf(r -> id.equals(r.personId()));
         apply(months, refs);
         return refs.count + own;
@@ -564,7 +572,9 @@ public class MasterDataService {
         References refs = references(months, a -> false, w -> id.equals(w.shiftId()), f -> id.equals(f.shiftId()),
                 v -> id.equals(v.shiftId()), c -> id.equals(c.shiftId()));
         int own = (int) master.restrictions.stream().filter(r -> id.equals(r.shiftId())).count();
-        require(Kind.SHIFTS, id, refs.closed, refs.count + own, refs.open, confirm);
+        // instead of removing it, a shift of a closed month can rest
+        boolean rests = master.shifts.get(indexOf(Kind.SHIFTS, master, id)).resting();
+        require(Kind.SHIFTS, id, refs.closed, refs.count + own, refs.open, confirm, rests ? null : true);
         master.restrictions.removeIf(r -> id.equals(r.shiftId()));
         apply(months, refs);
         return refs.count + own;
@@ -578,7 +588,7 @@ public class MasterDataService {
         }
         int demand = (int) master.demand.stream().filter(r -> id.equals(r.areaId())).count();
         int people = (int) master.people.stream().filter(p -> list(p.areaIds()).contains(id)).count();
-        require(Kind.AREAS, id, Set.of(), demand + people, Set.of(), confirm);
+        require(Kind.AREAS, id, Set.of(), demand + people, Set.of(), confirm, null);
         master.demand.removeIf(r -> id.equals(r.areaId()));
         master.people.replaceAll(p -> !list(p.areaIds()).contains(id) ? p
                 : new Person(p.id(), p.firstName(), p.lastName(), p.shortName(), p.weeklyHours(),
@@ -593,7 +603,7 @@ public class MasterDataService {
     private int removeAbsenceType(Months months, String code, boolean confirm) {
         References refs = references(months, a -> code.equals(a.typeCode()), w -> false, f -> false, v -> false,
                 c -> false);
-        require(Kind.ABSENCE_TYPES, code, refs.closed, refs.count, refs.open, confirm);
+        require(Kind.ABSENCE_TYPES, code, refs.closed, refs.count, refs.open, confirm, null);
         apply(months, refs);
         return refs.count;
     }
@@ -642,10 +652,10 @@ public class MasterDataService {
     }
 
     private void require(Kind kind, String key, Set<YearMonth> closed, int count, Set<YearMonth> open,
-            boolean confirm) {
+            boolean confirm, Boolean canRest) {
         if (!closed.isEmpty()) {
             throw ApiErrors.error(Status.CONFLICT, "masterdata.inUseClosed",
-                    PlanService.params("kind", kind.param, "key", key, "months", join(closed)),
+                    PlanService.params("kind", kind.param, "key", key, "months", join(closed), "canRest", canRest),
                     "Kommt in einem abgeschlossenen Monat vor und kann nicht entfernt werden");
         }
         if (count > 0 && !confirm) {

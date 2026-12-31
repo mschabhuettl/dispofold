@@ -72,6 +72,9 @@ class ImportTest {
     @jakarta.inject.Inject
     javax.sql.DataSource dataSource;
 
+    @jakarta.inject.Inject
+    app.dispofold.store.Store store;
+
     @Test
     void usualLengthsSetInDispofoldSurviveEveryImportAsLongAsThePersonStays() throws Exception {
         // a clean store: a month closed by another test would keep a person the file leaves out
@@ -355,7 +358,12 @@ class ImportTest {
             reimport(new app.dispofold.model.Dataset(d.format(), d.version(), d.source(), d.areas(),
                     d.shifts().stream().filter(s -> !s.id().equals("DR-N")).toList(), d.demand(), d.holidays(),
                     d.absenceTypes(), d.people(), d.restrictions(), d.history(), d.periods()));
-            // the rest at the month start cannot be checked against it: the state says so
+            // it rests from then on, so the rest at the month start is still checked against it
+            given().get("/api/plans/" + month).then().statusCode(200).body("previousUnknownShifts", equalTo(0));
+            // an import of an older version left the master data without it: the state says it cannot be checked
+            app.dispofold.model.Dataset now = store.dataset().orElseThrow();
+            store.saveDataset(now.withShifts(now.shifts().stream().filter(s -> !s.id().equals("DR-N")).toList()),
+                    store.datasetState().ids(), true);
             given().get("/api/plans/" + month).then().statusCode(200).body("previousUnknownShifts", equalTo(1));
         } finally {
             given().post("/api/plans/" + previous + "/reopen").then().statusCode(200);

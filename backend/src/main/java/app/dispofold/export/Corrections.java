@@ -250,7 +250,8 @@ public final class Corrections {
         }
         // how the order of an area counts stays on every import, like the order itself: no note for it
         master(notes, "area", withoutModes(base.areas()), withoutModes(current.areas()), Area::id);
-        master(notes, "shift", base.shifts(), current.shifts(), ShiftType::id);
+        // that a shift rests stays on every import too
+        master(notes, "shift", base.withoutResting().shifts(), current.withoutResting().shifts(), ShiftType::id);
         // the credit and the whole day setting stay on every import that has none for the type: no note for them
         master(notes, "absenceType", withoutKept(base.absenceTypes()), withoutKept(current.absenceTypes()),
                 AbsenceType::code);

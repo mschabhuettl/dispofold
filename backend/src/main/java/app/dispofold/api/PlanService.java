@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -35,6 +36,7 @@ import org.jboss.logging.Logger;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import app.dispofold.importclient.Issue;
 import app.dispofold.model.Absence;
 import app.dispofold.model.AbsenceType;
 import app.dispofold.model.Area;
@@ -90,10 +92,13 @@ public class PlanService {
      *        data no longer have; the rules at the month start do not see them
      * @param previousIntoProtectedDay the previous month's duties into the first day of the month protected as a whole
      *        day: hard in the previous month, named here without counting them
+     * @param restingDuties the duties of an open month on a shift that rests (ShiftType#resting): they stay as they
+     *        are, but nothing sets one again, so the plan names them, without counting them
      */
     public record PlanState(Plan plan, boolean solving, long elapsedMillis, Integer hardViolations, boolean stale,
             boolean previousMonthChanged, boolean previousFromPlan, long improvedMillis, Instant issued,
-            boolean timeLimitReached, int previousUnknownShifts, List<PreviousDuty> previousIntoProtectedDay) {
+            boolean timeLimitReached, int previousUnknownShifts, List<PreviousDuty> previousIntoProtectedDay,
+            List<PlanAssignment> restingDuties) {
     }
 
     /**
@@ -275,14 +280,17 @@ public class PlanService {
         Instant issued = stored == null ? null : stored.issued();
         int unknown = previousUnknownShifts(month);
         List<PreviousDuty> intoProtected = previousIntoProtectedDay(month);
+        List<PlanAssignment> onResting = plan.status() == PlanStatus.CLOSED ? List.of()
+                : store.dataset().map(PlanService::resting).map(resting -> plan.assignments().stream()
+                        .filter(a -> resting.contains(a.shiftId())).toList()).orElse(List.of());
         if (run != null) {
             return new PlanState(plan, true, Math.max(run.elapsedMillis, (System.nanoTime() - run.started) / 1_000_000),
                     run.hardViolations, stale, previousChanged, fromPlan, run.elapsedMillis, issued, false, unknown,
-                    intoProtected);
+                    intoProtected, onResting);
         }
         return new PlanState(plan, isSolving(month), stored == null ? 0 : stored.elapsedMillis(),
                 hardViolations, stale, previousChanged, fromPlan, 0, issued,
-                stored != null && stored.timeLimitReached(), unknown, intoProtected);
+                stored != null && stored.timeLimitReached(), unknown, intoProtected, onResting);
     }
 
     /**
@@ -332,8 +340,13 @@ public class PlanService {
 
     /** {@link #input(YearMonth, List)} with this period of the month instead of the stored one. */
     private PlanningInput input(Period p, List<PlanAssignment> assignments) {
+        return input(p, assignments, isClosed(p.month()));
+    }
+
+    /** The same; a closed month is evaluated as if no shift rested, so that its numbers and fingerprint stay. */
+    private PlanningInput input(Period p, List<PlanAssignment> assignments, boolean closed) {
         YearMonth month = p.month();
-        Dataset d = dataset();
+        Dataset d = closed ? dataset().withoutResting() : dataset();
         Dataset full = new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), d.demand(),
                 d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), store.mergedHistory(d.history()),
                 List.of(absencesOf(month.minusMonths(1)), absencesOf(month.plusMonths(1))));
@@ -615,6 +628,7 @@ public class PlanService {
             if (expected != null) {
                 requireCell(p, cell.personId(), cell.date(), expected);
             }
+            requireAwake(dataset(), p, List.of(cell));
             return saveCells(month, p, List.of(cell));
         }
     }
@@ -638,6 +652,62 @@ public class PlanService {
             throw ApiErrors.error(Status.BAD_REQUEST, "cell.compRestWithShift",
                     "Ein Ersatzruhetag hat keinen Dienst");
         }
+    }
+
+    /** The ids of the shifts that rest. */
+    private static Set<String> resting(Dataset d) {
+        return d.shifts().stream().filter(ShiftType::resting).map(ShiftType::id).collect(Collectors.toSet());
+    }
+
+    /** 409 cell.restingShift when one of these cells sets a duty on a resting shift that the plan does not have there. */
+    private static void requireAwake(Dataset d, Plan p, List<PlanAssignment> cells) {
+        Set<String> resting = resting(d);
+        for (PlanAssignment c : cells) {
+            if (resting.contains(c.shiftId()) && !c.shiftId().equals(cellOf(p, c.personId(), c.date()).shiftId())) {
+                throw restingShift(Status.CONFLICT, "cell.restingShift", c);
+            }
+        }
+    }
+
+    private static WebApplicationException restingShift(Status status, String code, PlanAssignment c) {
+        return ApiErrors.error(status, code,
+                params("shiftId", c.shiftId(), "personId", c.personId(), "date", c.date().toString()),
+                "Die Schicht ruht und lässt sich in offenen Monaten nicht mehr planen");
+    }
+
+    /**
+     * This period without the wishes and fixed duties of an open month on a shift resting in {@code d} that the stored
+     * period does not have; {@code left} gets one entry for each. The ones it has stay, and a duty of the previous
+     * month is no planning.
+     */
+    Period withoutNewResting(Dataset d, Period period, List<Issue> left) {
+        Set<String> resting = resting(d);
+        if (resting.isEmpty() || isClosed(period.month())) {
+            return period;
+        }
+        Period stored = period(period.month());
+        List<Wish> wishes = new ArrayList<>();
+        for (Wish w : list(period.wishes())) {
+            if (resting.contains(w.shiftId()) && !list(stored.wishes()).contains(w)) {
+                left.add(restingInput("wish", w.shiftId(), w.personId(), w.date()));
+            } else {
+                wishes.add(w);
+            }
+        }
+        List<FixedAssignment> fixed = new ArrayList<>();
+        for (FixedAssignment f : list(period.fixed())) {
+            if (resting.contains(f.shiftId()) && !list(stored.fixed()).contains(f)) {
+                left.add(restingInput("fixed", f.shiftId(), f.personId(), f.date()));
+            } else {
+                fixed.add(f);
+            }
+        }
+        return new Period(period.month(), period.absences(), wishes, fixed, period.previousDuties());
+    }
+
+    private static Issue restingInput(String kind, String shiftId, String personId, LocalDate date) {
+        return new Issue("period.restingShift",
+                params("kind", kind, "shiftId", shiftId, "personId", personId, "date", date.toString()));
     }
 
     /** The cell of a person on a day as stored; a free, unpinned cell when the plan has none. */
@@ -775,6 +845,16 @@ public class PlanService {
             for (PlanAssignment a : after) {
                 requireCell(p, a.personId(), a.date(), new CellEdit.Expected(a.shiftId(), a.compRest(), a.pinned()));
             }
+            // a duty on a resting shift may only move back
+            List<String> now = after.stream().map(PlanAssignment::shiftId).toList();
+            List<String> then = before.stream().map(PlanAssignment::shiftId).toList();
+            Set<String> resting = resting(d);
+            for (PlanAssignment b : before) {
+                if (resting.contains(b.shiftId())
+                        && Collections.frequency(then, b.shiftId()) > Collections.frequency(now, b.shiftId())) {
+                    throw restingShift(Status.CONFLICT, "cell.restingShift", b);
+                }
+            }
             return saveCells(month, p, before);
         }
     }
@@ -784,7 +864,7 @@ public class PlanService {
      * outside the month (400), the same person twice, nothing to swap or two days without a duty in both cells
      * (400 swap.*), a cell that changed since the sender saw it (409 plan.cellConflict), compensatory rest, a day
      * fixed under Eingaben, a duty on a day of absence or in an area that is not the person's, and on two days a
-     * person not free on the other day (409 swap.*).
+     * person not free on the other day (409 swap.*), and a duty on a resting shift (409 cell.restingShift).
      */
     private List<PlanAssignment> swapped(YearMonth month, Plan p, SwapRequest r) {
         if (r == null || r.a() == null || r.b() == null) {
@@ -842,6 +922,7 @@ public class PlanService {
                     new PlanAssignment(a.personId(), b.date(), cb.shiftId(), false, true),
                     new PlanAssignment(b.personId(), a.date(), ca.shiftId(), false, true));
         }
+        requireAwake(d, p, after);
         Period period = period(month);
         for (PlanAssignment c : after) {
             Map<String, Object> at = params("personId", c.personId(), "date", c.date().toString());
@@ -1285,6 +1366,14 @@ public class PlanService {
                             "Ungültige Zeile im Plan");
                 }
             }
+            Set<String> resting = resting(d);
+            Plan stored = plan(month);
+            for (PlanAssignment a : cells) {
+                if (resting.contains(a.shiftId())
+                        && !a.shiftId().equals(cellOf(stored, a.personId(), a.date()).shiftId())) {
+                    throw restingShift(Status.BAD_REQUEST, "planImport.restingShift", a);
+                }
+            }
             // a status the file cannot keep becomes STOPPED for that reason; a STOPPED plan keeps its reason (none in
             // files from before the reason was kept)
             boolean unusable = plan.status() == null || plan.status() == PlanStatus.SOLVING
@@ -1406,7 +1495,8 @@ public class PlanService {
                         params("month", month.toString(), "previous", month.minusMonths(1).toString()),
                         "Zuerst den Vormonat abschließen");
             }
-            PlanningInput in = input(month);
+            // evaluated as the closed month it becomes
+            PlanningInput in = input(period(month), p.assignments(), true);
             PlanAnalysis analysis = facade().analyze(in);
             Map<String, Double> weekly = new HashMap<>();
             in.dataset().people().forEach(person -> weekly.put(person.id(), person.weeklyHours()));
@@ -1417,9 +1507,20 @@ public class PlanService {
                             s.compRestEarned(), weekly.get(s.personId()), s.freeDaysOpenAfter()))
                     .toList();
             StoredPlan stored = store.plan(month).orElseThrow();
-            store.saveHistoryAndPlan(entries, with(p, PlanStatus.CLOSED, p.score(), p.assignments()),
-                    stored.hardViolations(), stored.elapsedMillis());
-            return entries;
+            String before = inputHash(month);
+            String after = inputHash(in);
+            if (before.equals(after) || !before.equals(stored.inputHash())) {
+                store.saveHistoryAndPlan(entries, with(p, PlanStatus.CLOSED, p.score(), p.assignments()),
+                        stored.hardViolations(), stored.elapsedMillis());
+                return entries;
+            }
+            // planned while a shift rested, which counts for nothing from now on: score, count and fingerprint too
+            return store.transaction(() -> {
+                store.saveHistoryAndPlan(entries, with(p, PlanStatus.CLOSED, analysis.score(), p.assignments()),
+                        analysis.hardViolations(), stored.elapsedMillis());
+                store.savePlanInputs(month, after, stored.previousHash());
+                return entries;
+            });
         });
     }
 

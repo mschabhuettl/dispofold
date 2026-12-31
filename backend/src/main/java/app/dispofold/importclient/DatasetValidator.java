@@ -66,7 +66,7 @@ public final class DatasetValidator {
         DatasetValidator v = new DatasetValidator();
         if (d == null || !Dataset.FORMAT.equals(d.format())) {
             v.error("import.format");
-        } else if (d.version() != Dataset.VERSION) {
+        } else if (d.version() != Dataset.VERSION && d.version() != Dataset.VERSION_RESTING) {
             v.error("import.version", "version", d.version());
         } else {
             v.master(d, rules == null ? Rules.defaults() : rules);
@@ -146,7 +146,8 @@ public final class DatasetValidator {
             if (minutes <= 0) {
                 minutes += 24 * 60;
             }
-            if (minutes > maxMinutes) {
+            // nobody plans a resting shift: one kept for a closed month blocks nothing after the rule was lowered
+            if (minutes > maxMinutes && !s.resting()) {
                 error("import.shiftTooLong", "shiftId", s.id(), "minutes", minutes, "maxMinutes", maxMinutes);
             }
         });

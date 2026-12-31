@@ -259,6 +259,27 @@ class RosterBuilderTest {
     }
 
     @Test
+    void aRestingShiftIsNotChosenAndCoversNothingForARareOne() {
+        // DR-M (none in the history) lies inside DR-T: left to planners, unless DR-T rests
+        LocalDate day = LocalDate.of(2027, 1, 12);
+        PlanningInput base = rareInput(java.util.Map.of("DR-M", 0.0), List.of(
+                new PlanAssignment("P0009", day.plusDays(1), "DR-T", false, false)));
+        Dataset resting = base.dataset().withShifts(base.dataset().shifts().stream()
+                .map(s -> s.withResting(s.id().equals("DR-T"))).toList());
+        Roster r = new RosterBuilder(new PlanningInput(resting, base.period(), base.rules(), base.assignments()))
+                .build();
+        DutyCell free = cell(r, "P0009", day);
+        assertThat(free.getOptions()).extracting(ShiftOption::getId).contains("DR-M", "DR-A", "DR-N")
+                .doesNotContain("DR-T");
+        assertThat(free.getOnRequest()).doesNotContain("DR-M");
+        // the duty that is there stays, without being one the planners fixed
+        DutyCell kept = cell(r, "P0009", day.plusDays(1));
+        assertThat(kept.getShift().getId()).isEqualTo("DR-T");
+        assertThat(kept.isPinned()).isTrue();
+        assertThat(kept.isPlannerPinned()).isFalse();
+    }
+
+    @Test
     void aShiftAlmostNeverWorkedStaysOnTheLastDayWhereOnlyAShiftOfTheNextMonthCoversIt() {
         // DR on Sundays also 23:00-08:00 (a window over midnight, as an import writes them) and DR-X 22:00-08:00
         // (none in the history): its hour from 07:00 on Monday only DR-T of that Monday covers

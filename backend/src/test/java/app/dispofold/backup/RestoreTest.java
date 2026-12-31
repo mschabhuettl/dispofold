@@ -1385,6 +1385,29 @@ class RestoreTest {
     }
 
     @Test
+    void onlyABackupWithARestingShiftHasVersion2WhichAnOlderProgramRefuses() throws Exception {
+        assertThat(BackupFile.VERSION).isEqualTo(1);
+        check(initial, PASSWORD).then().statusCode(200).body("version", equalTo(1));
+        io.restassured.path.json.JsonPath data = given().get("/api/dataset").then().extract().jsonPath();
+        Map<String, Object> shift = new java.util.HashMap<>(data.getMap("shifts[0]"));
+        shift.put("resting", true);
+        given().contentType(ContentType.JSON).header("If-Match", data.getLong("revision")).body(shift)
+                .put("/api/dataset/shifts/" + shift.get("id")).then().statusCode(200);
+        byte[] resting = backup();
+        check(resting, PASSWORD).then().statusCode(200).body("version", equalTo(2));
+        // in the baseline only: an older program would take it over from there
+        sql("update dataset set baseline = doc");
+        shift.put("resting", false);
+        given().contentType(ContentType.JSON).header("If-Match", revision("/api/dataset")).body(shift)
+                .put("/api/dataset/shifts/" + shift.get("id")).then().statusCode(200);
+        check(backup(), PASSWORD).then().statusCode(200).body("version", equalTo(2));
+        restore(initial, PASSWORD).then().statusCode(200);
+        check(backup(), PASSWORD).then().statusCode(200).body("version", equalTo(1));
+        restore(resting, PASSWORD).then().statusCode(200);
+        given().get("/api/dataset").then().body("shifts[0].resting", is(true));
+    }
+
+    @Test
     void aBackupWithWeightsOrPluginSettingsNewerThanThisProgramKnowsIsRefused() throws Exception {
         given().contentType(ContentType.JSON).body(given().get("/api/rules").then().extract().asString())
                 .put("/api/rules").then().statusCode(200);

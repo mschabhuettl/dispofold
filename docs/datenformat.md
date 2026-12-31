@@ -2,13 +2,13 @@
 
 Die Werkzeuge tauschen zwei JSON-Dokumente aus:
 
-- **Datensatz** (`dispofold/dataset`, Version 2): Stammdaten und Planungsmonate. Jede Datenquelle liefert
+- **Datensatz** (`dispofold/dataset`, Version 2, mit einer ruhenden Schicht Version 3): Stammdaten und Planungsmonate. Jede Datenquelle liefert
   genau dieses Dokument (ein Export aus dem bisherigen Planungssystem, die synthetischen Demodaten, andere
   Systeme). Es wird unter **Daten übernehmen > Übernehmen** eingelesen und übernommen.
 - **Plan** (`dispofold/plan`): der Dienstplan eines Monats. Das ist das JSON-Exportformat; ein
   exportierter Plan lässt sich wieder importieren.
 
-Dazu kommt die **Vollsicherung** (`dispofold/backup`, Version 1, Endung `.dfsicherung`): alle Daten einer
+Dazu kommt die **Vollsicherung** (`dispofold/backup`, Version 1, mit einer ruhenden Schicht Version 2, Endung `.dfsicherung`): alle Daten einer
 Instanz in einer verschlüsselten Datei, siehe [Vollsicherung](#vollsicherung) unten.
 
 Allgemeine Regeln:
@@ -20,7 +20,7 @@ Allgemeine Regeln:
   `HOL` für Feiertage.
 - Ids sind Zeichenketten. Personen-Ids sind interne Ids; sie sind das Einzige, was in Logs erscheint.
 - Endet eine Schicht oder ein Bedarfsfenster nicht nach dem Beginn (`end <= start`), endet es am Folgetag.
-- Unbekannte Schlüssel werden ignoriert. Ein JSON-Schema für Version 2 liegt in
+- Unbekannte Schlüssel werden ignoriert. Ein JSON-Schema für Version 2 und 3 liegt in
   [`dataset.schema.json`](dataset.schema.json); Beispieldateien, die angenommen oder abgelehnt werden,
   liegen in `tests/fixtures/contract/accept` und `tests/fixtures/contract/reject`.
 
@@ -108,6 +108,7 @@ leer sein. Felder, die im Beispiel `null` sind, dürfen fehlen.
 | shift | `category` | `EARLY`, `DAY`, `LATE`, `NIGHT`; fehlt sie, wird sie aus den Zeiten abgeleitet |
 | shift | `unpopular` | „Fair verteilen“: Dienste dieser Schicht werden über die Fairness gleichmäßig auf alle verteilt, die sie machen können. Nur setzen, wo das gewollt ist; Nachtschichten brauchen es nicht, sie haben ihre eigene Fairness-Regel |
 | shift | `usage` | optional: Anteil der Schicht an den Diensten ihres Bereichs in den Monaten der Historie, von 0 bis 1 (0,25 heißt: jeder vierte Dienst des Bereichs war auf dieser Schicht). Ein Import schreibt es (die Import-Erweiterung aus den Diensten der Historie). Die Regel „Gewohnte Schichten“ meidet Schichten, deren Anteil unter einer Schwelle liegt; unter 1 % (auch 0, eine Schicht ohne Dienst in der Historie) plant das Programm sie nur von Hand, wo eine nicht seltene Schicht ihres Bereichs jeden Mindestbedarf deckt, den sie berührt (ab 0.59.0). Fehlt es, gilt die Schicht als gewohnt |
+| shift | `resting` | optional: `true`, wenn die Schicht ruht (siehe [Ruhende Schichten](#ruhende-schichten)). Wird nur geschrieben, wenn `true`; der Datensatz hat dann `version` 3 |
 | demand | `days` / `date` | Gültigkeit: Tagestypen `MON`..`SUN`, `HOL`, oder ein einzelnes Datum |
 | demand | `from`, `to`, `min`, `max` | Zeitfenster und Mindest- (optional Höchst-) Besetzung des Bereichs. Überlappende Fenster zählen zusammen. Die Import-Erweiterung schreibt den Bedarf aus der Historie nach Mitternacht als ineinander liegende Fenster, die alle beim letzten Beginn vor Mitternacht anfangen: ein Fenster, das in den Morgen reicht, deckt die Stunden davor mit. Ist die Besetzung früh in der Nacht höher als später, kann die Höchstbesetzung früh in der Nacht darum über der Historie liegen, um so viel, wie die Besetzung danach abnimmt (etwa einer bis 05:00 nötig, danach höchstens einer: geschrieben 1 bis 2 bis 05:00, danach 0 bis 1); Mindestbesetzungen bleiben, wie sie waren |
 | absenceType | `code` | Code, auf den sich Abwesenheiten beziehen |
@@ -197,6 +198,25 @@ Korrekturdatei nur die Änderungen seit dem Import.
 Die Version des Datensatzes bleibt 2: Ältere Versionen von Dispofold ignorieren den Abschnitt wie jeden
 unbekannten Schlüssel.
 
+### Ruhende Schichten
+
+Eine ruhende Schicht (`"resting": true`) bleibt für die abgeschlossenen Monate, die sie verwenden: Sie werden
+ausgewertet und exportiert, als ruhte sie nicht. In offenen Monaten lässt sie sich nicht mehr planen (siehe
+[Regeln](regeln.md)).
+
+- Ein Datensatz mit mindestens einer ruhenden Schicht hat `version` 3, jeder andere 2. Sonst sind beide gleich.
+  Programme vor den ruhenden Schichten übergehen unbekannte Schlüssel und würden die Schicht planen; Version 3 lehnen
+  sie mit `import.version` ab. Dateien ohne ruhende Schicht bleiben Byte für Byte, wie sie waren, und lassen sich in
+  beiden Richtungen austauschen.
+- Gelesen werden beide Versionen, auch Version 3 ohne ruhende Schicht. Eine Datei mit Version 2 und
+  `"resting": true` schreibt Dispofold nie; es liest sie wie Version 3. Wer Dateien selbst erzeugt, muss 3 schreiben,
+  sonst plant ein älteres Programm die Schicht.
+- Fehlt eine Schicht in einem neuen Import und verwendet sie ein abgeschlossener Monat (Plan, Wünsche, Vorgaben oder
+  Vormonatsdienste), bleibt sie als ruhende Schicht, mit ihrem Bereich und ihren Einschränkungen. Die Antwort nennt
+  sie als Warnung `import.restingForClosedMonth`. Neue Wünsche und Vorgaben mit einer ruhenden Schicht in offenen
+  Monaten übernimmt ein Import nicht (Warnung `period.restingShift` je Eintrag), auch nicht aus einem eigenen Export
+  in eine leere Instanz; für einen vollständigen Umzug ist die Vollsicherung da. Verwendet sie kein abgeschlossener Monat, fällt sie weg wie bisher.
+
 ### Prüfung beim Import
 
 Version 1 wird nicht mehr angenommen. Ein Datensatz wird nur als Ganzes übernommen: Findet die Prüfung
@@ -206,7 +226,7 @@ Warnungen betreffen harmlose Fälle; der Import läuft trotzdem.
 
 Abgelehnt wird insbesondere:
 
-- falsches `format` oder eine andere `version` als 2;
+- falsches `format` oder eine andere `version` als 2 oder 3;
 - ein Datensatz ohne Personen oder ohne Schichten;
 - fehlende Pflichtwerte: Ids, Beginn und Ende einer Schicht, `from` und `to` einer Bedarfsregel, Datum
   von Feiertagen, Abwesenheiten, Wünschen, Vorgaben und Vormonatsdiensten, die Listen des Datensatzes
@@ -284,7 +304,7 @@ der Monat des Eintrags.
 | Code | Parameter | Bedeutung |
 |---|---|---|
 | `import.format` | | kein Datensatz (`format` ist nicht `dispofold/dataset`) |
-| `import.version` | `version` | Version wird nicht unterstützt (nur 2) |
+| `import.version` | `version` | Version wird nicht unterstützt (nur 2 und 3) |
 | `import.noPeople` | | keine Personen |
 | `import.noShifts` | | keine Schichten |
 | `import.missingField` | `kind`, `field`, `index`, `month` | Pflichtwert oder Pflichtliste fehlt (`field` fehlt, wenn der ganze Eintrag `null` ist) |
@@ -314,7 +334,7 @@ der Monat des Eintrags.
 | `import.usualLengths` | `personId`, `lengths` | Übliche Dienstlänge (`usualLengths`): ein Wert ist keine der Grenzen 0, 8, 10, 12 oder kommt doppelt vor |
 | `import.areaPriority` | `personId` | Vorrang (`areaPriority`): ein Platz ist keine ganze Zahl ab 1 |
 | `import.badDutyHistory` | `personId` | Dienste der Historie (`dutyHistory`): ein Teil fehlt, die Summen von `shifts` und `hours` sind verschieden, eine Anzahl ist negativ, eine Länge keine Zahl über 0 bis 24 Stunden, oder die Monate (`months`) sind falsch benannt, selbst fehlerhaft oder ergeben zusammen andere Anzahlen |
-| `import.shiftTooLong` | `shiftId`, `minutes`, `maxMinutes` | Schicht ist länger als die Höchstdauer eines Dienstes (`maxDutyHours`) |
+| `import.shiftTooLong` | `shiftId`, `minutes`, `maxMinutes` | Schicht ist länger als die Höchstdauer eines Dienstes (`maxDutyHours`); eine ruhende Schicht wird darauf nicht geprüft |
 | `import.shiftIdReserved` | `shiftId` | Schicht-Id `ER` ist für Ersatzruhe reserviert |
 
 ### Warnungen
@@ -327,7 +347,7 @@ der Monat des Eintrags.
 
 ## Vollsicherung
 
-Eine Vollsicherung (`dispofold/backup`, Version 1) enthält alle Daten einer Instanz: Stammdaten mit dem Stand
+Eine Vollsicherung (`dispofold/backup`, Version 1 oder 2) enthält alle Daten einer Instanz: Stammdaten mit dem Stand
 des letzten Imports, Eingaben der Monate, Pläne, die Zähler geschlossener Monate, Regeln, geladene Korrekturen
 und die Einstellungen der Erweiterungen. Nicht enthalten sind Passwörter und Anmeldedaten (die Server-Logins
 stehen in `APP_USERS`, das Desktop-Passwort steckt nur im Schlüssel der Datenbank), die auf diesem Rechner
@@ -341,7 +361,9 @@ Gelesen wird nur, was hier steht, in genau dieser Form; alles andere macht die D
 (`backup.invalid`). Die allgemeine Regel dieses Dokuments, unbekannte Felder zu übergehen, gilt für die
 Vollsicherung nicht. Jede Änderung an Schlüsselableitung, Verschlüsselung, Aufteilung in Blöcke oder an den Arten
 der Werte bekommt eine neue `version`, damit ältere Programme sie mit `backup.newer` ablehnen statt mit
-`backup.invalid`. Fest für jede Version bleiben nur die Hülle und die Felder `format` und `version` des Kopfes.
+`backup.invalid`. Version 2 hat dieselbe Form wie Version 1 und steht nur, wenn die Stammdaten oder ihr Stand des
+letzten Imports eine [ruhende Schicht](#ruhende-schichten) haben: Ein Programm, das sie nicht kennt, würde sie nach
+dem Wiederherstellen planen und lehnt die Sicherung so ab. Jede andere Sicherung bleibt Version 1. Fest für jede Version bleiben nur die Hülle und die Felder `format` und `version` des Kopfes.
 Die Hülle ist die Datei, wie sie unter **Datei** beschrieben ist (höchstens 1 GiB, das ZIP mit genau diesen zwei
 Einträgen in genau dieser Form), und darin der Kopf: entpackt höchstens 64 KiB, passend zu seiner Prüfsumme, ein
 JSON-Objekt in UTF-8 wie unten beschrieben, ohne doppelte Namen. Der Kopf ist striktes JSON (RFC 8259) mit festen
@@ -379,7 +401,7 @@ Passwort lesbar, aber erst nach dem ersten geprüften Block verwendet; UTF-16, U
 
 - Genau diese Felder, jedes einmal (doppelte Namen machen die Datei ungültig), die Reihenfolge ist frei.
 - `version`, `iterations`, `blockSize` und die Zeilenzahlen sind ganze Zahlen ohne Nachkommastellen.
-- `version`: eine ganze Zahl ab 1 mit höchstens 1000 Ziffern; jede größer als 1 ist neuer (auch 2147483648 oder
+- `version`: eine ganze Zahl ab 1 mit höchstens 1000 Ziffern; jede größer als 2 ist neuer (auch 2147483648 oder
   eine noch längere), 0, negative Zahlen, Zahlen mit Nachkommastellen oder Exponent (`2.0`, `2e0`) oder mehr
   Ziffern und Text sind ungültig.
 - Zeilenzahlen: 0 bis 9 223 372 036 854 775 807 (vorzeichenbehaftet 64 Bit, nicht negativ).
@@ -395,7 +417,7 @@ Passwort lesbar, aber erst nach dem ersten geprüften Block verwendet; UTF-16, U
 - Gelesen wird nur mit 600 000 bis 2 000 000 Iterationen (geschrieben werden 600 000), Salz 16 Byte, Präfix 8 Byte,
   Prüfwert 32 Byte und Blockgröße 1 048 576. Base64 nach RFC 4648 mit Auffüllung (`=`); ohne sie ist der Wert
   ungültig. Salz und Präfix sind je Datei neu und zufällig.
-- Ist `version` größer als 1 oder `schema` neuer als die Datenbank des Programms, wird die Sicherung schon vor
+- Ist `version` größer als 2 oder `schema` neuer als die Datenbank des Programms, wird die Sicherung schon vor
   der Frage nach dem Passwort abgelehnt (`backup.newer`, mit `program`, falls es dem Muster oben entspricht, sonst
   `?`).
 - „Die rohen Bytes von `manifest.json`“ (unten) sind der entpackte Inhalt dieses Eintrags, so wie er in der Datei
