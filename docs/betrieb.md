@@ -188,6 +188,8 @@ eine Begrenzung je Benutzeradresse braucht, richtet sie im Proxy ein.
   es), sonst lehnt das Programm beides mit `backup.noCreateRight` ab; die Meldung nennt die Anweisung mit den
   eigenen Namen. Erteilen, als Besitzer oder Administrator der Datenbank:
   `GRANT CREATE ON DATABASE dienstplanung TO dienstplanung;` (mit den eigenen Namen).
+- Ab 0.79.0 bricht das Backend den Start ab, wenn die Datenbank die Anmeldung nicht innerhalb von 15 Sekunden
+  beantwortet; `?loginTimeout=<Sekunden>` in der JDBC-Adresse `DB_URL` des Backends (in `docker-compose.yml`) ändert die Grenze.
 - Wer das Backend mit eigener Konfiguration startet, lässt `quarkus.datasource.jdbc.validate-on-borrow` eingeschaltet
   (in Dispofolds `application.properties` auf `true` gesetzt; die Voreinstellung von Quarkus ist `false`): Ohne sie wurde auf H2 nach einem seltenen Datenbankfehler eine geschlossene Verbindung
   wieder ausgegeben, und die folgenden Anfragen scheiterten; auf PostgreSQL schadet die Prüfung nicht.

@@ -135,7 +135,8 @@ const ctx = {
   /** Dataset, loaded once per view (see render) and again after an import or a change of master data. */
   dataset: () => datasetCache.get(),
   invalidateDataset: () => datasetCache.invalidate(),
-  navigate: (path) => { location.hash = `#/${path}`; },
+  /** To another page. Nothing once the view was left: an answer that comes late does not take the page now shown away. */
+  navigate(path) { if (this === shown) location.hash = `#/${path}`; },
   /**
    * Switches the planning month, e.g. to the month of freshly imported data. quiet: only on a page that does not
    * belong to a month, which then stays as it is (with what it shows, e.g. the result of an import); on a month page

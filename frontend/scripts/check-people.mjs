@@ -807,6 +807,8 @@ try {
   await conflict('people');
   await personButton('Person entfernen').click();
   await typing.locator('#toast', { hasText: 'nicht entfernt' }).waitFor();
+  check('person: removing refused after a conflict with something typed: the message names the way to the newer version',
+    /„Abbrechen“ im Formular/.test(await typing.textContent('#toast')), await typing.textContent('#toast'));
   check('person: removing refused after a conflict: the input stays and still asks', await typing.inputValue('#f-shortName') === 'NEU5'
     && await closing() === `false ${UNSAVED}`, await typing.inputValue('#f-shortName'));
   let sentOn;
@@ -932,12 +934,42 @@ try {
     && await closing() === `false ${UNSAVED}`, `${await ticks()} / ${await typing.textContent('#people-chosen')}`);
   check('people list: the message says that the choice stays', /Auswahl/.test(await typing.textContent('#toast')), await typing.textContent('#toast'));
   await leave(true);
+  // a second click while the newer version is still being read
+  await openList();
+  await oneBox.check();
+  await typing.check('input[data-bulk-usual="12"]');
+  let refusedTimes = 0;
+  await typing.route('**/api/dataset/usual-lengths', (r) => { refusedTimes += 1; return refused('masterdata.conflict')(r); });
+  let slowReads = 0;
+  await typing.route('**/api/dataset', async (r) => {
+    slowReads += 1;
+    await new Promise((go) => { setTimeout(go, 800); });
+    return r.continue();
+  });
+  await typing.click('#people-usual-set');
+  for (const end = Date.now() + 10000; !slowReads && Date.now() < end;) await typing.waitForTimeout(50);
+  await typing.evaluate(() => document.getElementById('people-usual-set').click());
+  await typing.waitForTimeout(2500);
+  await typing.unroute('**/api/dataset/usual-lengths');
+  await typing.unroute('**/api/dataset');
+  const lists = await typing.evaluate(() => ['#main h1', '#main [data-table="people"]', '#main #person-search'].map((x) => document.querySelectorAll(x).length).join());
+  check('people list: a second click while the newer version is read after a conflict: one list, sent once', refusedTimes === 1 && lists === '1,1,1',
+    `sent ${refusedTimes}, titles, tables, searches ${lists}`);
+  await oneBox.first().check();
+  await typing.locator('#people-usual-set').first().click();
+  await typing.locator(`td[data-usual="${two.id}"]`, { hasText: '12 h und mehr' }).first().waitFor();
+  check('people list: set after the conflict', await closing() === 'true ');
+  await leave(true);
   await typing.route('**/api/dataset', async (r) => { // the second reading, after the conflict
     await typing.route('**/api/dataset', refused('broken'), { times: 1 });
     return r.continue();
   }, { times: 1 });
   await tickAndSet();
   check('people list: a conflict and the newer version unreadable: the ticks stay', await ticks() === wanted && await closing() === `false ${UNSAVED}`, await ticks());
+  const sentAgain = typing.waitForRequest('**/api/dataset/usual-lengths', { timeout: 5000 }).then(() => true, () => false);
+  await typing.click('#people-usual-set');
+  check('people list: and a further click sends the change again', await sentAgain);
+  await typing.waitForTimeout(500);
   await leave(true);
 
   // a new person whose answer comes after the page was left: the address stays that of the page now shown
@@ -957,10 +989,18 @@ try {
   const late = (await getDataset(typing)).people.find((p) => p.lastName === 'Spaetperson');
   check('new person: saved after the page was left, the address stays', left.hash === '#/ausgeben' && Boolean(late)
     && new URL(typing.url()).hash === '#/ausgeben', typing.url());
+  // removed, and the answer comes after the page was left: the page now shown stays, with its address
   await openPerson(late.id);
+  const removal = await holdAnswer('**/api/dataset/people/*');
   yes = true;
   await personButton('Person entfernen').click();
-  await typing.waitForURL((u) => u.hash === '#/person');
+  const answerRemoval = await removal.ready();
+  left = await leave(true, toOutput);
+  await answerRemoval();
+  await typing.waitForTimeout(500);
+  check('person: removed after the page was left: the address stays, nothing asked', left.hash === '#/ausgeben' && asked.length === 0
+    && new URL(typing.url()).hash === '#/ausgeben' && await typing.locator('[data-table="people"]').count() === 0
+    && !(await getDataset(typing)).people.some((p) => p.id === late.id), `${typing.url()} ${asked.join('|')}`);
 
   // the answer comes while leaving is asked about: OK goes where the user wanted, Abbrechen stays with the saved person
   for (const ok of [true, false]) {
@@ -990,11 +1030,20 @@ try {
       await typing.fill('#f-shortName', 'TIPP');
       await renamed('Andersname 5');
       await conflict('people');
+      const really = await hold(() => personButton('Person entfernen').click());
+      yes = false;
+      asked = [];
+      await really.accept();
+      await typing.waitForTimeout(500);
+      check('person: Abbrechen to the question after a conflict removes nothing and keeps the input', asked.length === 1 && await typing.inputValue('#f-shortName') === 'TIPP'
+        && (await getDataset(typing)).people.some((p) => p.id === added.id), asked.join('|'));
+      await conflict('people');
     }
     yes = true;
     asked = [];
     await personButton('Person entfernen').click();
     await typing.waitForURL((u) => u.hash === '#/person');
+    if (!ok) check('person: the question after a conflict says what happens to the removal and to the input', /OK: trotzdem entfernen/.test(asked[1]) && /Angaben bleiben im Formular/.test(asked[1]), asked[1]);
     check(`person: removed${ok ? '' : ' after a conflict about something else'}`, asked.length === (ok ? 1 : 2) && !(await getDataset(typing)).people.some((p) => p.id === added.id), asked.join('|'));
   }
 

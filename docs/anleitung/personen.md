@@ -286,5 +286,7 @@ selbst: Die eigenen Angaben stehen wieder im Formular, sie sind zu prüfen und n
 
 Ab 0.79.0 bleibt auch in diesen Fällen stehen, was noch nicht gespeichert ist: Wird **Person entfernen** abgelehnt, weil
 jemand anderer diese Person geändert hat, bleiben die Eingaben im Formular; **Speichern** fragt dann wie oben, und
-**Abbrechen** im Formular zeigt die neue Fassung. Wird **Für die Auswahl setzen** oder **Aus der Historie** in der Liste
+**Abbrechen** im Formular zeigt die neue Fassung, erst danach lässt sich die Person entfernen. Hat jemand anderer nur
+etwas anderes in den Stammdaten geändert, fragt das Programm: **OK** entfernt die Person trotzdem, **Abbrechen** lässt
+sie und die Eingaben im Formular stehen. Wird **Für die Auswahl setzen** oder **Aus der Historie** in der Liste
 abgelehnt, ist nichts gesetzt: Die neue Fassung ist geladen, die angehakten Personen und Längen und die Suche bleiben.
