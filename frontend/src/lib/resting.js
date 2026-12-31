@@ -11,8 +11,8 @@ export const withResting = (shift, resting) => ({ ...shift, resting });
 
 /**
  * The duties of an open month on resting shifts (restingDuties of the plan state) for the hint above the plan:
- * { count, shifts, people } with the name of each shift and one line per person, or null without any. Only duties the plan still has: a
- * cell changed on the page brings a new plan, not a new state.
+ * { count, shifts, people } with the name of each shift and one line per person, or null without any. Only duties the
+ * plan still has: a cell changed on the page brings a new plan, not a new state.
  */
 export function restingLines(state, dataset) {
   const has = new Set(state.plan.assignments.map((a) => `${a.personId}|${a.date}|${a.shiftId}`));

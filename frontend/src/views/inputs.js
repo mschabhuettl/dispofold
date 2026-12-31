@@ -31,8 +31,8 @@ export const refreshWaits = ({ saving = false, dialogOpen = false, activeTag = '
 const WISH_KINDS = { DUTY: t('inputs.wish.duty'), SHIFT: t('inputs.wish.shift'), NOT_SHIFT: t('inputs.wish.notShift') };
 
 /**
- * The shifts of the person's areas that do not rest, for the forms; without one (and a person chosen) the wish form offers only
- * "arbeiten" and says why instead of an empty shift choice.
+ * The shifts of the person's areas that do not rest, for the forms; without one (and a person chosen) the wish form
+ * offers only "arbeiten" and says why instead of an empty shift choice.
  */
 export function shiftChoices(dataset, person) {
   const shifts = dataset.shifts.filter((s) => person?.areaIds.includes(s.areaId) && !s.resting);
