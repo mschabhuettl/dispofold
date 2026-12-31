@@ -34,7 +34,7 @@ final class ClientApply {
     static final Set<String> RESTRICTION_KEYS = Set.of("shiftId", "category", "weekday", "kind", "validFrom",
             "validTo");
     static final Set<String> FAMILY_RULE_KEYS = Set.of("weekdays", "latestEnd", "earliestStart", "noNights", "note");
-    static final Set<String> DEMAND_KEYS = Set.of("days", "date", "from", "to", "min", "max");
+    static final Set<String> DEMAND_KEYS = Set.of("days", "date", "from", "to", "min", "max", "nextDay");
     static final Pattern PERSON_ID = Pattern.compile("E\\d+");
     static final Pattern DATE = Pattern.compile("\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])");
     static final Pattern TIME = Pattern.compile("([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?");

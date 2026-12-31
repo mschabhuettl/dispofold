@@ -213,6 +213,30 @@ class LoadedCorrectionsTest {
     }
 
     @Test
+    void demandForTheDayAfterIsTakenFromTheFileAndFromDispofold() throws Exception {
+        importFile(TestData.dataset(MONTH));
+        String rule = "{\"days\": [\"MON\"], \"date\": null, \"from\": \"05:00\", \"to\": \"07:00\", \"min\": 1, "
+                + "\"max\": null, \"nextDay\": true}";
+        String file = "{\"format\": \"dispofold/corrections\", \"version\": 2, \"people\": {}, \"demand\": {\"AN\": [" + rule
+                + "]}}";
+        load(file).statusCode(200).body("fields.demand", equalTo(1)).body("skipped.size()", equalTo(0));
+        given().contentType(ContentType.JSON).header("If-Match", given().get("/api/dataset").jsonPath().getLong("revision"))
+                .body(((ObjectNode) mapper.readTree(rule)).put("areaId", "DR").toString()).post("/api/dataset/demand")
+                .then().statusCode(200);
+        JsonNode demand = effective().path("demand");
+        assertThat(demand.path("AN").path(0)).isEqualTo(mapper.readTree(rule));
+        assertThat(demand.path("DR").path(2)).isEqualTo(mapper.readTree(rule));
+        // what the import would not take is named: no truth value, a window that does not end on that day
+        for (String bad : List.of(file.replace("true", "1"), file.replace("true", "null"),
+                file.replace("\"05:00\"", "\"23:00\""), file.replace("\"07:00\"", "\"05:00:00\""),
+                file.replace("\"07:00\"", "\"00:00\""))) {
+            given().contentType(ContentType.JSON).body(bad).post("/api/data/corrections/check").then().statusCode(200)
+                    .body("fields.demand", equalTo(0)).body("skipped.code",
+                            equalTo(List.of("corrections.load.demandInvalid")));
+        }
+    }
+
+    @Test
     void loadingAgainReplacesAndRemovingGoesBackToTheChangesOfDispofold() throws Exception {
         importFile(TestData.dataset(MONTH));
         load(FILE).statusCode(200);

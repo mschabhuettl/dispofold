@@ -1,6 +1,7 @@
 package app.dispofold.export;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -409,6 +410,9 @@ public final class LoadedCorrections {
     private static boolean rules(JsonNode rules) {
         return rules.isArray() && all(rules, r -> r.isObject() && time(r.path("from")) && time(r.path("to"))
                 && r.path("min").isIntegralNumber() && r.path("min").asLong() >= 0
+                && (!r.has("nextDay") || r.get("nextDay").isBoolean())
+                && (!r.path("nextDay").booleanValue()
+                        || LocalTime.parse(r.get("from").asText()).isBefore(LocalTime.parse(r.get("to").asText())))
                 && (r.hasNonNull("date") ? date(r.get("date")) : r.path("days").isArray() && !r.get("days").isEmpty()));
     }
 

@@ -140,6 +140,29 @@ class CorrectionsTest {
     }
 
     @Test
+    void aDemandRuleForTheDayAfterGoesThroughTheFileAndAnImport() throws Exception {
+        ObjectNode baseJson = baseline();
+        ObjectNode currentJson = baseJson.deepCopy();
+        currentJson.withArray("demand").add(MAPPER.readTree("{\"areaId\": \"LF\", \"days\": [\"MON\"], \"date\": null, "
+                + "\"from\": \"05:00\", \"to\": \"07:00\", \"min\": 1, \"max\": null, \"nextDay\": true}"));
+        Dataset base = dataset(baseJson);
+        Dataset current = dataset(currentJson);
+
+        JsonNode file = Corrections.export(base, current, null, MAPPER).file();
+        assertThat(file.get("version").asInt()).isEqualTo(2);
+        assertThat(file.get("demand").get("LF").findValuesAsText("nextDay")).containsExactly("true");
+        assertThat(file.get("demand")).hasSize(1);
+
+        ObjectNode applied = baseJson.deepCopy();
+        assertThat(ClientApply.apply(applied, file).skipped()).isEmpty();
+        assertThat(byArea(dataset(applied).demand())).isEqualTo(byArea(current.demand()));
+        // and as a change kept over an import
+        Dataset kept = Corrections.apply(Corrections.check(Corrections.diff(base, current), base), base);
+        assertThat(byArea(kept.demand())).isEqualTo(byArea(current.demand()));
+        assertThat(kept.version()).isEqualTo(Dataset.VERSION_NEXT_DAY);
+    }
+
+    @Test
     void roundTripThroughTheClient() throws Exception {
         ObjectNode baseJson = baseline();
         ObjectNode currentJson = edited(baseJson);
