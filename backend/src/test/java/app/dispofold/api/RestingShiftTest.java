@@ -397,6 +397,10 @@ class RestingShiftTest {
         assertThat(state(MONTH).getList("restingDuties")).hasSize(2);
         undoAbsence(other, "P0006", 7, null, null).statusCode(200);
         assertThat(shiftOf(MONTH, "P0006", 7)).isEqualTo("DR-T");
+        // nor one that an earlier absence took, once it came back and was removed by hand
+        cell(MONTH, "P0002", 5, null, false).statusCode(200);
+        undoAbsence(absent("P0002", 5), "P0002", 5, taken.path("cells"), null).statusCode(409)
+                .body("code", equalTo("cell.restingShift"));
     }
 
     @Test

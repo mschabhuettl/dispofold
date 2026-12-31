@@ -287,8 +287,9 @@ Fingerabdruck der Zellen des Plans danach. Wer die Änderung rückgängig macht,
 dann wieder zu dieser Zelle statt nur gelöst, solange der Plan noch so ist, wie die Änderung ihn hinterlassen hat
 (sonst, etwa nach einer Planung, wird sie nur gelöst). Ungültige `restoreCells` geben `400`
 (`request.periodFormat`, `cell.unknownPerson`, `cell.outsideMonth`, `cell.unknownShift`, `cell.compRestWithShift`).
-Einen Dienst auf einer ruhenden Schicht bringt das Rückgängigmachen nur zurück, wenn ihn eine Eingabe oder Abwesenheit
-seit dem Start des Programms aus dem Monat genommen hat, sonst `409` `cell.restingShift`, und nichts wird gespeichert.
+Einen Dienst auf einer ruhenden Schicht bringt das Rückgängigmachen nur zurück, wenn ihn genau diese Änderung aus dem
+Monat genommen hat, sonst `409` `cell.restingShift`, und nichts wird gespeichert. Nach einem Neustart des Programms weiß
+es das nicht mehr und lehnt ab.
 Ein neuer Wunsch oder eine neue Vorgabe mit einer ruhenden Schicht wird abgelehnt (`400` `period.invalid`, in `errors`
 `period.restingShift` mit `kind` (`wish` oder `fixed`), `shiftId`, `personId`, `date`), auch beim Rückgängigmachen.
 Einträge, die der gespeicherte Planungsmonat schon hat, bleiben; Vormonatsdienste sind immer erlaubt.
@@ -427,8 +428,8 @@ Rückgängig (`POST .../absence/undo`), Body
 Zellen werden wieder `cells`. Hat sich der Plan inzwischen in irgendeiner Zelle geändert (von Hand, durch eine
 Planung, Fixieren oder Lösen; jemand könnte einen frei gewordenen Dienst übernommen haben) oder gibt es eine
 Abwesenheitsart oder Schicht nicht mehr, antwortet es `409` `absence.undoGone`; hat sich der Planungsmonat geändert,
-`409` `period.conflict`; stünde danach ein Dienst auf einer ruhenden Schicht, den keine Änderung seit dem Start des
-Programms dort weggenommen hat, `409` `cell.restingShift`. In allen Fällen ändert es nichts. Fehlerhafte Listen (leere Einträge, ein Tag einer Person
+`409` `period.conflict`; stünde danach ein Dienst auf einer ruhenden Schicht, den nicht diese Abwesenheit
+dort weggenommen hat (nach einem Neustart des Programms: jeder), `409` `cell.restingShift`. In allen Fällen ändert es nichts. Fehlerhafte Listen (leere Einträge, ein Tag einer Person
 doppelt, fehlender `planHash`) geben `400` `absence.undoInvalid`, ebenso `cell.compRestWithShift`,
 `cell.unknownPerson`, `cell.outsideMonth` und `import.badReplacedHours`. Die Antwort hat dieselbe Form (die Listen
 leer).

@@ -201,8 +201,8 @@ public class PlanService {
     private final Map<YearMonth, Run> runs = new ConcurrentHashMap<>();
     private final Map<YearMonth, Object> locks = new ConcurrentHashMap<>();
     /**
-     * The duties (person, day, shift) that saving a period or an absence took out of a month since the program started:
-     * an undo may bring them back although their shift rests by now, and no others.
+     * The duties (person, day, shift) that the last save of a period or an absence took out of a month: its undo may
+     * bring them back although their shift rests by now, and no others. Gone after a restart: the undo is then refused.
      */
     private final Map<YearMonth, Set<String>> taken = new ConcurrentHashMap<>();
 
@@ -676,8 +676,8 @@ public class PlanService {
     }
 
     /**
-     * The same for the cells and fixed duties an undo sends: the ones a change took out of the month may come back
-     * ({@link #taken}).
+     * The same for the cells and fixed duties an undo sends: the ones the change took out of the month may come
+     * back ({@link #taken}).
      */
     private void requireAwakeOrTaken(Dataset d, YearMonth month, List<PlanAssignment> cells) {
         Set<String> was = taken.getOrDefault(month, Set.of());
@@ -1093,7 +1093,7 @@ public class PlanService {
                             "revision", store.storedPeriod(month).map(Store.StoredPeriod::revision).orElse(0L)),
                     "Der Planungsmonat wurde inzwischen geändert, bitte neu laden");
         }
-        taken.computeIfAbsent(month, m -> new HashSet<>()).addAll(gone);
+        taken.put(month, gone);
         return new PeriodSaved(revision, period, replaced, planHash(month));
     }
 
@@ -1184,8 +1184,8 @@ public class PlanService {
      * Undoes {@link #enterAbsence}: refused (409 {@code absence.undoGone}) when the plan changed in any cell since
      * the absence was entered (its {@code planHash}: a cell set by hand, a solve, pinning or unpinning; someone may
      * have taken a freed duty) or an absence type or shift to restore no longer exists, and (409
-     * {@code period.conflict}) when the period was changed. A duty on a resting shift comes back only if a change took
-     * it (409 {@code cell.restingShift}). Malformed lists are refused with 400.
+     * {@code period.conflict}) when the period was changed. A duty on a resting shift comes back only if the
+     * absence took it (409 {@code cell.restingShift}). Malformed lists are refused with 400.
      */
     public AbsenceChange undoAbsence(YearMonth month, AbsenceUndo u) {
         synchronized (lock(month)) {
