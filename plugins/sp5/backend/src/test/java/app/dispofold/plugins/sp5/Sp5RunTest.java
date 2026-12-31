@@ -735,8 +735,18 @@ class Sp5RunTest {
                 + first.path("to"));
         assertThat(diff.path("demand").size()).isEqualTo(2);
 
+        // a file with a resting shift (version 3), one the run does not have
+        ArrayNode shifts = (ArrayNode) old.path("shifts");
+        int before = shifts.size();
+        shifts.add(((ObjectNode) shifts.get(0)).deepCopy().put("id", "S99").put("resting", true));
+        old.put("version", 3);
+        assertThat(mapper.readTree(json().body(old).post("/api/plugins/sp5/vergleich").then().statusCode(200)
+                .extract().asString()).path("counts")).contains(mapper.createObjectNode().put("section", "shifts")
+                        .put("old", before).put("new", before));
+
         for (String bad : List.of("{}", "[1]", "kein JSON", "{\"format\": \"dispofold/korrekturen\"}",
                 "{\"format\": \"dispofold/dataset\", \"version\": 1}",
+                "{\"format\": \"dispofold/dataset\", \"version\": 4}",
                 "{\"format\": \"dispofold/dataset\", \"version\": 2, \"people\": [null]}",
                 "{\"format\": \"dispofold/dataset\", \"version\": 2, \"periods\": [{\"month\": \"2027-01\", \"fixed\": [null]}]}",
                 "{\"format\": \"dispofold/dataset\", \"version\": 2, \"periods\": [{\"month\": \"2027-01\", \"absences\": [null]}]}")) {

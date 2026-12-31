@@ -134,20 +134,24 @@ public class MonthResource {
         }
         Period withMonth = new Period(ym, list(period.absences()), list(period.wishes()), list(period.fixed()),
                 list(period.previousDuties()));
-        List<Issue> errors = new ArrayList<>(
-                DatasetValidator.validatePeriod(plans.dataset(), withMonth, store.rules()).errors());
-        if (errors.isEmpty()) {
-            plans.withoutNewResting(plans.dataset(), withMonth, errors);
-        }
-        if (!errors.isEmpty()) {
-            throw new WebApplicationException(Response.status(Status.BAD_REQUEST).type(MediaType.APPLICATION_JSON)
-                    .entity(new PeriodRejected("period.invalid", Map.of("count", errors.size()),
-                            "Der Planungsmonat enthält Fehler und wurde nicht gespeichert", errors))
-                    .build());
-        }
-        PlanService.PeriodSaved saved = plans.savePeriod(withMonth, revision, restore,
-                restoreHash == null || restoreHash.isNull() ? null : restoreHash.asText(),
-                undo != null && undo.asBoolean());
+        // checked and saved under the month's lock, which a change of the master data takes for every month with inputs
+        // or a plan: it comes before or after, not between
+        PlanService.PeriodSaved saved = plans.withMonths(List.of(ym), () -> {
+            List<Issue> errors = new ArrayList<>(
+                    DatasetValidator.validatePeriod(plans.dataset(), withMonth, store.rules()).errors());
+            if (errors.isEmpty()) {
+                plans.withoutNewResting(plans.dataset(), withMonth, errors);
+            }
+            if (!errors.isEmpty()) {
+                throw new WebApplicationException(Response.status(Status.BAD_REQUEST).type(MediaType.APPLICATION_JSON)
+                        .entity(new PeriodRejected("period.invalid", Map.of("count", errors.size()),
+                                "Der Planungsmonat enthält Fehler und wurde nicht gespeichert", errors))
+                        .build());
+            }
+            return plans.savePeriod(withMonth, revision, restore,
+                    restoreHash == null || restoreHash.isNull() ? null : restoreHash.asText(),
+                    undo != null && undo.asBoolean());
+        });
         ObjectNode node = mapper.valueToTree(saved.period());
         node.put("revision", saved.revision());
         node.set("replacedCells", mapper.valueToTree(saved.replacedCells()));

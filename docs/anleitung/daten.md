@@ -51,8 +51,9 @@ prüfen** und **Zum Dienstplan** an (siehe [Bereiche aller Personen](personen.md
   stehen, die Abwesenheiten, Wünsche und Vorgaben dieser Personen und Schichten. Pläne und Eingaben abgeschlossener
   Monate und eines Monats, der gerade geplant wird, bleiben, wie sie sind.
 - Fehlt in der Datei eine Schicht, die ein abgeschlossener Monat noch braucht, bleibt sie ab 0.80.0 in den Stammdaten
-  und [ruht](stammdaten.md#eine-schicht-ruhen-lassen); ruhte sie vorher nicht, nennt sie eine Warnung. Neue Wünsche
-  und Vorgaben auf eine ruhende Schicht lässt die Übernahme weg, ebenfalls mit einer Warnung.
+  und [ruht](stammdaten.md#eine-schicht-ruhen-lassen); ruhte sie vorher nicht, nennt sie eine Warnung. Ist sie
+  in einer späteren Datei wieder enthalten, ruht sie weiter, bis jemand sie wieder aktiviert; auch das sagt eine
+  Warnung. Neue Wünsche und Vorgaben auf eine ruhende Schicht lässt die Übernahme weg, ebenfalls mit einer Warnung.
 - Ein abgeschlossener Monat kann nicht überschrieben werden.
 - Während einer Planung eines Monats aus der Datei kann nicht übernommen werden.
 - **Warnungen** (etwa zwei Abwesenheiten einer Person am selben Tag) stehen unter der Meldung; übernommen wird

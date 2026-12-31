@@ -213,9 +213,15 @@ ausgewertet und exportiert, als ruhte sie nicht. In offenen Monaten lässt sie s
   sonst plant ein älteres Programm die Schicht.
 - Fehlt eine Schicht in einem neuen Import und verwendet sie ein abgeschlossener Monat (Plan, Wünsche, Vorgaben oder
   Vormonatsdienste), bleibt sie als ruhende Schicht, mit ihrem Bereich und ihren Einschränkungen. Die Antwort nennt
-  sie als Warnung `import.restingForClosedMonth`. Neue Wünsche und Vorgaben mit einer ruhenden Schicht in offenen
+  sie als Warnung `import.restingForClosedMonth`. Ihre Einschränkungen sind die von vorher; ein Zustand, den der neue
+  Datensatz dem ganzen Bereich gibt, gilt nicht für sie, damit abgeschlossene Monate gleich bleiben.
+- Eine ruhende Schicht ruht nach jedem Import weiter, bis sie jemand in Dispofold weckt, auch wenn der Datensatz sie
+  ohne `resting` enthält. Fehlte sie im letzten Import oder ruhte sie in dessen Datensatz und kommt sie jetzt ohne
+  `resting`, nennt die Antwort sie einmal als Warnung `import.restingReturned`.
+- Neue Wünsche und Vorgaben mit einer ruhenden Schicht in offenen
   Monaten übernimmt ein Import nicht (Warnung `period.restingShift` je Eintrag), auch nicht aus einem eigenen Export
-  in eine leere Instanz; für einen vollständigen Umzug ist die Vollsicherung da. Verwendet sie kein abgeschlossener Monat, fällt sie weg wie bisher.
+  in eine leere Instanz; für einen vollständigen Umzug ist die Vollsicherung da.
+- Verwendet eine Schicht, die im neuen Import fehlt, kein abgeschlossener Monat, fällt sie weg wie bisher.
 
 ### Prüfung beim Import
 

@@ -70,6 +70,13 @@ class DatasetValidatorTest {
         }));
     }
 
+    @Test
+    void theFileWithARestingShiftKeepsItAndItsVersion() throws IOException {
+        Dataset d = read(CONTRACT.resolve("accept").resolve("resting-shift.synthetic.json"));
+        assertThat(d.version()).isEqualTo(Dataset.VERSION_RESTING);
+        assertThat(d.shifts()).filteredOn(s -> s.resting()).extracting(s -> s.id()).containsExactly("AN-N");
+    }
+
     @TestFactory
     Stream<DynamicTest> rejectFilesGiveExactlyTheExpectedCodes() throws IOException {
         List<Path> files = corpus("reject");

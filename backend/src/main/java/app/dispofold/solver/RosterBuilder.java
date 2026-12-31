@@ -303,7 +303,8 @@ public final class RosterBuilder {
         boolean nights = false;
         boolean unpopular = false;
         for (ShiftOption o : options.values()) {
-            if (list(p.areaIds()).contains(o.getAreaId())) {
+            // a resting shift is none to share: nobody gets a new duty on it
+            if (!o.isResting() && list(p.areaIds()).contains(o.getAreaId())) {
                 nights |= o.isNight();
                 unpopular |= o.isUnpopular();
             }
@@ -478,8 +479,8 @@ public final class RosterBuilder {
 
     /**
      * The person never does nights: a NEVER restriction for every day of the week and the whole month covers each
-     * night shift of the person's areas (by category or shift by shift), or a family rule "keine Nacht" covers all
-     * weekdays 1 to 7 (as the rule family, a rule without weekdays applies on no day).
+     * night shift of the person's areas that does not rest (by category or shift by shift), or a family rule "keine
+     * Nacht" covers all weekdays 1 to 7 (as the rule family, a rule without weekdays applies on no day).
      */
     boolean neverNights(Person p, List<Restriction> restrictions) {
         for (FamilyRule r : list(p.familyRules())) {
@@ -498,7 +499,8 @@ public final class RosterBuilder {
                 }
             }
         }
-        return options.values().stream().filter(o -> o.isNight() && list(p.areaIds()).contains(o.getAreaId()))
+        return options.values().stream()
+                .filter(o -> o.isNight() && !o.isResting() && list(p.areaIds()).contains(o.getAreaId()))
                 .noneMatch(o -> !never.contains(o.getId()));
     }
 
