@@ -293,6 +293,21 @@ Datenbank starten. Schritt für Schritt:
 
 Eingaben, die nach der Sicherung gemacht wurden, fehlen danach.
 
+**Schutz beim Start (ab 0.82.0):** Findet das Backend beim Start Stammdaten oder einen letzten Import mit einer
+höheren Version des [Datenformats](datenformat.md), als es kennt, startet es nicht und ändert an den Daten nichts. Im
+Protokoll steht `startup.dataNewer` mit der gefundenen Version und den Versionen, die dieses Programm kennt; der
+Container startet dabei immer wieder neu. Dann `TAG` wieder auf die neuere Version setzen, oder die Sicherung von vor
+dem Update einspielen (Schritte oben).
+
+Der Schutz ersetzt die Sicherung nicht:
+
+- Versionen bis 0.81.0 haben ihn nicht. 0.80.0 startet auf Daten, die 0.81.0 mit Bedarf am Folgetag gespeichert hat,
+  nimmt Änderungen der Stammdaten ungeprüft an und verliert dabei die Kennzeichnung `nextDay`. Ist das schon
+  passiert, hilft nur eine Sicherung von vorher.
+- Er greift nur, wenn die Version des Datensatzes höher ist als bekannt. Hat die neuere Version auch die Tabellen der
+  Datenbank geändert, bricht der Start schon davor ab (`Detected applied migration not resolved locally`); die Abhilfe
+  ist dieselbe. Trifft beides nicht zu, startet die alte Version.
+
 ### Sicherung und Wiederherstellung
 
 Die Befehle laufen im Ordner mit `docker-compose.yml`. `dienstplanung` ist der Standard für `DB_USER` und
@@ -544,7 +559,7 @@ docker compose logs -f --tail 100 backend    # laufend mitlesen, Ende mit Ctrl+C
 
 | Dienst | Inhalt | Worauf achten |
 |---|---|---|
-| `backend` | Start, Datenbankänderungen (Flyway), Planungen, Suche nach neuer Version. Format `Datum Zeit Stufe [Klasse] Meldung`, Zeit in UTC | `startup.<code>` mit `ERROR`: das Backend startet nicht (`sessionKeyMissing`, `sessionKeyPlaceholder`, `sessionKeyShort`, `dbPasswordMissing`, `dbPasswordPlaceholder`; siehe [Geheimnisse und Benutzer](#geheimnisse-und-benutzer)). `startup.noUsers`: `APP_USERS` ist leer. `APP_USERS: entry <n> ...`: Eintrag Nummer n ist falsch. `Solving <Monat> failed`: eine Planung ist abgebrochen. `Release check failed` oder `Release check: HTTP <status>`: siehe [Neue Version](#neue-version). Die Startzeile `dispofold-backend <version> on JVM ... started` nennt die laufende Version |
+| `backend` | Start, Datenbankänderungen (Flyway), Planungen, Suche nach neuer Version. Format `Datum Zeit Stufe [Klasse] Meldung`, Zeit in UTC | `startup.<code>` mit `ERROR`: das Backend startet nicht (`sessionKeyMissing`, `sessionKeyPlaceholder`, `sessionKeyShort`, `dbPasswordMissing`, `dbPasswordPlaceholder`; siehe [Geheimnisse und Benutzer](#geheimnisse-und-benutzer); `dataNewer`: eine neuere Version hat die Daten gespeichert, siehe [Update](#update)). `startup.noUsers`: `APP_USERS` ist leer. `APP_USERS: entry <n> ...`: Eintrag Nummer n ist falsch. `Solving <Monat> failed`: eine Planung ist abgebrochen. `Release check failed` oder `Release check: HTTP <status>`: siehe [Neue Version](#neue-version). Die Startzeile `dispofold-backend <version> on JVM ... started` nennt die laufende Version |
 | `frontend` | ein Zugriff je Zeile (nginx): Adresse des Clients, Zeit, Anfrage, Status, Browser | Status `429` bei `j_security_check`: die Anmeldebegrenzung greift (siehe [Reverse Proxy, HTTPS und Anmeldebegrenzung](#reverse-proxy-https-und-anmeldebegrenzung)). `502` oder `504`: das Backend antwortet nicht, dann dessen Protokoll ansehen. Alle paar Sekunden `GET /login.html` von `127.0.0.1` ist der Gesundheitscheck |
 | `db` | PostgreSQL | `password authentication failed`: `DB_PASSWORD` in `.env` passt nicht zur Datenbank. PostgreSQL übernimmt das Passwort nur beim ersten Start mit leerem Volume; ein später geänderter Wert in `.env` gilt dort nicht |
 
@@ -830,7 +845,9 @@ Systeme.
   nächsten Abschnitt): Programm beenden, beide Ordner durch die
   Kopie ersetzen, starten. Kam die neue Version mit einem neuen Setup, ZIP, Paket oder dmg, vorher auch die vorige
   Version davon wieder installieren, denn eine neuere mitgelieferte Version gewinnt. Eingaben seit der Kopie fehlen
-  danach. Vor einem Update deshalb beide Ordner kopieren.
+  danach. Vor einem Update deshalb beide Ordner kopieren. Ab 0.82.0 startet das Programm nicht auf einer Datenbank,
+  deren Daten eine neuere Version in einem neueren Datenformat gespeichert hat; im Protokoll steht dann
+  `startup.dataNewer`. Dann die neuere Version starten oder die Kopie von vor dem Update einsetzen.
 
 ### Sicherung und Wiederherstellung
 

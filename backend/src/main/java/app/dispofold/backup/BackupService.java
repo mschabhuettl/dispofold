@@ -547,7 +547,7 @@ public class BackupService {
     }
 
     /** The field {@code version} of a stored dataset, read only up to it (its second field); 0 without one. */
-    private static int datasetVersion(String doc) throws IOException {
+    static int datasetVersion(String doc) throws IOException {
         if (doc == null) {
             return 0;
         }

@@ -124,8 +124,14 @@ class DatasetValidatorTest {
 
     @Test
     void aWindowOnTheDayAfterThatNoDutyOfTheStartDayReachesIsAWarning() throws IOException {
-        // the longest duty has 12 hours: one that starts right before midnight ends at noon
-        assertThat(withDemand(Rules.defaults(), nextDay(null, "05:00", "12:00")).warnings()).isEmpty();
+        // the longest duty has 12 hours: the last one of the start day starts at 23:59 and ends at 11:59
+        assertThat(withDemand(Rules.defaults(), nextDay(null, "05:00", "11:59")).warnings()).isEmpty();
+        assertThat(withDemand(Rules.defaults(), nextDay(null, "05:00", "11:59:30")).warnings())
+                .as("whole minutes, as planning counts them").isEmpty();
+        for (String to : new String[] { "12:00", "12:01" }) {
+            assertThat(codes(withDemand(Rules.defaults(), nextDay(null, "05:00", to)).warnings())).as(to)
+                    .containsExactly("import.nextDayLate");
+        }
         DatasetValidator.Result late = withDemand(Rules.defaults(), nextDay(null, "05:00", "07:00"),
                 nextDay(null, "11:00", "12:30"));
         assertThat(late.ok()).isTrue();
