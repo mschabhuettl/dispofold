@@ -1408,6 +1408,32 @@ class RestoreTest {
     }
 
     @Test
+    void onlyABackupWithANextDayRuleHasVersion3WhichAnOlderProgramRefuses() throws Exception {
+        check(initial, PASSWORD).then().statusCode(200).body("version", equalTo(1));
+        io.restassured.path.json.JsonPath data = given().get("/api/dataset").then().extract().jsonPath();
+        int rules = data.getList("demand").size();
+        Map<String, Object> rule = Map.of("areaId", data.getString("areas[0].id"), "days", java.util.List.of("MON"),
+                "from", "05:00", "to", "07:00", "min", 1, "nextDay", true);
+        given().contentType(ContentType.JSON).header("If-Match", data.getLong("revision")).body(rule)
+                .post("/api/dataset/demand").then().statusCode(200);
+        byte[] nextDay = backup();
+        check(nextDay, PASSWORD).then().statusCode(200).body("version", equalTo(3));
+        // with a resting shift in the baseline only: the higher version counts
+        sql("update dataset set baseline = '{\"format\":\"dispofold/dataset\",\"version\":3}'");
+        check(backup(), PASSWORD).then().statusCode(200).body("version", equalTo(3));
+        // in the baseline only
+        sql("update dataset set baseline = doc");
+        given().header("If-Match", revision("/api/dataset")).delete("/api/dataset/demand/" + rules).then()
+                .statusCode(200);
+        check(backup(), PASSWORD).then().statusCode(200).body("version", equalTo(3));
+        restore(initial, PASSWORD).then().statusCode(200);
+        check(backup(), PASSWORD).then().statusCode(200).body("version", equalTo(1));
+        restore(nextDay, PASSWORD).then().statusCode(200);
+        given().get("/api/dataset").then().body("demand.size()", equalTo(rules + 1))
+                .body("demand[" + rules + "].nextDay", is(true));
+    }
+
+    @Test
     void aBackupWithWeightsOrPluginSettingsNewerThanThisProgramKnowsIsRefused() throws Exception {
         given().contentType(ContentType.JSON).body(given().get("/api/rules").then().extract().asString())
                 .put("/api/rules").then().statusCode(200);

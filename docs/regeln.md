@@ -590,9 +590,13 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
 
 - Die Bedarfsfenster eines Tages werden an allen Beginn- und Endzeiten der Schichten des Bereichs und an
   den Fenstergrenzen geteilt. In jedem Abschnitt ist die Besetzung konstant.
-- Ein Fenster gehört zum Tag seines Beginns. Ein Fenster mit `to <= from` endet am Folgetag.
+- Ein Fenster gehört zum Tag seines Beginns. Ein Fenster mit `to <= from` endet am Folgetag. Ein Fenster mit `nextDay`
+  gehört zum Tag davor und liegt am Folgetag (siehe [Datenformat](datenformat.md#bedarf-am-folgetag)): Tagestyp,
+  Feiertag, Datum und Monat sind die des Starttags. Das Fenster des Monatsletzten liegt am Ersten des Folgemonats und
+  zählt zum alten Monat.
 - Gültigkeit: Regeln mit `date` ersetzen für den Bereich an diesem Tag alle anderen. An Feiertagen ersetzen
-  die `HOL`-Regeln eines Bereichs dessen Wochentagsregeln, wenn der Bereich `HOL`-Regeln hat.
+  die `HOL`-Regeln eines Bereichs dessen Wochentagsregeln, wenn der Bereich `HOL`-Regeln hat, auch die mit
+  `nextDay`: Der Morgen nach einem Feiertag braucht dann eigene `HOL`-Regeln mit `nextDay`.
 - Überlappen sich zwei Fenster desselben Bereichs, werden die Mindestbesetzungen addiert.
 - Ein Abschnitt ohne einen einzigen Dienst wird voll gezählt (Mindestbesetzung mal Minuten).
 - Vormonatsdienste zählen zur Besetzung, z. B. die Nacht vom 31. auf den 1.

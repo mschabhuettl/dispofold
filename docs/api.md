@@ -38,7 +38,7 @@ betroffen.
 | `PUT` | `/api/dataset/areas/{id}/priority` | setzt den Vorrang eines Bereichs als Ganzes (Body: `{ "mode": "SOFT" \| "HARD", "groups": [["P0002"], ["P0001", "P0004"]] }`, die erste Gruppe zuerst; wer in keiner Gruppe steht, hat keinen Platz mehr; ohne Gruppen kein Vorrang); eine unbekannte Person oder ein unbekannter Bereich: 404, eine leere Gruppe, jemand doppelt oder ohne diesen Bereich: 400 (`masterdata.priority`), dann ändert sich nichts; Antwort `MasterChange` mit dem Bereich als `item` |
 | `PUT` | `/api/dataset/area-states` | setzt Bereiche und ihre Zustände mehrerer Personen in einer Änderung (Body: `[{ "personId", "areaIds", "areaStates" }]`, Seite **Personen → Bereiche**); ein weggelassener Bereich verliert seinen Zustand und seinen Anteil an der gewohnten Verteilung, Ausnahmen bleiben; Antwort `MasterChange` |
 | `PUT` | `/api/dataset/people/{personId}/excluded` | Body `true`: die Person wird nicht mehr aus dem Quellsystem übernommen, `false` nimmt das zurück (siehe unten); Antwort `MasterChange` mit der Person als `item` |
-| `GET` | `/api/dataset/export` | Datei-Download: Stammdaten und alle Planungsmonate als `Dataset` (Version 2, mit einer ruhenden Schicht 3), nur für `planner` |
+| `GET` | `/api/dataset/export` | Datei-Download: Stammdaten und alle Planungsmonate als `Dataset` (Version 2, mit einer ruhenden Schicht 3, mit Bedarf am Folgetag 4), nur für `planner` |
 | `POST` | `/api/import/dataset?replace=true` | lädt ein `Dataset`-Dokument (Body, siehe `docs/datenformat.md`), Antwort `ImportSummary` |
 | `POST` | `/api/import/demo?replace=true` | lädt die mitgelieferten synthetischen Demodaten (150 Personen, Jänner 2027), Antwort `ImportSummary` |
 | `POST` | `/api/import/dataset?keep=true` | Import, der die seit dem letzten Import in Dispofold geänderten Stammdaten übernimmt (siehe unten), Antwort `ImportSummary` |
@@ -82,6 +82,10 @@ Stammdaten bearbeiten:
   nächsten Import zählt der geänderte Zustand wie jede
   Änderung (`changedSinceImport`), danach nicht mehr; in `notes` steht er nie. Ausnahme: Eine geweckte Schicht, die der Import nicht hat und ein abgeschlossener Monat
   verwendet, ruht danach wieder.
+- Bedarf am Folgetag (`nextDay` einer Bedarfsregel, nur geschrieben, wenn `true`; siehe
+  [Datenformat](datenformat.md#bedarf-am-folgetag)): Das Fenster gehört zum Tagestyp oder Datum der Regel und liegt am
+  Tag danach; liegt `from` nicht vor `to`, `400` `masterdata.invalid` mit `import.badNextDayWindow` in `errors`.
+  `PUT /api/dataset/demand/{index}` ohne das Feld lässt es, wie es ist, `false` nimmt es weg.
 - Zustände der Bereiche (`areaStates` einer Person, `ON_REQUEST` „nur von Hand“ oder `NEVER` „nie“): gespeichert,
   geplant und in Dateien geschrieben werden sie als Einschränkungen, je Schicht des Bereichs eine für jeden Tag
   ohne Zeitraum. `GET /api/dataset` liest solche Sätze als Zustand und lässt sie aus `restrictions` weg.

@@ -2,6 +2,7 @@ package app.dispofold.importclient;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -9,6 +10,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,6 +21,7 @@ import app.dispofold.model.Absence;
 import app.dispofold.model.AbsenceType;
 import app.dispofold.model.Area;
 import app.dispofold.model.Dataset;
+import app.dispofold.model.DemandRule;
 import app.dispofold.model.FreeDayHours;
 import app.dispofold.model.DutyHistory;
 import app.dispofold.model.FamilyRule;
@@ -66,7 +69,7 @@ public final class DatasetValidator {
         DatasetValidator v = new DatasetValidator();
         if (d == null || !Dataset.FORMAT.equals(d.format())) {
             v.error("import.format");
-        } else if (d.version() != Dataset.VERSION && d.version() != Dataset.VERSION_RESTING) {
+        } else if (!Dataset.readable(d.version())) {
             v.error("import.version", "version", d.version());
         } else {
             v.master(d, rules == null ? Rules.defaults() : rules);
@@ -171,7 +174,31 @@ public final class DatasetValidator {
                     || r.max() != null && r.max() < r.min()) {
                 error("import.badDemand", "areaId", r.areaId(), "index", i);
             }
+            if (r.nextDay() && r.from() != null && r.to() != null) {
+                // whole minutes, as planning counts them
+                long begin = Duration.between(LocalTime.MIDNIGHT, r.from()).toMinutes();
+                long end = Duration.between(LocalTime.MIDNIGHT, r.to()).toMinutes();
+                if (begin >= end) {
+                    error("import.badNextDayWindow", "areaId", r.areaId(), "index", i);
+                } else if (end > maxMinutes) {
+                    // no duty that starts on the start day reaches its end
+                    warning("import.nextDayLate", "areaId", r.areaId(), "index", i, "minutes", end, "maxMinutes",
+                            maxMinutes);
+                }
+            }
         });
+        // the rules of a date replace all others of its day: with windows on the day after only, the day has no demand
+        Map<String, Set<LocalDate>> ownDemand = new HashMap<>();
+        Map<String, Set<LocalDate>> dayAfter = new LinkedHashMap<>();
+        for (DemandRule r : list(d.demand())) {
+            if (r != null && r.date() != null) {
+                (r.nextDay() ? dayAfter : ownDemand).computeIfAbsent(r.areaId(), k -> new LinkedHashSet<>())
+                        .add(r.date());
+            }
+        }
+        dayAfter.forEach((area, dates) -> dates.stream()
+                .filter(date -> !ownDemand.getOrDefault(area, Set.of()).contains(date))
+                .forEach(date -> warning("import.nextDayReplacesDay", "areaId", area, "date", iso(date))));
 
         each(d.holidays(), "holiday", null, (Holiday h, int i) -> {
             if (h.date() == null) {

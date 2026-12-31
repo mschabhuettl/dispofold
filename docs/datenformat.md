@@ -2,13 +2,13 @@
 
 Die Werkzeuge tauschen zwei JSON-Dokumente aus:
 
-- **Datensatz** (`dispofold/dataset`, Version 2, mit einer ruhenden Schicht Version 3): Stammdaten und Planungsmonate. Jede Datenquelle liefert
+- **Datensatz** (`dispofold/dataset`, Version 2, mit einer ruhenden Schicht Version 3, mit Bedarf am Folgetag Version 4): Stammdaten und Planungsmonate. Jede Datenquelle liefert
   genau dieses Dokument (ein Export aus dem bisherigen Planungssystem, die synthetischen Demodaten, andere
   Systeme). Es wird unter **Daten übernehmen > Übernehmen** eingelesen und übernommen.
 - **Plan** (`dispofold/plan`): der Dienstplan eines Monats. Das ist das JSON-Exportformat; ein
   exportierter Plan lässt sich wieder importieren.
 
-Dazu kommt die **Vollsicherung** (`dispofold/backup`, Version 1, mit einer ruhenden Schicht Version 2, Endung `.dfsicherung`): alle Daten einer
+Dazu kommt die **Vollsicherung** (`dispofold/backup`, Version 1, mit einer ruhenden Schicht Version 2, mit Bedarf am Folgetag Version 3, Endung `.dfsicherung`): alle Daten einer
 Instanz in einer verschlüsselten Datei, siehe [Vollsicherung](#vollsicherung) unten.
 
 Allgemeine Regeln:
@@ -19,8 +19,9 @@ Allgemeine Regeln:
 - Wochentage als ISO-Zahl 1 (Montag) bis 7 (Sonntag). Bei Bedarfsregeln als Kürzel `MON` ... `SUN` und
   `HOL` für Feiertage.
 - Ids sind Zeichenketten. Personen-Ids sind interne Ids; sie sind das Einzige, was in Logs erscheint.
-- Endet eine Schicht oder ein Bedarfsfenster nicht nach dem Beginn (`end <= start`), endet es am Folgetag.
-- Unbekannte Schlüssel werden ignoriert. Ein JSON-Schema für Version 2 und 3 liegt in
+- Endet eine Schicht oder ein Bedarfsfenster nicht nach dem Beginn (`end <= start`), endet es am Folgetag. Ein
+  Fenster, das erst am Folgetag beginnt, trägt `nextDay` (siehe [Bedarf am Folgetag](#bedarf-am-folgetag)).
+- Unbekannte Schlüssel werden ignoriert. Ein JSON-Schema für Version 2 bis 4 liegt in
   [`dataset.schema.json`](dataset.schema.json); Beispieldateien, die angenommen oder abgelehnt werden,
   liegen in `tests/fixtures/contract/accept` und `tests/fixtures/contract/reject`.
 
@@ -108,9 +109,10 @@ leer sein. Felder, die im Beispiel `null` sind, dürfen fehlen.
 | shift | `category` | `EARLY`, `DAY`, `LATE`, `NIGHT`; fehlt sie, wird sie aus den Zeiten abgeleitet |
 | shift | `unpopular` | „Fair verteilen“: Dienste dieser Schicht werden über die Fairness gleichmäßig auf alle verteilt, die sie machen können. Nur setzen, wo das gewollt ist; Nachtschichten brauchen es nicht, sie haben ihre eigene Fairness-Regel |
 | shift | `usage` | optional: Anteil der Schicht an den Diensten ihres Bereichs in den Monaten der Historie, von 0 bis 1 (0,25 heißt: jeder vierte Dienst des Bereichs war auf dieser Schicht). Ein Import schreibt es (die Import-Erweiterung aus den Diensten der Historie). Die Regel „Gewohnte Schichten“ meidet Schichten, deren Anteil unter einer Schwelle liegt; unter 1 % (auch 0, eine Schicht ohne Dienst in der Historie) plant das Programm sie nur von Hand, wo eine nicht seltene Schicht ihres Bereichs jeden Mindestbedarf deckt, den sie berührt (ab 0.59.0). Fehlt es, gilt die Schicht als gewohnt |
-| shift | `resting` | optional: `true`, wenn die Schicht ruht (siehe [Ruhende Schichten](#ruhende-schichten)). Wird nur geschrieben, wenn `true`; der Datensatz hat dann `version` 3 |
+| shift | `resting` | optional: `true`, wenn die Schicht ruht (siehe [Ruhende Schichten](#ruhende-schichten)). Wird nur geschrieben, wenn `true`; der Datensatz hat dann `version` 3 (mit Bedarf am Folgetag 4) |
 | demand | `days` / `date` | Gültigkeit: Tagestypen `MON`..`SUN`, `HOL`, oder ein einzelnes Datum |
 | demand | `from`, `to`, `min`, `max` | Zeitfenster und Mindest- (optional Höchst-) Besetzung des Bereichs. Überlappende Fenster zählen zusammen. Die Import-Erweiterung schreibt den Bedarf aus der Historie nach Mitternacht als ineinander liegende Fenster, die alle beim letzten Beginn vor Mitternacht anfangen: ein Fenster, das in den Morgen reicht, deckt die Stunden davor mit. Ist die Besetzung früh in der Nacht höher als später, kann die Höchstbesetzung früh in der Nacht darum über der Historie liegen, um so viel, wie die Besetzung danach abnimmt (etwa einer bis 05:00 nötig, danach höchstens einer: geschrieben 1 bis 2 bis 05:00, danach 0 bis 1); Mindestbesetzungen bleiben, wie sie waren |
+| demand | `nextDay` | optional: `true`, wenn das Fenster zum Tagestyp oder Datum der Regel gehört, aber am Kalendertag danach liegt (siehe [Bedarf am Folgetag](#bedarf-am-folgetag)). Wird nur geschrieben, wenn `true`; der Datensatz hat dann `version` 4 |
 | absenceType | `code` | Code, auf den sich Abwesenheiten beziehen |
 | absenceType | `reducesTarget` | „senkt das Soll": an Werktagen (Montag bis Freitag, kein Feiertag) sinkt das Soll um Wochenstunden / 5 |
 | absenceType | `chargesAccount` | „belastet das Stundenkonto": die Stunden, um die das Soll sinkt, gehen vom Stundenkonto ab |
@@ -168,6 +170,42 @@ Der Bedarf gilt je Bereich und Tageszeit, nicht je Schicht. Der Solver wählt un
 Bereichs. An einem Feiertag ersetzen die `HOL`-Regeln eines Bereichs dessen Wochentagsregeln (falls der
 Bereich `HOL`-Regeln hat). Regeln mit `date` ersetzen für diesen Bereich an diesem Tag alle anderen.
 
+### Bedarf am Folgetag
+
+Eine Bedarfsregel mit `"nextDay": true` gehört zu ihrem Starttag (dem Tagestyp in `days` oder dem `date`), ihr Fenster
+`from` bis `to` liegt aber am Kalendertag danach. So lässt sich der Bedarf einer Nacht nach Mitternacht genau
+schreiben. Beispiel für die Nacht von Montag auf Dienstag, von 23:00 bis 05:00 genau eine Person, danach bis 07:00
+höchstens eine:
+
+```
+{ "areaId": "DR", "days": ["MON"], "date": null, "from": "23:00", "to": "05:00", "min": 1, "max": 1 },
+{ "areaId": "DR", "days": ["MON"], "date": null, "from": "05:00", "to": "07:00", "min": 0, "max": 1, "nextDay": true }
+```
+
+- `from` muss vor `to` liegen, sonst `import.badNextDayWindow`: Das Fenster beginnt und endet am Folgetag, auch 00:00
+  als Ende ist nicht möglich. Fenster dürfen sich überlappen und zählen dann zusammen, auch mit denen des Folgetags.
+- Der Starttag entscheidet, welche Regeln gelten. Ist er ein Feiertag und hat der Bereich `HOL`-Regeln, fallen die
+  Regeln des Wochentags weg, auch die mit `nextDay`; der Morgen nach einem Feiertag braucht dann eigene `HOL`-Regeln
+  mit `nextDay`. Umgekehrt ersetzt schon eine einzige `HOL`-Regel mit `nextDay` an Feiertagen alle Regeln des
+  Wochentags: Hatte der Bereich bisher keine `HOL`-Regeln, braucht der Feiertag selbst dann auch welche.
+  Ist nur der Folgetag ein Feiertag, gilt das Fenster trotzdem und zählt zu dessen `HOL`-Regeln dazu.
+- Eine Regel mit `date` und `nextDay` ersetzt wie jede Regel mit `date` alle anderen Regeln des Starttags, nicht die
+  des Folgetags. Hat der Bereich an dem Datum nur Regeln mit `nextDay`, bleibt der Starttag selbst ohne Bedarf
+  (Warnung `import.nextDayReplacesDay`).
+- Das Fenster zählt zum Monat des Starttags: Das des Monatsletzten liegt am Ersten des Folgemonats, gehört aber zum
+  Plan des alten Monats, und seine Nacht deckt es. Der Folgemonat zählt es nicht.
+- Endet das Fenster später nach Mitternacht, als ein Dienst höchstens dauert (`maxDutyHours`), reicht kein Dienst des
+  Starttags bis an sein Ende (Warnung `import.nextDayLate`).
+- Ein Datensatz mit mindestens einer solchen Regel hat `version` 4, auch wenn zugleich eine Schicht ruht. Programme bis
+  0.80.0 übergehen den Schlüssel und legten das Fenster auf den Starttag; Version 4 lehnen sie mit `import.version`
+  ab. Dateien ohne solche Regel bleiben Byte für Byte, wie sie waren.
+- Gelesen werden die Versionen 2, 3 und 4, auch Version 4 ohne solche Regel. Eine Datei mit Version 2 oder 3 und
+  `"nextDay": true` schreibt Dispofold nie; es liest sie wie Version 4. Wer Dateien selbst erzeugt, muss 4 schreiben,
+  sonst plant ein älteres Programm den Bedarf am falschen Tag.
+- Eine Korrekturdatei trägt das Feld in den Regeln eines Bereichs und bleibt Version 2: Die Import-Erweiterung bis
+  0.80.0 übergeht den ganzen Bereich mit einer Warnung (`Regel mit unbekanntem Schlüssel`) und behält den Bedarf der
+  Quelle.
+
 ### Angewendete Korrekturen
 
 Ein Datensatz kann zusätzlich den Abschnitt `appliedCorrections` haben (optional, ab Dispofold 0.15.0
@@ -204,11 +242,12 @@ Eine ruhende Schicht (`"resting": true`) bleibt für die abgeschlossenen Monate,
 ausgewertet und exportiert, als ruhte sie nicht. In offenen Monaten lässt sie sich nicht mehr planen (siehe
 [Regeln](regeln.md)).
 
-- Ein Datensatz mit mindestens einer ruhenden Schicht hat `version` 3, jeder andere 2. Sonst sind beide gleich.
+- Ein Datensatz mit mindestens einer ruhenden Schicht hat `version` 3, mit [Bedarf am Folgetag](#bedarf-am-folgetag)
+  4, jeder andere 2. Sonst sind sie gleich.
   Programme vor den ruhenden Schichten übergehen unbekannte Schlüssel und würden die Schicht planen; Version 3 lehnen
   sie mit `import.version` ab. Dateien ohne ruhende Schicht bleiben Byte für Byte, wie sie waren, und lassen sich in
   beiden Richtungen austauschen.
-- Gelesen werden beide Versionen, auch Version 3 ohne ruhende Schicht. Eine Datei mit Version 2 und
+- Gelesen werden alle drei Versionen, auch Version 3 ohne ruhende Schicht. Eine Datei mit Version 2 und
   `"resting": true` schreibt Dispofold nie; es liest sie wie Version 3. Wer Dateien selbst erzeugt, muss 3 schreiben,
   sonst plant ein älteres Programm die Schicht.
 - Fehlt eine Schicht in einem neuen Import und verwendet sie ein abgeschlossener Monat (Plan, Wünsche, Vorgaben oder
@@ -232,7 +271,7 @@ Warnungen betreffen harmlose Fälle; der Import läuft trotzdem.
 
 Abgelehnt wird insbesondere:
 
-- falsches `format` oder eine andere `version` als 2 oder 3;
+- falsches `format` oder eine andere `version` als 2, 3 oder 4;
 - ein Datensatz ohne Personen oder ohne Schichten;
 - fehlende Pflichtwerte: Ids, Beginn und Ende einer Schicht, `from` und `to` einer Bedarfsregel, Datum
   von Feiertagen, Abwesenheiten, Wünschen, Vorgaben und Vormonatsdiensten, die Listen des Datensatzes
@@ -310,7 +349,7 @@ der Monat des Eintrags.
 | Code | Parameter | Bedeutung |
 |---|---|---|
 | `import.format` | | kein Datensatz (`format` ist nicht `dispofold/dataset`) |
-| `import.version` | `version` | Version wird nicht unterstützt (nur 2 und 3) |
+| `import.version` | `version` | Version wird nicht unterstützt (nur 2, 3 und 4) |
 | `import.noPeople` | | keine Personen |
 | `import.noShifts` | | keine Schichten |
 | `import.missingField` | `kind`, `field`, `index`, `month` | Pflichtwert oder Pflichtliste fehlt (`field` fehlt, wenn der ganze Eintrag `null` ist) |
@@ -330,6 +369,7 @@ der Monat des Eintrags.
 | `import.badShiftMix` | `personId` | gewohnte Verteilung ungültig: Anteil außerhalb von 0 bis 1, Summe ungleich 1 oder Bereich, der nicht zur Person gehört |
 | `import.badDemandDay` | `areaId`, `index`, `day` | unbekannter Tagestyp im Bedarf (erlaubt `MON`..`SUN`, `HOL`) |
 | `import.badDemand` | `areaId`, `index` | Bedarfsregel ohne `days` und ohne `date`, `min` kleiner als 0 oder `max` kleiner als `min` |
+| `import.badNextDayWindow` | `areaId`, `index` | Bedarfsregel mit Fenster am Folgetag (`nextDay`), deren `from` nicht vor `to` liegt (auch `to` 00:00 und ein Fenster über Mitternacht) |
 | `import.badWeekday` | `kind`, `personId`, `weekday` | Wochentag einer Einschränkung nicht in 0..7 oder einer Familienregel nicht in 1..7 |
 | `import.restrictionTarget` | `personId` | Einschränkung hat nicht genau eines von `shiftId` und `category` |
 | `import.badValidity` | `personId` | `validTo` einer Einschränkung liegt vor `validFrom` |
@@ -350,10 +390,12 @@ der Monat des Eintrags.
 | `import.duplicateAbsence` | `personId`, `date` | mehrere Abwesenheiten derselben Person am selben Tag; die erste gilt |
 | `import.historyInFuture` | `personId`, `month` | Historieneintrag für einen geplanten Monat oder später |
 | `import.duplicateRestriction` | `personId`, `shiftId` oder `category`, `weekday` | mehrere Einschränkungen derselben Person für dieselbe Schicht oder Kategorie am selben Wochentag |
+| `import.nextDayLate` | `areaId`, `index`, `minutes`, `maxMinutes` | Fenster am Folgetag (`nextDay`) endet später nach Mitternacht (`minutes`), als ein Dienst höchstens dauert (`maxDutyHours`): Kein Dienst des Starttags reicht bis zu seinem Ende, am Monatsletzten bleibt dort eine Lücke |
+| `import.nextDayReplacesDay` | `areaId`, `date` | an diesem Datum hat der Bereich nur Regeln mit Fenster am Folgetag (`nextDay`): Sie ersetzen alle anderen Regeln des Tages, er selbst hat keinen Bedarf |
 
 ## Vollsicherung
 
-Eine Vollsicherung (`dispofold/backup`, Version 1 oder 2) enthält alle Daten einer Instanz: Stammdaten mit dem Stand
+Eine Vollsicherung (`dispofold/backup`, Version 1 bis 3) enthält alle Daten einer Instanz: Stammdaten mit dem Stand
 des letzten Imports, Eingaben der Monate, Pläne, die Zähler geschlossener Monate, Regeln, geladene Korrekturen
 und die Einstellungen der Erweiterungen. Nicht enthalten sind Passwörter und Anmeldedaten (die Server-Logins
 stehen in `APP_USERS`, das Desktop-Passwort steckt nur im Schlüssel der Datenbank), die auf diesem Rechner
@@ -369,7 +411,8 @@ Vollsicherung nicht. Jede Änderung an Schlüsselableitung, Verschlüsselung, Au
 der Werte bekommt eine neue `version`, damit ältere Programme sie mit `backup.newer` ablehnen statt mit
 `backup.invalid`. Version 2 hat dieselbe Form wie Version 1 und steht nur, wenn die Stammdaten oder ihr Stand des
 letzten Imports eine [ruhende Schicht](#ruhende-schichten) haben: Ein Programm, das sie nicht kennt, würde sie nach
-dem Wiederherstellen planen und lehnt die Sicherung so ab. Jede andere Sicherung bleibt Version 1. Fest für jede Version bleiben nur die Hülle und die Felder `format` und `version` des Kopfes.
+dem Wiederherstellen planen und lehnt die Sicherung so ab. Ebenso steht Version 3, wenn sie
+[Bedarf am Folgetag](#bedarf-am-folgetag) haben, mit oder ohne ruhende Schicht. Jede andere Sicherung bleibt Version 1. Fest für jede Version bleiben nur die Hülle und die Felder `format` und `version` des Kopfes.
 Die Hülle ist die Datei, wie sie unter **Datei** beschrieben ist (höchstens 1 GiB, das ZIP mit genau diesen zwei
 Einträgen in genau dieser Form), und darin der Kopf: entpackt höchstens 64 KiB, passend zu seiner Prüfsumme, ein
 JSON-Objekt in UTF-8 wie unten beschrieben, ohne doppelte Namen. Der Kopf ist striktes JSON (RFC 8259) mit festen

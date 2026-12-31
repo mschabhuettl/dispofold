@@ -318,6 +318,42 @@ public class Sp5ExportTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void demandForTheDayAfterIsTakenFromTheCorrections(@TempDir Path dir) throws Exception {
+        folder(dir);
+        Map<String, Object> plain = Sp5Export.run(request(dir, null)).dataset();
+        String area = (String) ((List<Map<String, Object>>) plain.get("areas")).get(0).get("id");
+        String file = "{\"format\": \"dispofold/corrections\", \"version\": 2, \"people\": {}, \"demand\": {\"" + area
+                + "\": [{\"days\": [\"MON\"], \"date\": null, \"from\": \"05:00\", \"to\": \"07:00\", \"min\": 1, "
+                + "\"max\": null, \"nextDay\": true}]}}";
+        Map<String, Object> ds = Sp5Export.run(request(dir, load(file))).dataset();
+        assertThat((List<Map<String, Object>>) ds.get("demand")).filteredOn(r -> area.equals(r.get("areaId")))
+                .singleElement().satisfies(r -> assertThat(r).containsEntry("nextDay", true)
+                        .containsEntry("from", "05:00"));
+        assertThat(((Map<String, Object>) ((Map<String, Object>) ds.get("appliedCorrections")).get("demand")))
+                .containsKey(area);
+        // a program that does not know the field must refuse the file
+        assertThat(ds.get("version")).isEqualTo(4L);
+        assertThat(plain.get("version")).isEqualTo(2L);
+        assertThat(Sp5Export.run(request(dir, load(file.replace("true", "false")))).dataset().get("version"))
+                .isEqualTo(2L);
+        // what Dispofold's import refuses is left out with its reason, as before
+        String window = "from muss bei nextDay vor to liegen";
+        for (String[] bad : new String[][] { { "true", "1", "nextDay muss true oder false sein" },
+                { "true", "null", "nextDay muss true oder false sein" }, { "\"05:00\"", "\"23:00\"", window },
+                { "\"07:00\"", "\"05:00:50\"", window }, { "\"07:00\"", "\"00:00\"", window } }) {
+            Sp5Export.Result r = Sp5Export.run(request(dir, load(file.replace(bad[0], bad[1]))));
+            assertThat(r.warnings()).contains("Korrektur demand:" + area + " übersprungen: " + bad[2]);
+            assertThat(r.dataset().get("demand")).isEqualTo(plain.get("demand"));
+            assertThat(r.dataset().get("version")).isEqualTo(2L);
+        }
+    }
+
+    private static Map<String, Object> load(String corrections) throws Exception {
+        return Corrections.load(corrections.getBytes(StandardCharsets.UTF_8), "k.json");
+    }
+
+    @Test
     void errorsAreGerman(@TempDir Path dir) throws Exception {
         folder(dir);
         Files.delete(dir.resolve("5EMPL.DBF"));

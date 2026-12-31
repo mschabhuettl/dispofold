@@ -744,9 +744,20 @@ class Sp5RunTest {
                 .extract().asString()).path("counts")).contains(mapper.createObjectNode().put("section", "shifts")
                         .put("old", before).put("new", before));
 
+        // a file with a demand rule for the day after (version 4), one the run does not have
+        ArrayNode demand = (ArrayNode) old.path("demand");
+        int rules = demand.size();
+        demand.add(((ObjectNode) demand.get(0)).deepCopy().put("from", "05:00").put("to", "07:00").put("nextDay", true));
+        old.put("version", 4);
+        assertThat(mapper.readTree(json().body(old).post("/api/plugins/sp5/vergleich").then().statusCode(200)
+                .extract().asString()).path("counts")).anySatisfy(c -> {
+                    assertThat(c.path("section").asText()).isEqualTo("demand");
+                    assertThat(c.path("old").asInt()).isEqualTo(rules + 1);
+                });
+
         for (String bad : List.of("{}", "[1]", "kein JSON", "{\"format\": \"dispofold/korrekturen\"}",
                 "{\"format\": \"dispofold/dataset\", \"version\": 1}",
-                "{\"format\": \"dispofold/dataset\", \"version\": 4}",
+                "{\"format\": \"dispofold/dataset\", \"version\": 5}",
                 "{\"format\": \"dispofold/dataset\", \"version\": 2, \"people\": [null]}",
                 "{\"format\": \"dispofold/dataset\", \"version\": 2, \"periods\": [{\"month\": \"2027-01\", \"fixed\": [null]}]}",
                 "{\"format\": \"dispofold/dataset\", \"version\": 2, \"periods\": [{\"month\": \"2027-01\", \"absences\": [null]}]}")) {

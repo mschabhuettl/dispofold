@@ -11,6 +11,7 @@ import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -31,6 +32,7 @@ import com.fasterxml.jackson.datatype.jsr310.ser.LocalTimeSerializer;
 
 import app.dispofold.model.Absence;
 import app.dispofold.model.Dataset;
+import app.dispofold.model.DemandRule;
 import app.dispofold.model.FixedAssignment;
 import app.dispofold.model.HistoryEntry;
 import app.dispofold.model.Period;
@@ -75,6 +77,79 @@ class DatasetValidatorTest {
         Dataset d = read(CONTRACT.resolve("accept").resolve("resting-shift.synthetic.json"));
         assertThat(d.version()).isEqualTo(Dataset.VERSION_RESTING);
         assertThat(d.shifts()).filteredOn(s -> s.resting()).extracting(s -> s.id()).containsExactly("AN-N");
+    }
+
+    @Test
+    void theFileWithANextDayRuleKeepsItAndItsVersion() throws IOException {
+        Dataset d = read(CONTRACT.resolve("accept").resolve("next-day-demand.synthetic.json"));
+        assertThat(d.version()).isEqualTo(Dataset.VERSION_NEXT_DAY);
+        assertThat(d.demand()).filteredOn(DemandRule::nextDay).singleElement()
+                .satisfies(r -> assertThat(r.from()).isEqualTo(LocalTime.of(5, 0)));
+    }
+
+    /** The demand of the smallest accepted file, all of area AN, replaced by these rules. */
+    private static DatasetValidator.Result withDemand(Rules rules, DemandRule... demand) throws IOException {
+        Dataset d = read(CONTRACT.resolve("accept").resolve("minimal.synthetic.json"));
+        return DatasetValidator.validate(new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(),
+                List.of(demand), d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), d.history(),
+                d.periods()), rules);
+    }
+
+    private static DemandRule nextDay(LocalDate date, String from, String to) {
+        return new DemandRule("AN", date == null ? List.of("MON") : null, date, LocalTime.parse(from),
+                LocalTime.parse(to), 1, null, true);
+    }
+
+    @Test
+    void aWindowOnTheDayAfterEndsOnThatDay() throws IOException {
+        for (String[] w : new String[][] { { "05:00", "05:00" }, { "05:00", "00:00" }, { "00:00", "00:00" },
+                { "23:00", "05:00" },
+                // planning counts whole minutes: the same minute would be a window of 24 hours
+                { "05:00:10", "05:00:50" } }) {
+            DatasetValidator.Result r = withDemand(Rules.defaults(), nextDay(null, "05:00", "07:00"),
+                    nextDay(null, w[0], w[1]));
+            assertThat(r.errors()).as(w[0] + "-" + w[1]).singleElement().satisfies(e -> {
+                assertThat(e.code()).isEqualTo("import.badNextDayWindow");
+                assertThat(e.params()).containsEntry("areaId", "AN").containsEntry("index", 1);
+            });
+        }
+        // the same window over midnight on the start day, and overlapping windows, which add up, stay allowed
+        assertThat(withDemand(Rules.defaults(), nextDay(null, "05:00", "07:00").withNextDay(false),
+                nextDay(null, "23:00", "05:00").withNextDay(false), nextDay(null, "00:00", "06:00"),
+                nextDay(null, "05:00", "07:00")).errors()).isEmpty();
+        // a missing time is reported once
+        assertThat(codes(withDemand(Rules.defaults(), new DemandRule("AN", List.of("MON"), null, null,
+                LocalTime.of(7, 0), 1, null, true)).errors())).containsExactly("import.missingField");
+    }
+
+    @Test
+    void aWindowOnTheDayAfterThatNoDutyOfTheStartDayReachesIsAWarning() throws IOException {
+        // the longest duty has 12 hours: one that starts right before midnight ends at noon
+        assertThat(withDemand(Rules.defaults(), nextDay(null, "05:00", "12:00")).warnings()).isEmpty();
+        DatasetValidator.Result late = withDemand(Rules.defaults(), nextDay(null, "05:00", "07:00"),
+                nextDay(null, "11:00", "12:30"));
+        assertThat(late.ok()).isTrue();
+        assertThat(late.warnings()).singleElement().satisfies(w -> {
+            assertThat(w.code()).isEqualTo("import.nextDayLate");
+            assertThat(w.params()).containsEntry("areaId", "AN").containsEntry("index", 1)
+                    .containsEntry("minutes", 750L).containsEntry("maxMinutes", 720L);
+        });
+    }
+
+    @Test
+    void aDateWithOnlyWindowsOnTheDayAfterIsAWarning() throws IOException {
+        LocalDate day = LocalDate.of(2027, 1, 5);
+        DemandRule week = new DemandRule("AN", List.of("TUE"), null, LocalTime.of(7, 0), LocalTime.of(19, 0), 1, null);
+        DatasetValidator.Result alone = withDemand(Rules.defaults(), week, nextDay(day, "00:00", "05:00"),
+                nextDay(day, "05:00", "07:00"));
+        assertThat(alone.ok()).isTrue();
+        assertThat(alone.warnings()).singleElement().satisfies(w -> {
+            assertThat(w.code()).isEqualTo("import.nextDayReplacesDay");
+            assertThat(w.params()).containsOnly(Map.entry("areaId", "AN"), Map.entry("date", "2027-01-05"));
+        });
+        // with the demand of the day itself beside it nothing is lost
+        assertThat(withDemand(Rules.defaults(), week, nextDay(day, "05:00", "07:00"), new DemandRule("AN", null, day,
+                LocalTime.of(7, 0), LocalTime.of(19, 0), 2, null)).warnings()).isEmpty();
     }
 
     @TestFactory

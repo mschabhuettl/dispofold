@@ -17,13 +17,28 @@ public record Dataset(String format, int version, String source, List<Area> area
      * ignores unknown keys and would plan the shift, so it must refuse the file by its version.
      */
     public static final int VERSION_RESTING = 3;
+    /**
+     * The version of a dataset with a demand rule for the day after its start day ({@link DemandRule#nextDay}), with or
+     * without a resting shift: a program from before there were any reads version 3 but would put the window on the
+     * start day, so it must refuse the file by its version.
+     */
+    public static final int VERSION_NEXT_DAY = 4;
 
-    /** The version follows the shifts; a version this program does not know stays, for the validator to refuse. */
+    /** Whether this program reads a dataset of the version. */
+    public static boolean readable(int version) {
+        return version >= VERSION && version <= VERSION_NEXT_DAY;
+    }
+
+    /** The version follows the content; a version this program does not know stays, for the validator to refuse. */
     public Dataset {
-        if (version == VERSION || version == VERSION_RESTING) {
-            version = shifts != null && shifts.stream().anyMatch(s -> s != null && s.resting()) ? VERSION_RESTING
-                    : VERSION;
+        if (readable(version)) {
+            version = demand != null && demand.stream().anyMatch(r -> r != null && r.nextDay()) ? VERSION_NEXT_DAY
+                    : anyResting(shifts) ? VERSION_RESTING : VERSION;
         }
+    }
+
+    private static boolean anyResting(List<ShiftType> shifts) {
+        return shifts != null && shifts.stream().anyMatch(s -> s != null && s.resting());
     }
 
     /** The same dataset with these shifts. */
@@ -34,7 +49,7 @@ public record Dataset(String format, int version, String source, List<Area> area
 
     /** The same dataset with every shift awake, as a closed month sees it. */
     public Dataset withoutResting() {
-        return shifts == null || version != VERSION_RESTING ? this
+        return !anyResting(shifts) ? this
                 : withShifts(shifts.stream().map(s -> s == null ? null : s.withResting(false)).toList());
     }
 }

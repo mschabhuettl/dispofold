@@ -29,7 +29,7 @@ public final class Corrections {
     static final Set<String> RESTRICTION_KEYS = Set.of("shiftId", "category", "weekday", "kind", "validFrom",
             "validTo");
     static final Set<String> FAMILY_RULE_KEYS = Set.of("weekdays", "latestEnd", "earliestStart", "noNights", "note");
-    static final Set<String> DEMAND_KEYS = Set.of("days", "date", "from", "to", "min", "max");
+    static final Set<String> DEMAND_KEYS = Set.of("days", "date", "from", "to", "min", "max", "nextDay");
     static final List<String> DAY_CODES = List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", "HOL");
     private static final String FILE = "corrections.py";
     static final Pattern PERSON_ID = compile("E\\d+$");
@@ -124,6 +124,11 @@ public final class Corrections {
 
     private static boolean isTime(Object v) {
         return v instanceof String s && PyRe.match(TIME, s);
+    }
+
+    /** Whether the first of two valid times ({@link #isTime}) is at an earlier minute than the second. */
+    private static boolean before(Object from, Object to) {
+        return Py.compareStr(((String) from).substring(0, 5), ((String) to).substring(0, 5)) < 0;
     }
 
     private static boolean between(Object v, long lo, long hi) {
@@ -421,6 +426,13 @@ public final class Corrections {
             if (!isTime(r.get("from")) || !isTime(r.get("to"))) {
                 return "from und to müssen Uhrzeiten HH:MM sein";
             }
+            // a window on the day after its start day, which sp5_export.py does not know
+            if (r.containsKey("nextDay") && !(r.get("nextDay") instanceof Boolean)) {
+                return "nextDay muss true oder false sein";
+            }
+            if (Boolean.TRUE.equals(r.get("nextDay")) && !before(r.get("from"), r.get("to"))) {
+                return "from muss bei nextDay vor to liegen";
+            }
             Object low = r.get("min");
             Object high = r.get("max");
             if (!(Py.isInt(low) && Py.compare(low, 0L) >= 0)) {
@@ -680,6 +692,10 @@ public final class Corrections {
             }
             result.addAll(rest.subList(at, rest.size()));
             dataset.put("demand", result);
+            if (((List<Map<String, Object>>) rules).stream().anyMatch(r -> Boolean.TRUE.equals(r.get("nextDay")))) {
+                // a program that does not know the field would put the window on the start day: it refuses version 4
+                dataset.put("version", 4L);
+            }
             replaced++;
         }
         String summary = "Korrekturen Version 2: " + excluded + " Mitarbeiter ausgeschlossen, Bedarf in " + replaced

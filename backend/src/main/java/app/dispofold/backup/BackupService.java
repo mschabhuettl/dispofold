@@ -529,18 +529,21 @@ public class BackupService {
         c.setTransactionIsolation(h2 ? H2_SNAPSHOT : Connection.TRANSACTION_REPEATABLE_READ);
     }
 
-    /** The version of a backup of these tables: a later one only with a resting shift in the master data or the baseline. */
+    /**
+     * The version of a backup of these tables: a later one only with a resting shift or a demand rule for the day after
+     * in the master data or the baseline, the highest either needs.
+     */
     private static int version(Connection c, String tables) throws SQLException, IOException {
         try (Statement s = c.createStatement();
                 ResultSet rs = s.executeQuery("select doc, baseline from " + tables + ".dataset")) {
+            int dataset = 0;
             while (rs.next()) {
-                if (datasetVersion(rs.getString(1)) == Dataset.VERSION_RESTING
-                        || datasetVersion(rs.getString(2)) == Dataset.VERSION_RESTING) {
-                    return BackupFile.VERSION_RESTING;
-                }
+                dataset = Math.max(dataset,
+                        Math.max(datasetVersion(rs.getString(1)), datasetVersion(rs.getString(2))));
             }
+            return dataset >= Dataset.VERSION_NEXT_DAY ? BackupFile.VERSION_NEXT_DAY
+                    : dataset == Dataset.VERSION_RESTING ? BackupFile.VERSION_RESTING : BackupFile.VERSION;
         }
-        return BackupFile.VERSION;
     }
 
     /** The field {@code version} of a stored dataset, read only up to it (its second field); 0 without one. */

@@ -409,7 +409,15 @@ public final class LoadedCorrections {
     private static boolean rules(JsonNode rules) {
         return rules.isArray() && all(rules, r -> r.isObject() && time(r.path("from")) && time(r.path("to"))
                 && r.path("min").isIntegralNumber() && r.path("min").asLong() >= 0
+                && (!r.has("nextDay") || r.get("nextDay").isBoolean())
+                && (!r.path("nextDay").booleanValue()
+                        || minutes(r.get("from")).compareTo(minutes(r.get("to"))) < 0)
                 && (r.hasNonNull("date") ? date(r.get("date")) : r.path("days").isArray() && !r.get("days").isEmpty()));
+    }
+
+    /** The hours and minutes of a valid time ({@link #time}), without its seconds. */
+    private static String minutes(JsonNode v) {
+        return v.asText().substring(0, 5);
     }
 
     private static boolean number(JsonNode v) {
