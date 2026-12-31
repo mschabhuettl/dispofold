@@ -194,8 +194,11 @@ höchstens eine:
   (Warnung `import.nextDayReplacesDay`).
 - Das Fenster zählt zum Monat des Starttags: Das des Monatsletzten liegt am Ersten des Folgemonats, gehört aber zum
   Plan des alten Monats, und seine Nacht deckt es. Der Folgemonat zählt es nicht.
-- Endet das Fenster später nach Mitternacht, als ein Dienst höchstens dauert (`maxDutyHours`), reicht kein Dienst des
-  Starttags bis an sein Ende (Warnung `import.nextDayLate`).
+- Ein Dienst des Starttags beginnt spätestens um 23:59 und endet damit spätestens eine Minute vor der Höchstdauer
+  eines Dienstes (`maxDutyHours`) nach Mitternacht, bei 12 Stunden um 11:59. Endet das Fenster genau bei der
+  Höchstdauer oder später (`to`, in ganzen Minuten nach Mitternacht, ist mindestens `maxDutyHours` mal 60; bei 12
+  Stunden ab 12:00), reicht kein Dienst des Starttags bis an sein Ende (Warnung `import.nextDayLate`; bis 0.81.0
+  erst bei einem späteren Ende, 12:01).
 - Ein Datensatz mit mindestens einer solchen Regel hat `version` 4, auch wenn zugleich eine Schicht ruht. Programme bis
   0.80.0 übergehen den Schlüssel und legten das Fenster auf den Starttag; Version 4 lehnen sie mit `import.version`
   ab. Dateien ohne solche Regel bleiben Byte für Byte, wie sie waren.
@@ -390,7 +393,7 @@ der Monat des Eintrags.
 | `import.duplicateAbsence` | `personId`, `date` | mehrere Abwesenheiten derselben Person am selben Tag; die erste gilt |
 | `import.historyInFuture` | `personId`, `month` | Historieneintrag für einen geplanten Monat oder später |
 | `import.duplicateRestriction` | `personId`, `shiftId` oder `category`, `weekday` | mehrere Einschränkungen derselben Person für dieselbe Schicht oder Kategorie am selben Wochentag |
-| `import.nextDayLate` | `areaId`, `index`, `minutes`, `maxMinutes` | Fenster am Folgetag (`nextDay`) endet später nach Mitternacht (`minutes`), als ein Dienst höchstens dauert (`maxDutyHours`): Kein Dienst des Starttags reicht bis zu seinem Ende, am Monatsletzten bleibt dort eine Lücke |
+| `import.nextDayLate` | `areaId`, `index`, `minutes`, `maxMinutes` | Fenster am Folgetag (`nextDay`) endet nach Mitternacht (`minutes`) genau bei der Höchstdauer eines Dienstes (`maxDutyHours`, `maxMinutes`) oder später: Kein Dienst des Starttags reicht bis zu seinem Ende, am Monatsletzten bleibt dort eine Lücke |
 | `import.nextDayReplacesDay` | `areaId`, `date` | an diesem Datum hat der Bereich nur Regeln mit Fenster am Folgetag (`nextDay`): Sie ersetzen alle anderen Regeln des Tages, er selbst hat keinen Bedarf |
 
 ## Vollsicherung

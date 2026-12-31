@@ -180,8 +180,8 @@ public final class DatasetValidator {
                 long end = Duration.between(LocalTime.MIDNIGHT, r.to()).toMinutes();
                 if (begin >= end) {
                     error("import.badNextDayWindow", "areaId", r.areaId(), "index", i);
-                } else if (end > maxMinutes) {
-                    // no duty that starts on the start day reaches its end
+                } else if (end >= maxMinutes) {
+                    // the last duty of the start day starts at 23:59 and ends maxMinutes - 1 after midnight at the latest
                     warning("import.nextDayLate", "areaId", r.areaId(), "index", i, "minutes", end, "maxMinutes",
                             maxMinutes);
                 }
