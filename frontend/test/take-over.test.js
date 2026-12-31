@@ -518,8 +518,8 @@ test('a loaded file without a valid date: the fold says it waits, without "Inval
   }
 });
 
-test('a dataset with a resting shift (version 3) is read, version 4 is refused', async () => {
-  for (const [version, read] of [[2, true], [3, true], [4, false]]) {
+test('a dataset with a resting shift (version 3) or demand for the day after (version 4) is read, version 5 is refused', async () => {
+  for (const [version, read] of [[2, true], [3, true], [4, true], [5, false]]) {
     const { ctx } = ctxOf([]);
     const load = await page(ctx, ['datei', 'laden']);
     await choose(load, fileOf(`v${version}.json`, { ...dataset(1), version }));

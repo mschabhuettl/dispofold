@@ -10,9 +10,10 @@ import { blockerKey, flowSteps, isDone, pickSource, reachable, stepHref } from '
 import { t } from '../lib/texts.js';
 
 const SOURCE = 'importSource';
-/** The dataset format this version reads (docs/datenformat.md; 3: with a resting shift); other versions the import refuses. */
+/** The dataset format this version reads (docs/datenformat.md; 3: with a resting shift, 4: with demand for the
+ * day after); other versions the import refuses. */
 const DATASET_FORMAT = 'dispofold/dataset';
-const DATASET_VERSIONS = [2, 3];
+const DATASET_VERSIONS = [2, 3, 4];
 
 /** The JSON of the file chosen in a file input. */
 export const readJson = (input) => new Promise((resolve, reject) => {
