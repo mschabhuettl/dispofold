@@ -1,6 +1,7 @@
 // "Plan nach Funktion": functions (a shift of an area) x days of the month, one row per position. Pure, no DOM.
 import { dayLabel, epochMinutes, formatTime, parseLocalDateTime, parseTime, shiftInterval } from './dates.js';
 import { buildGrid } from './grid-model.js';
+import { plannedShifts } from './resting.js';
 
 /** The demand window [from, to) of a rule overlaps the shift's time of day (both may cross midnight). */
 export function windowOverlapsShift(rule, shift) {
@@ -14,7 +15,8 @@ export function windowOverlapsShift(rule, shift) {
 /**
  * Rows of the view: a group row per area (dataset order), the position rows of its shifts (dataset order) and, if the
  * area has a gap in the month, one row "offen" with the gaps.
- * Shown are shifts with at least one duty in the month or whose area has a demand rule overlapping the shift's time.
+ * Shown are shifts with at least one duty in the month or whose area has a demand rule overlapping the shift's time (a
+ * resting shift in an open month only with a duty).
  * A shift gets as many rows as the largest number over the days of people on it. Row k on a day shows the k-th
  * person (by name) on that shift, else nothing.
  * A gap of the analysis ({areaId, from, to, required, planned}) belongs to the day of its start (a gap from 19:00
@@ -42,11 +44,12 @@ export function buildFunctionRows({ dataset, period, plan, month, gaps = [], onR
     if (!gapsByArea.has(g.areaId)) gapsByArea.set(g.areaId, dates.map(() => []));
     gapsByArea.get(g.areaId)[i].push(g);
   }
+  const plannable = new Set(plannedShifts(dataset, plan.status === 'CLOSED'));
   const rows = [];
   for (const area of dataset.areas) {
     const demand = (dataset.demand ?? []).filter((d) => d.areaId === area.id);
     const shown = dataset.shifts.filter((s) => s.areaId === area.id
-      && (dates.some((d) => onShift.has(`${s.id}|${d}`)) || demand.some((d) => windowOverlapsShift(d, s))));
+      && (dates.some((d) => onShift.has(`${s.id}|${d}`)) || (plannable.has(s) && demand.some((d) => windowOverlapsShift(d, s)))));
     const areaGaps = gapsByArea.get(area.id);
     if (!shown.length && !areaGaps) continue;
     rows.push({ type: 'group', area });

@@ -11,6 +11,7 @@ import { messageText } from '../lib/codes.js';
 import { CATEGORIES, DEMAND_DAYS, conflictDecision, demandGroups, demandToText, fromForm, inUseQuestion, itemLabel, keyOf, shownWholeDay, toForm } from '../lib/masterdata-edit.js';
 import { info } from '../lib/info.js';
 import { orderText } from '../lib/area-priority.js';
+import { withResting } from '../lib/resting.js';
 import { t } from '../lib/texts.js';
 import { priorityForm } from './area-priority.js';
 
@@ -26,6 +27,7 @@ export async function render(root, ctx, params = []) {
   const { api, canEdit } = ctx;
   let dataset = await ctx.dataset();
   const filters = {}; // filter text per kind, kept when the page is drawn again
+  let showResting = true; // the switch above the shifts, kept as well
   const hhmm = (s) => String(s ?? '').slice(0, 5);
   const yesNo = (v) => (v ? t('common.yes') : t('common.no'));
 
@@ -40,7 +42,7 @@ export async function render(root, ctx, params = []) {
         [t('masterdata.col.chargesAccount'), (a) => yesNo(a.chargesAccount)], [t('masterdata.col.compRest'), (a) => yesNo(a.compensatoryRest)],
         [t('masterdata.col.credit'), (a) => t(a.credit === 'PLANNED_DUTY' ? 'masterdata.credit.plannedDuty' : a.credit === 'FREE_DAY_HOURS' ? 'masterdata.credit.freeDayHours' : 'masterdata.credit.weeklyHours')],
         [t('masterdata.col.sick'), (a) => (a.sick ? t('common.yes') : '')], [t('masterdata.col.wholeDay'), (a) => yesNo(shownWholeDay(a))]],
-      shifts: [[t('masterdata.col.code'), (s) => chip(s.color, s.code)], [t('masterdata.col.name'), (s) => s.name], [t('masterdata.col.area'), (s) => areaName.get(s.areaId) ?? s.areaId],
+      shifts: [[t('masterdata.col.code'), (s) => [chip(s.color, s.code), s.resting && [' ', h('span.badge', {}, t('masterdata.resting.badge'))]]], [t('masterdata.col.name'), (s) => s.name], [t('masterdata.col.area'), (s) => areaName.get(s.areaId) ?? s.areaId],
         [t('masterdata.col.start'), (s) => hhmm(s.start)], [t('masterdata.col.end'), (s) => hhmm(s.end)], [t('masterdata.col.category'), (s) => CATEGORY[s.category] ?? '–'],
         [t('masterdata.col.unpopular'), (s) => (s.unpopular ? t('common.yes') : '')],
         [t('masterdata.col.usage'), (s) => (s.usage == null ? '' : s.usage > 0 && s.usage < 0.0005 ? '< 0,1 %' : `${(s.usage * 100).toLocaleString('de-AT', { maximumFractionDigits: 1 })} %`), 'num']],
@@ -104,9 +106,11 @@ export async function render(root, ctx, params = []) {
       const label = itemLabel(kind, item);
       return h('td', {}, button(t('masterdata.edit'), t('masterdata.editLabel', { label }), () => opened(() => openForm(kind, key)), data), ' ',
         kind === 'areas' && [button(t('areaPriority.name'), t('areaPriority.title', { area: item.name }), () => opened(() => openPriority(key)), { 'data-priority': String(key) }), ' '],
+        kind === 'shifts' && [button(item.resting ? t('masterdata.resting.wake') : t('masterdata.resting.rest'),
+          item.resting ? t('masterdata.resting.wakeLabel', { label }) : t('masterdata.resting.restLabel', { label }), () => setResting(key, !item.resting), { 'data-resting': String(key) }), ' '],
         button(t('masterdata.remove'), t('masterdata.removeLabel', { label }), () => remove(kind, key)));
     };
-    const row = ({ item, key }) => h('tr', { 'data-row': String(key) }, cols.map(([, cell, cls]) => h(cls ? `td.${cls}` : 'td', {}, cell(item))), canEdit && actions(item, key));
+    const row = ({ item, key }) => h('tr', { 'data-row': String(key), class: item.resting ? 'resting' : null }, cols.map(([, cell, cls]) => h(cls ? `td.${cls}` : 'td', {}, cell(item))), canEdit && actions(item, key));
     const width = cols.length + (canEdit ? 1 : 0);
     const areaName = new Map(dataset.areas.map((a) => [a.id, a.name]));
     // demand: grouped by area with the area as a heading, by weekday type and start time within it
@@ -135,7 +139,7 @@ export async function render(root, ctx, params = []) {
           continue;
         }
         const text = tr.textContent.toLocaleLowerCase('de');
-        tr.hidden = !terms.every((term) => text.includes(term));
+        tr.hidden = !terms.every((term) => text.includes(term)) || (!showResting && tr.classList.contains('resting'));
         if (!tr.hidden) shown++;
         if (!tr.hidden && heading) heading.hidden = false;
       }
@@ -144,6 +148,8 @@ export async function render(root, ctx, params = []) {
     apply();
     return h('section.section', { 'aria-labelledby': id }, h('h2', { id }, TITLES[kind]),
       h('div.toolbar', {}, h('div.field', {}, h('label', { for: filterId }, t('masterdata.filterLabel', { section: TITLES[kind] })), filter),
+        kind === 'shifts' && list(kind).some((s) => s.resting) && h('label.check-inline', {}, h('input', { id: 'show-resting', type: 'checkbox', checked: showResting,
+          onchange: (e) => { showResting = e.target.checked; apply(); } }), ' ', t('masterdata.resting.show')),
         canEdit && h('button.btn.btn-secondary.btn-small', { type: 'button', 'data-new': kind, onclick: () => opened(() => openForm(kind, null)) }, t('masterdata.new'))),
       kind === 'demand' && canEdit && !isDemo(dataset) && h('p.muted', { id: 'demand-from-source' }, t('masterdata.demand.fromSource')),
       h('div', { style: { overflowX: 'auto' } }, table), none);
@@ -248,9 +254,19 @@ export async function render(root, ctx, params = []) {
     if (await ctx.ask(t('masterdata.remove.confirm', { label: itemLabel(kind, base) }))) write({ kind, key, base, item: undefined });
   }
 
+  /** Lets a shift rest or wakes it, after a question; the rest of the shift stays as it is. */
+  async function setResting(key, resting) {
+    if (!await ctx.mayLeave()) return;
+    const base = find('shifts', key);
+    const label = itemLabel('shifts', base);
+    if (!await ctx.ask(resting ? t('masterdata.resting.restConfirm', { label }) : t('masterdata.resting.wakeConfirm', { label }))) return;
+    write({ kind: 'shifts', key, base, item: withResting(base, resting), saved: resting ? t('masterdata.resting.rested', { label }) : t('masterdata.resting.woken', { label }) });
+  }
+
   /**
-   * Sends a change with the revision it was made on. op: { kind, key (null to create), base (as read),
-   * item (undefined to remove), values (the form's values, to refill it), confirmed }.
+   * Sends a change with the revision it was made on. op: { kind, key (null to create), base (as read), item (undefined
+   * to remove), values (the form's values, to refill it; none for a change without a form), confirmed, saved (the
+   * message afterwards) }.
    */
   async function write(op) {
     const { kind, key, item } = op;
@@ -267,14 +283,17 @@ export async function render(root, ctx, params = []) {
         if (yes === null) toast(e.message, true); // the page was left meanwhile
         return yes ? write({ ...op, confirmed: true }) : undefined;
       }
-      return showProblem(e, item !== undefined);
+      if (e.code === 'masterdata.inUseClosed' && e.params?.canRest) {
+        return toast(e.message, true, { label: t('masterdata.resting.instead'), onclick: () => setResting(key, true) });
+      }
+      return showProblem(e, op.values !== undefined);
     }
-    toast(item === undefined ? t('masterdata.removed') : t('masterdata.saved'));
+    toast(op.saved ?? (item === undefined ? t('masterdata.removed') : t('masterdata.saved')));
     root.querySelector('tr.edit-row')?.remove(); // saved: nothing to ask about while the page is read again
     // deleting may also remove references (restrictions, demand, areas of people): always read everything again
     await reload();
     const target = item === undefined || res?.key == null ? root.querySelector(`[data-new="${kind}"]`) : root.querySelector(sel(kind, res.key));
-    target?.focus();
+    (op.saved ? root.querySelector(`[data-resting="${CSS.escape(String(key))}"]`) : target)?.focus();
     return undefined;
   }
 
@@ -292,7 +311,8 @@ export async function render(root, ctx, params = []) {
   async function resolveConflict(op) {
     const previous = dataset;
     let again;
-    retrying = op.item !== undefined;
+    const typed = op.values !== undefined; // in a form, to go back into it
+    retrying = typed;
     try {
       await reload();
       again = dataset !== previous && await ctx.ask(t('masterdata.conflict.prompt'));
@@ -300,7 +320,7 @@ export async function render(root, ctx, params = []) {
       retrying = false;
     }
     if (dataset === previous) { // reading failed (said by reload): nothing typed is lost
-      if (op.item !== undefined) openForm(op.kind, op.key, op.values);
+      if (typed) openForm(op.kind, op.key, op.values);
       return;
     }
     if (!again) {
@@ -310,18 +330,19 @@ export async function render(root, ctx, params = []) {
     const decision = conflictDecision(op.kind, op.key, op.base, dataset);
     if (decision.action === 'retry') {
       // the own values back in the form on the newer version, so that a rejected retry can be corrected
-      if (op.item !== undefined) openForm(op.kind, decision.key, op.values);
+      if (typed) openForm(op.kind, decision.key, op.values);
       await write({ ...op, key: decision.key });
-    } else if (decision.action === 'changed' && op.item !== undefined) {
+    } else if (decision.action === 'changed' && typed) {
       // the object itself was changed too: do not save, let the user check
       openForm(op.kind, decision.key, op.values);
       showProblem(new Error(t('masterdata.conflict.changed')));
-    } else if (decision.action === 'gone' && op.item !== undefined) {
+    } else if (decision.action === 'gone' && typed) {
       // changed or removed meanwhile (holidays and demand cannot tell): the own values as a new entry, not saved
       openForm(op.kind, null, op.values);
       showProblem(new Error(t('masterdata.conflict.goneForm')));
     } else {
-      toast(decision.action === 'gone' ? t('masterdata.conflict.gone') : t('masterdata.conflict.changedRemove'), true);
+      toast(decision.action === 'gone' ? t('masterdata.conflict.gone')
+        : op.item === undefined ? t('masterdata.conflict.changedRemove') : t('masterdata.conflict.changedResting'), true);
     }
   }
 

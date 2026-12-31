@@ -27,6 +27,8 @@ export function swapProblem(a, b, { cellAt, name, day, shifts }) {
   for (const [x, c] of [[a, ca], [b, cb]]) {
     if (c.kind === 'compRest') return t('swap.compRest', { name: name(x.person), day: day(x.date) });
   }
+  const resting = [ca, cb].map((c) => shifts.find((s) => s.id === c.shiftId)).find((s) => s?.resting);
+  if (resting) return t('swap.resting', { code: resting.code });
   if (a.date === b.date) {
     if ((ca.shiftId ?? null) === (cb.shiftId ?? null)) return t('swap.nothing');
   } else {

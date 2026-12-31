@@ -31,11 +31,11 @@ export const refreshWaits = ({ saving = false, dialogOpen = false, activeTag = '
 const WISH_KINDS = { DUTY: t('inputs.wish.duty'), SHIFT: t('inputs.wish.shift'), NOT_SHIFT: t('inputs.wish.notShift') };
 
 /**
- * The shifts of the person's areas for the forms; without one (and a person chosen) the wish form offers only
+ * The shifts of the person's areas that do not rest, for the forms; without one (and a person chosen) the wish form offers only
  * "arbeiten" and says why instead of an empty shift choice.
  */
 export function shiftChoices(dataset, person) {
-  const shifts = dataset.shifts.filter((s) => person?.areaIds.includes(s.areaId));
+  const shifts = dataset.shifts.filter((s) => person?.areaIds.includes(s.areaId) && !s.resting);
   const none = Boolean(person) && !shifts.length;
   return { shifts, none, wishKinds: none ? ['DUTY'] : Object.keys(WISH_KINDS), wishNote: none ? t('inputs.wishNoShifts') : null };
 }
@@ -294,7 +294,11 @@ export async function render(root, ctx) {
     quick.dutyDays.value = wish.kind === 'OFF' ? '' : day;
     if (wish.kind !== 'OFF') quick.duty.value = wish.kind === 'SHIFT' ? `SHIFT:${wish.shiftId}` : 'DUTY';
     quickNote.className = 'muted';
-    quickNote.textContent = t('inputs.quick.editing', { name: name(wish.personId), day: dayLabel(wish.date) });
+    // the shift rests by now: it is no choice any more
+    const resting = shifts.get(wish.shiftId)?.resting;
+    if (resting) quick.duty.value = 'DUTY';
+    quickNote.textContent = [t('inputs.quick.editing', { name: name(wish.personId), day: dayLabel(wish.date) }),
+      resting && t('inputs.quick.resting', { shift: shiftLabel(wish.shiftId) })].filter(Boolean).join(' ');
     quick.person.closest('form').scrollIntoView({ block: 'center' });
     (wish.kind === 'OFF' ? quick.free : quick.dutyDays).focus();
   }
@@ -377,7 +381,14 @@ export async function render(root, ctx) {
     scrollToMarked = true;
     draw();
     const revision = period.revision; // the revision this change left: a newer one makes the undo a 409
-    undo.keep(result === 'reapplied' ? t('inputs.conflict.reapplied') : message, () => {
+    const done = result === 'reapplied' ? t('inputs.conflict.reapplied') : message;
+    // an entry on a resting shift cannot come back: no undo that the server would refuse
+    if (cs.some((x) => x.before.some((e) => shifts.get(e.shiftId)?.resting))) {
+      undo.clear();
+      toast(done);
+      return true;
+    }
+    undo.keep(done, () => {
       marked = { list: null, keys: new Set() };
       return put({ ...undoAll(period, cs), revision, undo: true, ...(replaced.length ? { restoreCells: replaced, restoreHash: planHash } : {}) });
     });
