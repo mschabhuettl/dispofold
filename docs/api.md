@@ -772,4 +772,5 @@ Desktop-Modus:
 
 Beim Start prüft das Backend seine Einstellungen und bricht mit einem dieser Codes im Log ab (nie in einer
 Antwort): `startup.sessionKeyMissing`, `startup.sessionKeyShort`, `startup.sessionKeyPlaceholder`,
-`startup.dbPasswordMissing`, `startup.dbPasswordPlaceholder`; `startup.noUsers` ist nur eine Warnung.
+`startup.dbPasswordMissing`, `startup.dbPasswordPlaceholder`, `startup.dataNewer` (ab 0.82.0: die gespeicherten Daten
+haben eine höhere Version, als das Programm kennt); `startup.noUsers` ist nur eine Warnung.
