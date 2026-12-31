@@ -3,6 +3,38 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.80.0 (2026-12-31)
+
+**Eine Schicht kann ruhen (#43).** Neues, optionales Feld `resting` an der Schicht (Standard aus, in Dateien nur geschrieben, wenn
+es gesetzt ist). In **abgeschlossenen** Monaten bleibt eine ruhende Schicht auswertbar und exportierbar: Auswertung, Treffer,
+Besetzung, Zählungen, CSV und JSON sind dieselben wie ohne Ruhen (Test: gleiche Zahlen). In **offenen** Monaten wird sie nicht
+geplant: nicht vom Solver (kalt, warm, Lücken füllen, seltene Schichten), nicht in den Lückenvorschlägen, nicht von Hand (Zelle,
+Tauschen, Rückgängig, Plan-Import), und neue Wünsche und Vorgaben auf ihr werden abgelehnt (beim Datensatz-Import weggelassen und
+als Warnung genannt). Enthält ein offener Monat schon Dienste der Schicht, **bleiben sie stehen** (auch ohne Fixierung, beim
+Weiterplanen und beim Lückenfüllen), die Plan-Seite nennt sie in einem Hinweis, und sie werden nicht neu vergeben; nur „Ganz neu
+planen“ behält allein Fixiertes und Vorgegebenes. In Stammdaten gibt es die Kennzeichnung „ruht“, den Filter „ruhende Schichten
+zeigen“ und das Ruhenlassen und Wiederaktivieren je mit Rückfrage; „Schicht entfernen“ in einem abgeschlossenen Monat bietet
+„Stattdessen ruhen lassen“ an. **Import:** Fehlt eine Schicht in den eingelesenen Daten und braucht sie ein abgeschlossener Monat
+(Plan oder Eingaben), wird sie auf ruhend gesetzt statt gelöscht (samt Bereich und Einschränkungen), sonst wie bisher gelöscht; liefert
+die Quelle eine ruhende Schicht wieder, ruht sie **weiter** (Warnung `import.restingReturned`) bis jemand sie weckt. Gesehen:
+Backend-Tests (1228 Läufe auf H2, 0 Fehler; rot vor der Umsetzung 17 von 21), Browser-Prüfung mit Dev-Server (`check-resting`, 41
+Prüfungen), 10 von 10 Läufen. Die Review fand und der Test belegte: ein Import konnte neue Verstöße auf einen abgeschlossenen Monat
+legen (behoben), „Mit der letzten Übernahme vergleichen“ meldete behaltene Schichten als Unterschied (behoben), Nachtanteil und
+Fairness zählten ruhende Nachtschichten mit (behoben). Nicht geprüft: PostgreSQL, XLSX/PDF/ICS mit ruhender Schicht, Rückgängig
+nach einem Neustart des Servers (lehnt ein ehrliches Rückgängig ab, weil sich der Server den Grund nur im Speicher merkt).
+
+**Datenformat: nur additiv, ältere Versionen lehnen sauber ab.** Dateien ohne ruhende Schicht bleiben **byte-gleich** (geprüft für
+Export, gespeicherten Stand und Fingerabdruck an allen 12 Beispieldateien gegen Summen von 0.79.0). Ein Datensatz mit einer ruhenden
+Schicht hat Version 3 (sonst 2; gelesen werden 2 und 3), eine Sicherung dann Manifest-Version 2 (sonst 1). Gemessen mit 0.79.0:
+Version 3 wird mit `import.version` abgelehnt, eine Sicherung mit `backup.newer` („bitte zuerst aktualisieren“) vor der
+Passwortfrage. Davor galt: ein unbekanntes Feld wird still ignoriert (so auch `resting`, die Schicht bliebe planbar) und eine
+Sicherung wurde ohne Prüfung der Datensatzversion wiederhergestellt; deshalb die Versionsanhebung nur bei Bedarf. Nicht geschützt:
+ein Rückschritt auf 0.79.0 auf derselben Datenbank (die Betriebsdoku verbietet das, die Desktop-Ausgabe verweigert es).
+
+**Nebenbei.** PostgreSQL-Verbindungen im Profil `prod` mit `tcpKeepAlive` (das Betriebssystem bemerkt eine verschwundene Datenbank;
+eine hängende nicht, und laufende Abfragen haben weiter keine Grenze; Betriebsdoku sagt das). Die Anmeldung der Erweiterung `sp5` und
+ihr Vergleich akzeptieren Datensätze der Version 3.
+
 ## 0.79.0 (2026-12-31)
 
 **Aufrufe, die ewig warten konnten, haben jetzt eine Grenze.** Im 0.78.0 war ein Hilfsaufruf der Tests aufgefallen (HTTP-Aufruf

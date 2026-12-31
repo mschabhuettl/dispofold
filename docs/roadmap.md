@@ -166,10 +166,13 @@ One or two lines per version; the details are in the
   question), German menu on macOS, a hanging test helper fixed.
 - **0.79.0** Time limits for calls that could wait forever (update check, server start, folder choice, import extension),
   the last cases of lost input, the reason why logoff and shutdown are not held up.
+- **0.80.0** A shift can rest (#43): evaluable in closed months, not planned in open ones, kept by an import that no longer
+  has it; dataset version 3 and backup version 2 only with a resting shift.
 
-## Next release (0.80.0)
+## Next release (0.81.0)
 
-Nothing is planned for it yet; the milestone 0.80.0 collects what goes in.
+The window of a demand rule on the morning of the next day (#115), so that the demand from the history is exact after
+midnight; the milestone 0.81.0 collects what goes in.
 
 ## 1.0
 

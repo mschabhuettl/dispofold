@@ -1,4 +1,16 @@
 {
+  "0.80.0": {
+    "de": [
+      "Eine Schicht kann ruhen: in abgeschlossenen Monaten bleibt sie auswertbar und exportierbar, in offenen wird sie nicht mehr geplant.",
+      "Ein Import löscht eine Schicht nicht mehr, die ein abgeschlossener Monat noch braucht: sie ruht.",
+      "Ältere Programmversionen lehnen eine Datei oder Sicherung mit ruhender Schicht ab, statt sie falsch zu lesen."
+    ],
+    "en": [
+      "A shift can rest: in closed months it stays evaluable and exportable, in open months it is no longer planned.",
+      "An import no longer deletes a shift that a closed month still needs: it rests.",
+      "Older program versions refuse a file or backup with a resting shift instead of reading it wrongly."
+    ]
+  },
   "0.79.0": {
     "de": [
       "Die Update-Prüfung, der Serverstart und die Ordnerwahl im Fenster hängen nicht mehr endlos, wenn eine Gegenstelle schweigt.",
