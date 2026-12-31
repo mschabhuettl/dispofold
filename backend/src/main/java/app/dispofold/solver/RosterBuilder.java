@@ -721,10 +721,11 @@ public final class RosterBuilder {
             rare.removeAll(onRequest);
             onRequest.addAll(rare);
             // The solver never chooses a duty that is restricted or only on request; planners may set the latter.
+            // Nor one on a resting shift, which nobody may set any more.
             List<ShiftOption> range = new ArrayList<>();
             for (ShiftOption o : options.values()) {
                 if (s.getAreaIds().contains(o.getAreaId()) && !never.contains(o.getId())
-                        && !onRequest.contains(o.getId())) {
+                        && !onRequest.contains(o.getId()) && !o.isResting()) {
                     range.add(o);
                 }
             }
@@ -806,8 +807,9 @@ public final class RosterBuilder {
             } else if (absence != null || !p.employedOn(d) || c.isInsideAbsence()) {
                 // also when filling gaps: a duty on a day that got an absence since leaves, its demand is a gap
                 pin(c, null);
-            } else if ((gapsOnly || p.volunteer()) && given != null) {
-                // a volunteer's range is empty: a duty of one in the plan stays, whether or not it was pinned
+            } else if (given != null && (gapsOnly || p.volunteer() || given.isResting())) {
+                // a volunteer's range is empty: a duty of one in the plan stays, whether or not it was pinned; so does
+                // a duty on a resting shift, which is in no range
                 pin(c, given);
             } else if (given != null && range.contains(given)) {
                 c.setShift(given);
@@ -932,8 +934,10 @@ public final class RosterBuilder {
         boolean night = nightMinutes(start, duration, rules.nightStart(), rules.nightEnd())
                 >= Math.round(rules.nightMinHours() * 60);
         ShiftCategory category = s.category() != null ? s.category() : category(start, duration, night);
-        return new ShiftOption(s.id(), s.areaId(), start, duration, category, night, s.unpopular(), false,
-                rarity(s.usage(), rules.usualShiftShare()));
+        ShiftOption option = new ShiftOption(s.id(), s.areaId(), start, duration, category, night, s.unpopular(),
+                false, rarity(s.usage(), rules.usualShiftShare()));
+        option.setResting(s.resting());
+        return option;
     }
 
     /**
@@ -1015,12 +1019,12 @@ public final class RosterBuilder {
     }
 
     /**
-     * Whether a shift of the area that is not rare covers the segment, starting on the day or the days around it
+     * Whether a shift of the area that is neither rare nor resting covers the segment, starting on the day or the days around it
      * within the month (the plan sets no duty before or after it).
      */
     private boolean usualCovers(Set<String> rare, String area, LocalDate day, DemandSegment g) {
         for (ShiftOption o : options.values()) {
-            if (!area.equals(o.getAreaId()) || rare.contains(o.getId())) {
+            if (!area.equals(o.getAreaId()) || rare.contains(o.getId()) || o.isResting()) {
                 continue;
             }
             for (int k = -1; k <= 1; k++) {

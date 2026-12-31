@@ -32,6 +32,8 @@ final class Candidates {
         for (DutyCell c : roster.getCells()) {
             cellsByStaff.computeIfAbsent(c.getStaff(), s -> new ArrayList<>()).add(c);
         }
+        List<ShiftOption> shifts = roster.getShiftOptions().stream()
+                .filter(o -> !o.isCompRest() && !o.isResting() && areaId.equals(o.getAreaId())).toList();
         List<Candidate> result = new ArrayList<>();
         for (Staff staff : roster.getStaff()) {
             if (!staff.getAreaIds().contains(areaId)) {
@@ -46,17 +48,15 @@ final class Candidates {
                         || c.isOutsideEmployment() || c.isInsideAbsence()) {
                     continue;
                 }
-                List<ShiftOption> requested = roster.getShiftOptions().stream()
-                        .filter(o -> !o.isCompRest() && areaId.equals(o.getAreaId())
-                                && c.getOnRequest().contains(o.getId()))
+                List<ShiftOption> requested = shifts.stream().filter(o -> c.getOnRequest().contains(o.getId()))
                         .toList();
                 List<ShiftOption> allowed = new ArrayList<>(c.getOptions().stream()
                         .filter(o -> !o.isCompRest() && areaId.equals(o.getAreaId())).toList());
                 // a volunteer's value range is empty (never planned automatically): every shift of the area that is
                 // not forbidden for the person on this day can be set by hand
                 List<ShiftOption> byHand = !staff.isVolunteer() || !staff.getAreaIds().contains(areaId) ? List.of()
-                        : roster.getShiftOptions().stream().filter(o -> !o.isCompRest() && areaId.equals(o.getAreaId())
-                                && !c.getNever().contains(o.getId()) && !requested.contains(o)).toList();
+                        : shifts.stream().filter(o -> !c.getNever().contains(o.getId()) && !requested.contains(o))
+                                .toList();
                 if (requested.isEmpty() && allowed.isEmpty() && byHand.isEmpty()) {
                     continue;
                 }

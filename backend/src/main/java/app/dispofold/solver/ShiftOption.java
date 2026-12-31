@@ -22,6 +22,7 @@ public final class ShiftOption {
     private final boolean unpopular;
     private final boolean compRest;
     private final int rarity;
+    private boolean resting;
     private Map<LocalDate, Integer> outsideMinutes = Map.of();
 
     public ShiftOption(String id, String areaId, int startMinute, int durationMinutes, ShiftCategory category,
@@ -81,6 +82,15 @@ public final class ShiftOption {
 
     public int getRarity() {
         return rarity;
+    }
+
+    /** The shift rests: a duty on it stays, nothing chooses it any more (see ShiftType#resting). */
+    public boolean isResting() {
+        return resting;
+    }
+
+    public void setResting(boolean resting) {
+        this.resting = resting;
     }
 
     /** Real minutes of a duty on this shift on the given day outside every demand window of its area. */
