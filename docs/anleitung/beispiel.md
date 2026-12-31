@@ -69,7 +69,7 @@ Angenommen, die Notrufannahme braucht an Werktagen von 14:30 bis 19:00 eine Pers
 ![Ein Zeitraum des Bedarfs im Formular](../screenshots/beispiel-bedarf.png)
 
 [Bedarf](begriffe.md#bedarf) gilt in Abschnitten; jeder Abschnitt hat seine eigene Mindestbesetzung. Was dabei zu
-beachten ist, etwa dass ein Bedarf „an einem Datum“ den ganzen Tag ersetzt, steht unter
+beachten ist, etwa was ein Bedarf „an einem Datum“ ersetzt, steht unter
 [Bedarf](stammdaten.md#bedarf).
 
 ## 5. Eingaben erfassen

@@ -125,6 +125,8 @@ Eine Schicht, die es nicht mehr gibt, die aber in abgeschlossenen Monaten vorkom
 derselben Stelle holt sie zurück, ebenfalls nach einer Rückfrage. Solange eine Planung läuft, lässt sich keine Schicht
 neu ruhen lassen.
 
+![Die Schichten eines Bereichs, eine davon ruht](../screenshots/stammdaten-ruht.png)
+
 Eine ruhende Schicht trägt in der Liste das Zeichen **ruht**. Gibt es eine, steht neben dem Filter das Häkchen
 **ruhende Schichten zeigen**; ohne Häkchen sind sie in der Liste ausgeblendet. Bearbeiten lässt sie sich weiter, sie
 ruht danach immer noch.
@@ -150,7 +152,7 @@ Planung: Jede fehlende Person ist eine [Lücke](begriffe.md#lücke).
 
 Die Liste ist nach Bereichen gruppiert, in der Reihenfolge der Bereiche, mit dem Bereich als Überschrift. Innerhalb
 eines Bereichs kommen zuerst die Zeilen für jeden Tag, dann Montag bis Freitag, Wochenende, Feiertage und zuletzt
-einzelne Daten, jeweils nach der Anfangszeit.
+einzelne Daten, jeweils nach der Anfangszeit, Zeiträume am Folgetag zuletzt.
 
 | Feld | Bedeutung |
 |---|---|
@@ -159,6 +161,7 @@ einzelne Daten, jeweils nach der Anfangszeit.
 | Tage | Montag bis Sonntag und **Feiertag** |
 | Datum | der eine Tag bei „an einem Datum“ |
 | Von, Bis | der Zeitraum; liegt „Bis“ vor „Von“, endet er am nächsten Tag; ist „Bis“ gleich „Von“, gilt der Bedarf rund um die Uhr, 24 Stunden ab „Von“ (die Tabelle zeigt „rund um die Uhr“) |
+| Am Folgetag | ab 0.81.0: Der Zeitraum gehört zum gewählten Tag oder Datum, liegt aber erst am Tag danach; die Tabelle zeigt neben „Von“ das Zeichen **Folgetag** (siehe [Bedarf am Folgetag](#bedarf-am-folgetag)) |
 | Mindestens | so viele Personen müssen da sein; jede fehlende ist eine Lücke |
 | Höchstens | mehr Personen zählen als Überbesetzung; leer heißt: die Mindestbesetzung ist auch die Höchstbesetzung (die Tabelle zeigt dann „= Mindestens“) |
 
@@ -168,9 +171,12 @@ Wichtig, damit der Bedarf so wirkt wie gedacht:
   und 14:00 bis 14:30 mit 14 Personen (Übergabe). Jeder Abschnitt hat seine eigene Mindestbesetzung.
 - **Feiertage:** Hat ein Bereich Bedarf mit dem Tag **Feiertag**, ersetzt dieser an Feiertagen den Bedarf des
   Wochentags ganz. Ohne solchen Bedarf gilt an einem Feiertag der Bedarf seines Wochentags.
-- **Ein Datum ersetzt den ganzen Tag.** Gibt es für einen Bereich Bedarf „an einem Datum“, gilt an diesem Tag für
-  den Bereich nur noch dieser Bedarf; der Bedarf nach Tagen fällt an dem Tag weg. Für eine Veranstaltung am 20.,
-  die tagsüber eine Person mehr braucht, also alle Zeiträume des 20. eintragen, nicht nur den zusätzlichen.
+- **Ein Datum ersetzt den Bedarf, der zu diesem Tag gehört.** Gibt es für einen Bereich Bedarf „an einem Datum“,
+  fällt für den Bereich aller Bedarf nach Tagen weg, der an diesem Tag beginnt oder ihm mit **Am Folgetag** zugeordnet
+  ist. Für eine Veranstaltung am 20., die tagsüber eine Person mehr braucht, also alle Zeiträume des 20. eintragen,
+  auch seine Nacht, nicht nur den zusätzlichen. Was der Bedarf des Vortags in den 20. legt, bleibt: Beginnt am 19. ein
+  Zeitraum von 19:00 bis 07:00, gilt er am 20. bis 07:00 weiter. Diesen Morgen nicht noch einmal eintragen, sonst
+  zählt er doppelt.
 - **Höchstbesetzung:** Ohne Höchstwert ist jede Person über der Mindestbesetzung Überbesetzung, und die Planung
   vermeidet sie, auch wenn Personen dadurch unter ihrem Ziel bleiben. Mit einem Höchstwert darf sie bis dorthin
   einteilen, ohne dass es als Überbesetzung zählt. Einen Höchstwert setzt man also, wo zusätzliche Personen
@@ -182,6 +188,28 @@ Wichtig, damit der Bedarf so wirkt wie gedacht:
   ändert das nicht: Sie gewinnt je Eintrag, und der Bedarf eines Bereichs, den sie nicht nennt, bleibt. Wieder aus der Quelle
   nehmen: im Ergebnis des Einlesens unter **Mindestbesetzung aus der Historie** den Haken beim Bereich setzen und mit
   dieser Wahl neu einlesen. Dasselbe steht als Hinweis über der Bedarfstabelle.
+
+### Bedarf am Folgetag
+
+Eine Nacht beginnt an einem Tag und endet am nächsten. Braucht sie gegen Morgen weniger Personen, lässt sich das ab
+0.81.0 beim Tag eintragen, an dem sie beginnt: mit dem Häkchen **Am Folgetag**.
+
+![Ein Zeitraum am Folgetag im Formular](../screenshots/stammdaten-folgetag.png)
+
+Beispiel: In der Nacht von Montag auf Dienstag sollen bis 05:00 vier Personen da sein, danach bis 07:00 zwei bis vier.
+Das sind zwei Einträge mit „Mo“: 21:00 bis 05:00 ohne Häkchen, denn dieser Zeitraum beginnt am Montag, und 05:00 bis
+07:00 mit **Am Folgetag**, denn er beginnt erst am Dienstag.
+
+- „Von“ muss vor „Bis“ liegen, „Bis“ ist spätestens 23:59. Ein Zeitraum über Mitternacht, der am Tag selbst beginnt,
+  braucht das Häkchen nicht.
+- Welcher Bedarf gilt, entscheidet der Tag, an dem die Nacht beginnt. Hat ein Bereich für **Feiertag** nur Bedarf am
+  Folgetag, ersetzt dieser an jedem Feiertag trotzdem den ganzen Bedarf des Wochentags, und der Feiertag selbst hat
+  keinen: dann auch die Zeiträume des Feiertags eintragen. Unter **Prüfen** steht dazu ein Hinweis, ebenso für ein
+  Datum, zu dem es nur Bedarf am Folgetag gibt.
+- Der Zeitraum zählt zum Monat dieses Tages. Der des Monatsletzten liegt am Ersten des Folgemonats, und nur die Nacht
+  des Monatsletzten kann ihn besetzen. Fehlt dort jemand, nennt **Prüfen** die Lücke mit ihrem Datum.
+- Endet der Zeitraum später nach Mitternacht, als ein Dienst dauern darf (Standard 12 Stunden), reicht kein Dienst des
+  Vortags bis an sein Ende. **Prüfen** weist darauf hin; besser ist er dann ein eigener Bedarf des nächsten Tages.
 
 ## Feiertage
 
