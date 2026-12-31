@@ -57,6 +57,7 @@
     {
       "personId": "P0001",
       "shiftId": "AN-N",
+      "weekday": 0,
       "kind": "NEVER"
     }
   ],
