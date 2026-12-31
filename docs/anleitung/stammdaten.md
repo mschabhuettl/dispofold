@@ -122,7 +122,8 @@ Neue Schichten bekommen ihre Id vom Programm; der Code lässt sich ändern.
 
 Eine Schicht, die es nicht mehr gibt, die aber in abgeschlossenen Monaten vorkommt, lässt sich nicht entfernen. Ab
 0.80.0 kann sie stattdessen ruhen: **Ruhen lassen** in ihrer Zeile, nach einer Rückfrage. **Wieder aktivieren** an
-derselben Stelle holt sie zurück, ebenfalls nach einer Rückfrage. Während einer Planung geht beides nicht.
+derselben Stelle holt sie zurück, ebenfalls nach einer Rückfrage. Solange eine Planung läuft, lässt sich keine Schicht
+neu ruhen lassen.
 
 Eine ruhende Schicht trägt in der Liste das Zeichen **ruht**. Gibt es eine, steht neben dem Filter das Häkchen
 **ruhende Schichten zeigen**; ohne Häkchen sind sie in der Liste ausgeblendet. Bearbeiten lässt sie sich weiter, sie
@@ -131,11 +132,13 @@ ruht danach immer noch.
 - In offenen Monaten teilt die Planung niemanden mehr auf sie ein, und sie steht nirgends mehr zur Wahl: nicht in der
   Auswahl einer Zelle, nicht bei Wünschen, Vorgaben und neuen Einschränkungen. Dienste, die im Plan schon stehen,
   bleiben, und der Dienstplan nennt sie (siehe
-  [Dienste einer ruhenden Schicht](plan-bearbeiten.md#dienste-einer-ruhenden-schicht)). Offene Monate mit einem Plan
-  zeigen danach „Plan veraltet: neu planen“.
+  [Dienste einer ruhenden Schicht](plan-bearbeiten.md#dienste-einer-ruhenden-schicht)). Schon geplante offene
+  Monate zeigen danach „Plan veraltet: neu planen“.
 - In abgeschlossenen Monaten ändert sich nichts.
 - Fehlt bei einer Übernahme eine Schicht in den neuen Daten, die ein abgeschlossener Monat noch braucht, wird sie
-  nicht gelöscht, sondern ruht (siehe [Übernehmen](daten.md#übernehmen)).
+  nicht gelöscht, sondern ruht (siehe [Übernehmen](daten.md#übernehmen)). Bringt eine spätere Übernahme sie wieder mit,
+  ruht sie nicht mehr. Wer eine Schicht selbst ruhen lässt oder wieder aktiviert, behält das auch nach einer Übernahme;
+  nur eine Schicht, die in den Daten fehlt und die ein abgeschlossener Monat braucht, ruht danach wieder.
 
 ## Bedarf
 
@@ -214,4 +217,5 @@ Fassung. Wurde derselbe Eintrag auch von der anderen Person geändert, speichert
 eigenen Angaben stehen wieder im Formular, sie sind zu prüfen und noch einmal zu speichern.
 
 Änderungen an Bereichen, Schichten, Abwesenheitsarten und Feiertagen kommen nicht in die Korrekturdatei und werden
-bei der nächsten Übernahme durch die Werte des Datensatzes ersetzt. Sie gehören deshalb ins Quellsystem.
+bei der nächsten Übernahme durch die Werte des Datensatzes ersetzt (außer ob eine Schicht
+[ruht](#eine-schicht-ruhen-lassen)). Sie gehören deshalb ins Quellsystem.

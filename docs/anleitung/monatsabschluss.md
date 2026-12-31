@@ -53,7 +53,7 @@ enthält, lässt sich nicht übernehmen („Der Monat … ist abgeschlossen; die
 
 Eine Schicht aus einem abgeschlossenen Monat lässt sich nicht entfernen, ab 0.80.0 aber
 [ruhen lassen](stammdaten.md#eine-schicht-ruhen-lassen): Der abgeschlossene Monat bleibt, wie er ist, und in offenen
-Monaten kommt sie nicht mehr vor. Wird der Monat wieder geöffnet, gilt er als offener Monat: Ihre Dienste bleiben
+Monaten wird sie nicht mehr neu vergeben. Wird der Monat wieder geöffnet, gilt er als offener Monat: Ihre Dienste bleiben
 stehen, der Dienstplan nennt sie.
 
 ## Monat wieder öffnen
