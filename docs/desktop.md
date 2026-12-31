@@ -244,9 +244,9 @@ Regeln, Eingaben und Bereiche, ab 0.77.0 auch ein nicht gespeichertes Formular e
 geladen, schließt das Fenster ohne Frage; eine offene Frage hat keine Frist. Unter macOS gehen Cmd+Q, „Dispofold beenden“ im
 Menü und „Beenden“ im Dock denselben Weg (`desktop-shell/src/quit_request.rs`); das Menü ist das übliche von Tauri mit deutschen
 Beschriftungen (`desktop-shell/src/mac_menu.rs`, ab 0.78.0). Ohne Frage endet das Programm unter Windows und macOS
-beim Abmelden, Neustarten oder Herunterfahren, nicht gespeicherte Eingaben gehen dabei verloren: Dispofold hält das System nicht auf, denn für
-die Frage müsste es das Herunterfahren anhalten, und davon rät
-[Microsoft](https://learn.microsoft.com/en-us/windows/win32/shutdown/shutdown-changes-for-windows-vista) ab. Die Frage ist Teil des Fensters, also des Installers (ab 0.76.0, im Dock ab 0.77.0, das deutsche Menü ab 0.78.0): ein Update aus dem Programm ersetzt die Programmdatei des Fensters nicht.
+beim Abmelden, Neustarten oder Herunterfahren, nicht gespeicherte Eingaben gehen dabei verloren: Für die Frage müsste
+Dispofold das System aufhalten, und das tut es nicht (für Windows rät auch
+[Microsoft](https://learn.microsoft.com/en-us/windows/win32/shutdown/shutdown-changes-for-windows-vista) davon ab). Die Frage ist Teil des Fensters, also des Installers (ab 0.76.0, im Dock ab 0.77.0, das deutsche Menü ab 0.78.0): ein Update aus dem Programm ersetzt die Programmdatei des Fensters nicht.
 
 **Rechte der Seite im Fenster:** Die Seite darf nur zwei Befehle der Fensterbibliothek (Tauri) aufrufen: unter macOS das
 Drucken (`desktop-shell/capabilities/main.json`: `core:webview:allow-print`), weil Tauri dort `window.print()` durch
