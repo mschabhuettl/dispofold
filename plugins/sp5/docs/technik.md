@@ -69,6 +69,7 @@ Warnungen zu erwarten.
 | Schichten seltener als … Dienste nur von Hand | `--shifts-from-history` |
 | Bedarf | `--demand` |
 | Höchstbesetzung aus der Historie | keine; `sp5_export.py` rechnet immer mit der üblichen Spitze, „wie Minimum“ setzt nach den Korrekturen jedes Maximum auf das Minimum; `sp5-vergleich.py` macht dasselbe mit dem Ergebnis von `sp5_export.py` |
+| Bedarf nach Mitternacht als Fenster am Folgetag (keine Option, immer; nur beim Bedarf aus der Historie) | keine; bei `sp5_export.py` beginnen alle Fenster einer Nacht vor Mitternacht, der Datensatz hat dort immer Version 2 (mit Fenstern am Folgetag Version 4) |
 | Bedarf neuer Bereiche aus den letzten Monaten, Neue Bereiche: Vergleich mit den letzten … Monaten | keine; mit der Option nach den Korrekturen der Bedarf jedes neuen Bereichs aus einem Lauf mit `--history-months` gleich diesen Monaten; `sp5-vergleich.py` macht dasselbe mit dem Ergebnis von `sp5_export.py` |
 | Gewohnte Verteilung übernehmen, ab … Diensten | `--no-shift-mix`, `--mix-min-duties` |
 | Ausgeblendete Schichten mit Diensten in den … Monaten davor | `--hidden-shifts-months` |

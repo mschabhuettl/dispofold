@@ -274,12 +274,14 @@ def main(argv: list[str] | None = None) -> int:
                           if "--demand" in request["args"] else "history") == "history"
         if history_demand and (request.get("wholeMinimum") or request.get("nightMinima")):
             # Dispofold only: the minimum of the demand from the history per post (only where duties covered it as a
-            # whole on half of the days, and with night windows after midnight); sp5_export.py takes the median of
-            # each segment on its own
+            # whole on half of the days), and the windows after midnight on the day after ("nextDay", the dataset has
+            # version 4 then); sp5_export.py takes the median of each segment on its own, all windows of a night
+            # starting before midnight
             used = [name for key, name in (("wholeMinimum", "ganz abgedeckt"), ("nightMinima", "Nachtfenster"))
                     if request.get(key)]
             lines.append(f"Mindestbedarf aus der Historie je Dienstplatz ({', '.join(used)}): nur Dispofold; "
-                         "sp5_export.py nimmt den Median je Abschnitt, Unterschiede beim Bedarf sind deshalb zu erwarten")
+                         "sp5_export.py nimmt den Median je Abschnitt, Unterschiede beim Bedarf und bei der Version des "
+                         "Datensatzes (4 mit Fenstern am Folgetag) sind deshalb zu erwarten")
         code, stderr = run_python(checkout, Path(args.daten).resolve(), work, request)
         if code != 0:
             lines.append(f"sp5_export.py endete mit Fehler (Code {code}); kein Vergleich möglich")

@@ -141,7 +141,7 @@ final class Sp5Import {
     final Map<String, String> recentPeakLines = new LinkedHashMap<>();
     /** The same per area for {@link #recentDemand}, for the areas that take it (see Sp5Export#newAreas). */
     final Map<String, Sp5Export.DemandMinimum> recentMinimum = new LinkedHashMap<>();
-    /** The windows after midnight keep each minimum (Dispofold only, see Demand#startDayWindows). */
+    /** The windows after midnight on the day after the start day (Dispofold only, see Demand#startDayWindows). */
     boolean nightMinima;
     /** The absences with a time span in the months that {@link #absences} did not take. */
     int timeSpanAbsences;
@@ -1192,6 +1192,9 @@ final class Sp5Import {
             r.put("to", TimeUtil.hhmm(w.get(1)));
             r.put("min", (long) w.get(2));
             r.put("max", w.get(3) == null ? null : (Object) (long) w.get(3));
+            if (w.get(0) >= TimeUtil.DAY) {
+                r.put("nextDay", true);
+            }
             result.add(r);
         }
         return result;
@@ -1620,7 +1623,7 @@ final class Sp5Import {
                     + skippedDuties + " nicht gezählt (ausgeschlossene Gruppe)";
             if (!own) {
                 if (postFailure == null && (perPost || compared)) {
-                    recentMinimum.put(area, demandMinimum(area, codes, segmentProfiles, postProfiles, nightMinima));
+                    recentMinimum.put(area, demandMinimum(area, codes, segmentProfiles, postProfiles));
                 }
                 recentPeakLines.put(area, peakLine);
                 continue;
@@ -1630,8 +1633,7 @@ final class Sp5Import {
                         ? "; der Bedarf je Abschnitt ist davon nicht betroffen"
                         : "; der Bedarf aus SP5 ist davon nicht betroffen"));
             } else if (perPost || compared) {
-                Sp5Export.DemandMinimum minimum = demandMinimum(area, codes, segmentProfiles, postProfiles,
-                        nightMinima);
+                Sp5Export.DemandMinimum minimum = demandMinimum(area, codes, segmentProfiles, postProfiles);
                 demandMinimum.add(minimum);
                 if (perPost) {
                     warn(minimumHours(minimum));
@@ -1656,18 +1658,17 @@ final class Sp5Import {
 
     /**
      * Dispofold only: the minimum of an area over its day types (one day each) from the segments and per post of duties
-     * ({@link Demand#postMinima}), and where a minimum falls to 0; with {@code nightMinima} after midnight as the
-     * windows give it ({@link Demand#nightSteps}).
+     * ({@link Demand#postMinima}), and where a minimum falls to 0.
      */
     static Sp5Export.DemandMinimum demandMinimum(String area, List<String> codes, Map<String, List<int[]>> segments,
-            Map<String, List<int[]>> posts, boolean nightMinima) {
+            Map<String, List<int[]>> posts) {
         long before = 0;
         long after = 0;
         List<Sp5Export.DayMinimum> dayTypes = new ArrayList<>();
         List<Sp5Export.Fallen> zero = new ArrayList<>();
         for (String code : codes) {
-            List<int[]> s = nightMinima ? Demand.nightSteps(segments.get(code)) : segments.get(code);
-            List<int[]> p = nightMinima ? Demand.nightSteps(posts.get(code)) : posts.get(code);
+            List<int[]> s = segments.get(code);
+            List<int[]> p = posts.get(code);
             long dayBefore = 0;
             long dayAfter = 0;
             int[] open = null;

@@ -692,10 +692,6 @@ public final class Corrections {
             }
             result.addAll(rest.subList(at, rest.size()));
             dataset.put("demand", result);
-            if (((List<Map<String, Object>>) rules).stream().anyMatch(r -> Boolean.TRUE.equals(r.get("nextDay")))) {
-                // a program that does not know the field would put the window on the start day: it refuses version 4
-                dataset.put("version", 4L);
-            }
             replaced++;
         }
         String summary = "Korrekturen Version 2: " + excluded + " Mitarbeiter ausgeschlossen, Bedarf in " + replaced

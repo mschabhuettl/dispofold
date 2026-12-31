@@ -71,46 +71,13 @@ final class Demand {
     }
 
     /**
-     * The windows of {@link #startDayWindows(List)}; with {@code keepMinima} (Dispofold only) those of the
-     * {@link #nightSteps} of the profile, so that no minimum after midnight is lost.
+     * The windows of {@link #startDayWindows(List)}; with {@code dayAfter} (Dispofold only) the segments of the profile
+     * as they are: one that starts after midnight (from 1440 on) is a window on the day after the start day
+     * ("nextDay"), so each minimum and maximum of the night holds exactly where the history had it. A segment that
+     * runs over midnight stays one window of the start day.
      */
-    static List<int[]> startDayWindows(List<int[]> profile, boolean keepMinima) {
-        return startDayWindows(keepMinima ? nightSteps(profile) : profile);
-    }
-
-    /**
-     * The steps of a profile as its windows after midnight can give them (Dispofold only). Those windows all start at
-     * the last segment start before midnight, so the staffing they give can only fall from there: each minimum there
-     * is raised to the highest one after it (whoever is there later started before midnight), and each maximum to
-     * what the minima need, never below the history (a lower maximum would make staffing that the history had
-     * overstaffing). demand.py takes the steps as they are, and loses a higher minimum early in the night or writes a
-     * window below 0. A profile without steps after midnight stays as it is.
-     */
-    static List<int[]> nightSteps(List<int[]> profile) {
-        if (profile.stream().noneMatch(x -> x[0] >= TimeUtil.DAY)) {
-            return profile;
-        }
-        int p = profile.stream().filter(x -> x[0] < TimeUtil.DAY).mapToInt(x -> x[0]).max()
-                .orElseThrow(() -> new Py.Raised("ValueError"));
-        List<int[]> steps = new ArrayList<>();
-        for (int[] x : profile) {
-            steps.add(x.clone());
-        }
-        int first = 0;
-        while (steps.get(first)[0] < p) {
-            first++;
-        }
-        for (int k = steps.size() - 2; k >= first; k--) {
-            steps.get(k)[2] = Math.max(steps.get(k)[2], steps.get(k + 1)[2]);
-        }
-        int[] last = steps.get(steps.size() - 1);
-        last[3] = Math.max(last[3], last[2]);
-        for (int k = steps.size() - 2; k >= first; k--) {
-            int[] x = steps.get(k);
-            int[] after = steps.get(k + 1);
-            x[3] = Math.max(Math.max(x[3], x[2]), after[3] + x[2] - after[2]);
-        }
-        return steps;
+    static List<int[]> startDayWindows(List<int[]> profile, boolean dayAfter) {
+        return dayAfter ? joined(profile) : startDayWindows(profile);
     }
 
     /** Demand windows (from, to, min, max) for the staffing of duties that start on one day (see demand.py). */
@@ -136,15 +103,7 @@ final class Demand {
             }
             java.util.Collections.reverse(layers);
         }
-        List<int[]> windows = new ArrayList<>();
-        for (int[] x : head) {
-            int[] last = windows.isEmpty() ? null : windows.get(windows.size() - 1);
-            if (last != null && last[1] == x[0] && last[2] == x[2] && last[3] == x[3] && x[1] - last[0] <= TimeUtil.DAY) {
-                windows.set(windows.size() - 1, new int[] { last[0], x[1], x[2], x[3] });
-            } else {
-                windows.add(new int[] { x[0], x[1], x[2], x[3] });
-            }
-        }
+        List<int[]> windows = joined(head);
         for (int i = layers.size() - 1; i >= 0; i--) {
             int[] x = layers.get(i);
             int[] last = windows.isEmpty() ? null : windows.get(windows.size() - 1);
@@ -158,6 +117,20 @@ final class Demand {
         all.addAll(layers);
         all.sort(TUPLE);
         return all;
+    }
+
+    /** The segments as windows, adjacent ones with the same staffing as one (of at most a day). */
+    private static List<int[]> joined(List<int[]> segments) {
+        List<int[]> windows = new ArrayList<>();
+        for (int[] x : segments) {
+            int[] last = windows.isEmpty() ? null : windows.get(windows.size() - 1);
+            if (last != null && last[1] == x[0] && last[2] == x[2] && last[3] == x[3] && x[1] - last[0] <= TimeUtil.DAY) {
+                windows.set(windows.size() - 1, new int[] { last[0], x[1], x[2], x[3] });
+            } else {
+                windows.add(new int[] { x[0], x[1], x[2], x[3] });
+            }
+        }
+        return windows;
     }
 
     /**

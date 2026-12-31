@@ -71,8 +71,9 @@ public final class Sp5Export {
      * @param wholeMinimum the minimum of the demand from the history per post only where its duties covered it as a
      *        whole on at least half of the days (Dispofold only, see Demand#postMinima); sp5_export.py takes the median
      *        of each segment on its own
-     * @param nightMinima the windows of the duties that start on a day keep each minimum after midnight (Dispofold
-     *        only, see Demand#startDayWindows); sp5_export.py loses a higher minimum early in the night
+     * @param nightMinima the demand after midnight of the duties that start on a day as windows on the day after it
+     *        ("nextDay", Dispofold only, see Demand#startDayWindows), each minimum and maximum as in the history;
+     *        sp5_export.py lets all windows start before midnight and loses a higher minimum early in the night
      */
     public record Request(Path folder, String month, String to, int historyMonths, Integer areasFromHistory,
             Integer shiftsFromHistory, String demand, Integer mixMinDuties, int hiddenShiftsMonths, int recentMonths,
@@ -405,6 +406,7 @@ public final class Sp5Export {
      * The same; without {@code minimumBothWays} (the command line, as sp5_export.py) the minimum per post only where
      * the request takes it ({@link Result#demandMinimum} empty otherwise).
      */
+    @SuppressWarnings("unchecked")
     static Result run(Request q, boolean minimumBothWays) throws Sp5Error {
         validateMapping(q.mapping());
         String month = q.month();
@@ -501,6 +503,11 @@ public final class Sp5Export {
         // after the corrections, which compare with the demand as sp5_export.py computes it: corrected demand too
         if (q.demand().equals("history") && DEMAND_MAX_MIN.equals(q.demandMax())) {
             withMaxAtMinimum(dataset);
+        }
+        if (((List<Map<String, Object>>) dataset.get("demand")).stream()
+                .anyMatch(r -> Boolean.TRUE.equals(r.get("nextDay")))) {
+            // a program that does not know the field would put the window on the start day: it refuses version 4
+            dataset.put("version", 4L);
         }
         if (q.shiftUsage()) {
             withUsage(dataset, job.shiftCounts);
