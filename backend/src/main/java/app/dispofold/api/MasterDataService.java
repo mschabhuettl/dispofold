@@ -442,6 +442,9 @@ public class MasterDataService {
             if (kind == Kind.AREAS && !object(kind, body).has("priorityMode")) {
                 item = ((Area) item).withPriorityMode(master.areas.get(index).priorityMode());
             }
+            if (kind == Kind.DEMAND && !object(kind, body).has("nextDay")) {
+                item = ((DemandRule) item).withNextDay(master.demand.get(index).nextDay());
+            }
             if (kind == Kind.SHIFTS) {
                 // a shift moved to another area: it leaves the states of its old area and takes those of the new one
                 ShiftType old = master.shifts.get(index);

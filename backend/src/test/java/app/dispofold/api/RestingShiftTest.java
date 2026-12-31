@@ -202,10 +202,10 @@ class RestingShiftTest {
     }
 
     @Test
-    void version3WithoutARestingShiftIsTakenAndVersion4IsNot() throws Exception {
+    void version3WithoutARestingShiftIsTakenAndVersion5IsNot() throws Exception {
         clean();
-        imported(dataset(MONTH).put("version", 4), "").statusCode(400)
-                .body("errors[0].code", equalTo("import.version")).body("errors[0].params.version", equalTo(4));
+        imported(dataset(MONTH).put("version", 5), "").statusCode(400)
+                .body("errors[0].code", equalTo("import.version")).body("errors[0].params.version", equalTo(5));
         imported(dataset(MONTH).put("version", 3), "").statusCode(200);
         assertThat(export().path("version").asInt()).isEqualTo(2);
     }

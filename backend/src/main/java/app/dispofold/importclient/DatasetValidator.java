@@ -66,7 +66,7 @@ public final class DatasetValidator {
         DatasetValidator v = new DatasetValidator();
         if (d == null || !Dataset.FORMAT.equals(d.format())) {
             v.error("import.format");
-        } else if (d.version() != Dataset.VERSION && d.version() != Dataset.VERSION_RESTING) {
+        } else if (!Dataset.readable(d.version())) {
             v.error("import.version", "version", d.version());
         } else {
             v.master(d, rules == null ? Rules.defaults() : rules);
