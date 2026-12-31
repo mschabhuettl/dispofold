@@ -122,6 +122,9 @@ pseudonymisierten Dateien von **Einstellungen → Für Fachleute** weitergeben.
 
 Steht am Ende `ERGEBNIS: alles identisch`, liefert die Erweiterung mit diesen Daten dasselbe wie `sp5_export.py`.
 Eine Zyklus-Zuordnung ohne Ende im Ordner zeigt sich dagegen als Unterschied (siehe oben).
+Ebenso Bedarf mit Fenstern am Folgetag (`nextDay`) in der Korrekturdatei: `sp5_export.py` kennt das Feld nicht und
+überspringt dort den ganzen Bedarf des Bereichs, Dispofold übernimmt ihn. Das Skript nennt das und die Zahl der
+Bereiche.
 
 ### Vorschläge gegen die eigene Zuordnung
 
