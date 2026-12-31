@@ -65,6 +65,9 @@ try {
   // the questions of the page, each answered with OK (scripts/browser.mjs gives them as dialogs)
   const questions = [];
   page.on('dialog', (d) => { questions.push(d.message()); d.accept(); });
+  /** The keyboard is on "Wieder aktivieren" of the shift, once the page was read again after the message. */
+  const onSwitch = (id) => page.waitForFunction((x) => document.activeElement?.dataset.resting === x && document.activeElement.textContent === 'Wieder aktivieren', id)
+    .then(() => true, () => false);
   /** The text of the next question, once it was asked. */
   const answer = async () => {
     for (const end = Date.now() + 10000; !questions.length;) {
@@ -103,11 +106,12 @@ try {
   const question = await answer();
   check('letting it rest asks and says what it means', question.startsWith(`Schicht ${shift.code} ruhen lassen?`) && question.includes('offenen Monaten') && question.includes('Abgeschlossene Monate'), question);
   await said(`Schicht ${shift.code} ruht jetzt.`);
+  await row.locator('.badge').waitFor();
   let now = await stored();
   check('the shift rests', now.shift?.resting === true && now.version === 3, JSON.stringify(now));
   check('its row says so', (await row.locator('.badge').innerText()) === 'ruht', await row.innerText());
   check('only its row', await page.locator('[data-table="shifts"] tbody .badge').count() === 1);
-  check('the keyboard is on the switch back', await page.evaluate(() => document.activeElement?.textContent) === 'Wieder aktivieren');
+  check('the keyboard is on the switch back', await onSwitch(shift.id));
 
   // The switch above the table.
   const show = page.locator('#show-resting');
@@ -265,6 +269,7 @@ try {
   check('waking asks too', woken.startsWith(`Schicht ${shift.code} wieder aktivieren?`), woken);
   await answer();
   await said(`Schicht ${shift.code} ist wieder aktiv.`);
+  await row.locator('.badge').waitFor({ state: 'detached' });
   now = await stored();
   check('it is awake again', !('resting' in now.shift) && now.version === 2 && await row.locator('.badge').count() === 0 && await page.locator('tr.edit-row').count() === 0, JSON.stringify(now));
   await open('plan', '.roster');
@@ -282,14 +287,15 @@ try {
   await rest(shift);
   await answer();
   await said(`Schicht ${shift.code} ruht jetzt.`);
+  await onSwitch(shift.id);
   // with the resting ones hidden the next one still shows, with the keyboard on its switch
   await page.locator('#show-resting').uncheck();
   const second = dataset.shifts.find((s) => s.areaId !== shift.areaId);
   await rest(second);
   await answer();
   await said(`Schicht ${second.code} ruht jetzt.`);
-  check('a shift let rest stays in view', await page.locator(`[data-table="shifts"] tr[data-row="${second.id}"]`).isVisible()
-    && await page.evaluate(() => document.activeElement?.dataset.resting) === second.id && await page.locator('#show-resting').isChecked());
+  check('a shift let rest stays in view', await onSwitch(second.id) && await page.locator(`[data-table="shifts"] tr[data-row="${second.id}"]`).isVisible()
+    && await page.locator('#show-resting').isChecked());
   const viewer = await login('ansicht', openMonth);
   await viewer.locator('.roster').first().waitFor();
   check('viewers see the duties without the hint', await viewer.locator('#resting-duties').count() === 0
