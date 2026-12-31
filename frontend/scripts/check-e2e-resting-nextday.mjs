@@ -137,9 +137,12 @@ try {
   // Tuesday 5 January: the window of Monday on top of the demand of the day itself, which Wednesday has alone; Monday
   // 1 February: only the window of Sunday 31 January, the demand of the day itself is February's
   const segments = await get(`/api/plans/${month}/coverage/DR`);
-  const needed = (day) => segments.find((s) => s.from <= `${day}T05:00:00` && s.to > `${day}T05:00:00`)?.required;
+  const window = (day) => segments.find((s) => s.from <= `${day}T05:00:00` && s.to > `${day}T05:00:00`);
+  const needed = (day) => window(day)?.required;
   check('the window counts on the day after, also after the last day of the month', needed('2027-01-05') === needed('2027-01-06') + 1 && needed('2027-02-01') === 1,
     ['2027-01-05', '2027-01-06', '2027-02-01'].map((day) => `${day} 05:00: ${needed(day)}`).join(', '));
+  check('and the plan staffs it', ['2027-01-05', '2027-02-01'].every((day) => window(day)?.planned >= needed(day)) && await headline() === 'Plan verwendbar',
+    `planned ${['2027-01-05', '2027-02-01'].map((day) => window(day)?.planned).join(', ')}; ${await headline()}`);
   await shot('3-planned');
 
   // ---- a shift rests ----
@@ -241,12 +244,18 @@ try {
   const made = await makeBackup('mit.dfsicherung');
   check('the backup is created', !(await page.locator('#backup-create-status .alert-error').count()), made);
 
-  // changed after it: the rule goes, the shift wakes
+  // changed after it: the rule goes, the shift wakes, the month is opened again and planned anew
   await open('stammdaten', '[data-table="demand"]');
   await ruleRow.getByRole('button', { name: /entfernen$/ }).click();
   await ruleRow.waitFor({ state: 'detached' });
   await button('wieder aktivieren').click();
   await said(`Schicht ${shift.code} ist wieder aktiv.`);
+  await open('monate', '[data-reopen]');
+  await page.locator(`[data-reopen="${month}"]`).click();
+  await page.locator(`[data-reopen="${month}"]`).waitFor({ state: 'detached' });
+  await plan('fresh');
+  const other = await planState();
+  check('the month is open with another plan', other.plan.status !== 'CLOSED' && JSON.stringify(other.plan.assignments) !== JSON.stringify(before.server.assignments));
   const changed = await get('/api/dataset');
   check('both are gone afterwards', changed.version === 2 && changed.demand.length === index && !changed.shifts.some((s) => s.resting), `version ${changed.version}`);
 
@@ -268,7 +277,7 @@ try {
   await open('stammdaten', '[data-table="shifts"]');
   check('and Stammdaten shows both', await shiftRow.locator('.badge').innerText() === 'ruht' && await ruleRow.locator('.badge').innerText() === 'Folgetag');
   const last = await figures();
-  check('the closed month is as before', JSON.stringify(last.server) === JSON.stringify(before.server) && (await planState()).plan.status === 'CLOSED');
+  check('the closed month is back as it was', JSON.stringify(last.server) === JSON.stringify(before.server) && (await planState()).plan.status === 'CLOSED');
 } catch (e) {
   check('the check ran to its end', false, e.message.split('\n').slice(0, 4).join(' '));
   if (SHOTS && page) await page.screenshot({ path: join(SHOTS, 'failed.png'), fullPage: true }).catch(() => {});
