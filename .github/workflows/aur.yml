@@ -41,6 +41,9 @@ jobs:
       - name: The program was started (self-test result, nothing but loopback)
         run: |
           jq -e '.ok == true' "$RUNNER_TEMP/aur/selftest.json"
+      - name: The program names the edition of a package manager
+        run: |
+          jq -e '[.steps[] | select(.name == "edition") | .detail | startswith("packageManager ")] == [true]' "$RUNNER_TEMP/aur/selftest.json"
       - name: Log and result
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
