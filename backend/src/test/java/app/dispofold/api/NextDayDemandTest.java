@@ -152,6 +152,10 @@ class NextDayDemandTest {
             imported(withNextDay().put("version", version), "").statusCode(200);
             assertThat(export().path("version").asInt()).isEqualTo(4);
         }
+        // the warnings of an import name a window no duty of the start day reaches
+        ObjectNode late = withNextDay();
+        ((ObjectNode) late.path("demand").get(3)).put("to", "13:00");
+        imported(late, "?replace=true").statusCode(200).body("warnings.code", hasItem("import.nextDayLate"));
         clean();
         imported(withNextDay().put("version", 5), "").statusCode(400)
                 .body("errors[0].code", equalTo("import.version")).body("errors[0].params.version", equalTo(5));
@@ -209,6 +213,11 @@ class NextDayDemandTest {
                 .body("errors.code", hasItem("import.unknownArea"));
         send("POST", "demand", rule().put("min", -1)).statusCode(400)
                 .body("errors.code", hasItem("import.badDemand"));
+        // the window ends on the day after, and what is changed is checked with the rule beside it
+        send("PUT", "demand/3", rule().put("from", "23:00")).statusCode(400).body("code", equalTo("masterdata.invalid"))
+                .body("errors.code", hasItem("import.badNextDayWindow"));
+        send("PUT", "demand/2", rule().put("to", "00:00")).statusCode(400)
+                .body("errors.code", hasItem("import.badNextDayWindow"));
         ObjectNode file = (ObjectNode) export();
         assertThat(file.path("version").asInt()).isEqualTo(4);
         ((ObjectNode) file.path("shifts").get(1)).put("areaId", "XX");

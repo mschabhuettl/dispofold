@@ -310,7 +310,7 @@ der Monat des Eintrags.
 | Code | Parameter | Bedeutung |
 |---|---|---|
 | `import.format` | | kein Datensatz (`format` ist nicht `dispofold/dataset`) |
-| `import.version` | `version` | Version wird nicht unterstützt (nur 2 und 3) |
+| `import.version` | `version` | Version wird nicht unterstützt (nur 2, 3 und 4) |
 | `import.noPeople` | | keine Personen |
 | `import.noShifts` | | keine Schichten |
 | `import.missingField` | `kind`, `field`, `index`, `month` | Pflichtwert oder Pflichtliste fehlt (`field` fehlt, wenn der ganze Eintrag `null` ist) |
@@ -330,6 +330,7 @@ der Monat des Eintrags.
 | `import.badShiftMix` | `personId` | gewohnte Verteilung ungültig: Anteil außerhalb von 0 bis 1, Summe ungleich 1 oder Bereich, der nicht zur Person gehört |
 | `import.badDemandDay` | `areaId`, `index`, `day` | unbekannter Tagestyp im Bedarf (erlaubt `MON`..`SUN`, `HOL`) |
 | `import.badDemand` | `areaId`, `index` | Bedarfsregel ohne `days` und ohne `date`, `min` kleiner als 0 oder `max` kleiner als `min` |
+| `import.badNextDayWindow` | `areaId`, `index` | Bedarfsregel mit Fenster am Folgetag (`nextDay`), deren `from` nicht vor `to` liegt (auch `to` 00:00 und ein Fenster über Mitternacht) |
 | `import.badWeekday` | `kind`, `personId`, `weekday` | Wochentag einer Einschränkung nicht in 0..7 oder einer Familienregel nicht in 1..7 |
 | `import.restrictionTarget` | `personId` | Einschränkung hat nicht genau eines von `shiftId` und `category` |
 | `import.badValidity` | `personId` | `validTo` einer Einschränkung liegt vor `validFrom` |
@@ -350,6 +351,8 @@ der Monat des Eintrags.
 | `import.duplicateAbsence` | `personId`, `date` | mehrere Abwesenheiten derselben Person am selben Tag; die erste gilt |
 | `import.historyInFuture` | `personId`, `month` | Historieneintrag für einen geplanten Monat oder später |
 | `import.duplicateRestriction` | `personId`, `shiftId` oder `category`, `weekday` | mehrere Einschränkungen derselben Person für dieselbe Schicht oder Kategorie am selben Wochentag |
+| `import.nextDayLate` | `areaId`, `index`, `minutes`, `maxMinutes` | Fenster am Folgetag (`nextDay`) endet später nach Mitternacht (`minutes`), als ein Dienst höchstens dauert (`maxDutyHours`): Kein Dienst des Starttags reicht bis zu seinem Ende, am Monatsletzten bleibt dort eine Lücke |
+| `import.nextDayReplacesDay` | `areaId`, `date` | an diesem Datum hat der Bereich nur Regeln mit Fenster am Folgetag (`nextDay`): Sie ersetzen alle anderen Regeln des Tages, er selbst hat keinen Bedarf |
 
 ## Vollsicherung
 
