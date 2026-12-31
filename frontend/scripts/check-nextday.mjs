@@ -1,7 +1,8 @@
 // Playwright check of demand for the day after its start day: Stammdaten sets it in the form with "Am Folgetag",
 // refuses a window over midnight, marks the row and keeps it behind the windows of the day itself; saving with and
 // without the tick, Prüfen with its warnings and the way to the rule; an exported dataset (version 4) is read again
-// under Daten übernehmen. Demo data of the dev server (mock API), month 2027-01.
+// under Daten übernehmen. The gap of the last day's window, on the first of the next month, in the views of the plan.
+// Demo data of the dev server (mock API), month 2027-01.
 //   npm run build && node scripts/check-nextday.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -36,9 +37,10 @@ try {
   await page.fill('#j_password', 'x');
   await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('login.html')), page.click('button[type=submit]')]);
   page.on('dialog', (d) => d.accept());
-  /** A request as the page sends it, its answer. */
+  /** A request as the page sends it (on the newest master data), its answer. */
   const send = (method, path, body) => page.evaluate(async ([m, p, b]) => {
-    const res = await fetch(p, { method: m, headers: { 'Content-Type': 'application/json' }, body: b == null ? undefined : JSON.stringify(b) });
+    const { revision } = m === 'GET' ? {} : await (await fetch('/api/dataset')).json();
+    const res = await fetch(p, { method: m, headers: { 'Content-Type': 'application/json', 'If-Match': String(revision) }, body: b == null ? undefined : JSON.stringify(b) });
     if (!res.ok) throw new Error(`${m} ${p}: ${res.status} ${await res.text()}`);
     return res.json();
   }, [method, path, body]);
@@ -156,6 +158,37 @@ try {
   await page.locator('#check-data li[data-kind="holidayOnlyNextDay"] a').click();
   await table.locator('tr.row-target').waitFor();
   check('and leads to the rule', await table.locator('tr.row-target').getAttribute('data-row') === String(index + 3));
+
+  // The window of the last day (31 January 2027, a Sunday) lies on 1 February and belongs to January: its gap stands at
+  // the last day with its date, and Prüfen leads to that day on the timeline.
+  await add({ area: 'DR', days: ['SUN'], from: '05:00', to: '07:00', min: 9 });
+  await saved(index + 4, '05:00');
+  await send('POST', `/api/plans/${month}/solve`, { seed: 1, timeLimitSeconds: 1 });
+  while ((await send('GET', `/api/plans/${month}`)).solving) await page.waitForTimeout(300);
+  const popover = page.locator('.popover');
+  await open('funktionen', 'table.functions');
+  const lastCell = page.locator(`table.functions [data-cell="gaps|DR|${month}-31"]`);
+  check('Funktionen names the gap after the month at the last day', /Mo 01\.02\. 05:00-07:00/.test(await lastCell.getAttribute('title')), await lastCell.getAttribute('title'));
+  await lastCell.click();
+  await popover.locator('.candidates[data-loaded]').first().waitFor();
+  check('with who can take it', /Disposition Rettung, Mo 01\.02\. 05:00-07:00: fehlt/.test(await popover.innerText()), (await popover.innerText()).slice(0, 200));
+  await open('plan', 'table.roster');
+  const rosterCell = page.locator(`table.roster [data-cell="gaps|${month}-31"]`);
+  await rosterCell.click();
+  await popover.locator('.candidates[data-loaded]').first().waitFor();
+  check('the Dienstplan does too', (await popover.innerText()).includes('Mo 01.02. 05:00-07:00'), (await popover.innerText()).slice(0, 200));
+  await open('pruefen', '#check-gaps');
+  const link = page.locator('#check-gaps a[href="#/zeitachse/DR/2027-02-01"]');
+  await link.evaluate((a) => { a.closest('tr').hidden = false; });
+  await link.click();
+  await page.locator('#tl-date').waitFor();
+  await page.locator('.gap-list tbody tr').first().waitFor();
+  const gapRows = await page.locator('.gap-list tbody tr').allInnerTexts();
+  check('Prüfen opens the timeline on that day', await page.inputValue('#tl-date') === '2027-02-01' && gapRows.length === 1 && gapRows[0].startsWith('Mo 01.02. 05:00'),
+    `${await page.inputValue('#tl-date')}: ${gapRows.join(' | ')}`);
+  check('which says that it lies after the month', /Mo 01\.02\. liegt nach dem Monat/.test(await page.locator('#tl-after').innerText()), await page.locator('#tl-after').innerText());
+  await page.selectOption('#tl-date', `${month}-31`);
+  check('and nothing of it on a day of the month', await page.locator('#tl-after').isHidden());
 } catch (e) {
   check('the check ran to its end', false, e.message.split('\n').slice(0, 3).join(' '));
 } finally {

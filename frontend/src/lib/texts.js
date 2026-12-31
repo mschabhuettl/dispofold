@@ -1011,6 +1011,7 @@ export const TEXTS = {
   'timeline.forward': 'Weiter',
   'timeline.date': 'Datum',
   'timeline.coverageHeading': 'Besetzung gegen Bedarf',
+  'timeline.after': '{day} liegt nach dem Monat. Für diesen Tag steht hier nur, was am {last} beginnt oder als Bedarf zu ihm gehört und bis dahin reicht.',
   'timeline.note.previous': ' (Vormonat)',
   'timeline.note.pinned': ' (fixiert)',
   'timeline.tooltip': '{name}: {code} {shift}, {from}-{to}{note}',

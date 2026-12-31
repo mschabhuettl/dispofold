@@ -30,7 +30,7 @@ export function candidateRequest(c) {
   return { personId: c.personId, date: c.date, shiftId: c.shiftId, compRest: false, pinned: true };
 }
 
-/** One line for a gap of the analysis: area, time and how many are missing. */
+/** The time of a gap of the analysis. */
 export function gapTime(gap) {
   const from = parseLocalDateTime(gap.from);
   const to = parseLocalDateTime(gap.to);
@@ -39,6 +39,7 @@ export function gapTime(gap) {
     : `${formatTime(from)}-${dayLabel(gap.to.slice(0, 10))} ${formatTime(to)}`;
 }
 
+/** One line for a gap of the analysis: area, time and how many are missing; one after the month (gapInMonth) with its date. */
 export function gapLabel(gap, areaName) {
-  return t('candidates.gap', { area: areaName ?? gap.areaId, time: gapTime(gap), count: gap.required - gap.planned });
+  return t('candidates.gap', { area: areaName ?? gap.areaId, time: `${gap.after ? `${dayLabel(gap.from.slice(0, 10))} ` : ''}${gapTime(gap)}`, count: gap.required - gap.planned });
 }

@@ -207,7 +207,8 @@ Das sind zwei Einträge mit „Mo“: 21:00 bis 05:00 ohne Häkchen, denn dieser
   keinen: dann auch die Zeiträume des Feiertags eintragen. Unter **Prüfen** steht dazu ein Hinweis, ebenso für ein
   Datum, zu dem es nur Bedarf am Folgetag gibt.
 - Der Zeitraum zählt zum Monat dieses Tages. Der des Monatsletzten liegt am Ersten des Folgemonats, und nur die Nacht
-  des Monatsletzten kann ihn besetzen. Fehlt dort jemand, nennt **Prüfen** die Lücke mit ihrem Datum.
+  des Monatsletzten kann ihn besetzen. Fehlt dort jemand, nennt **Prüfen** die Lücke mit ihrem Datum; im Dienstplan und
+  unter **Funktionen** steht sie beim Monatsletzten.
 - Endet der Zeitraum später nach Mitternacht, als ein Dienst dauern darf (Standard 12 Stunden), reicht kein Dienst des
   Vortags bis an sein Ende. **Prüfen** weist darauf hin; besser ist er dann ein eigener Bedarf des nächsten Tages.
 

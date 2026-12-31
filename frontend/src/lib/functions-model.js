@@ -13,6 +13,15 @@ export function windowOverlapsShift(rule, shift) {
 }
 
 /**
+ * A gap in a month ending on last: demand of the last day may lie on the day after the month (its night, or a window on
+ * the day after). Only the last day can cover it, so it stands there, marked (after) to be named with its date.
+ */
+export const gapInMonth = (gap, last) => (gap.from.slice(0, 10) > last ? { ...gap, after: true } : gap);
+
+/** The day a gap stands at: the day of its start, the last day of the month for one after it. */
+export const gapColumn = (gap, last) => (gap.from.slice(0, 10) > last ? last : gap.from.slice(0, 10));
+
+/**
  * Rows of the view: a group row per area (dataset order), the position rows of its shifts (dataset order) and, if the
  * area has a gap in the month, one row "offen" with the gaps.
  * Shown are shifts with at least one duty in the month or whose area has a demand rule overlapping the shift's time (a
@@ -20,7 +29,8 @@ export function windowOverlapsShift(rule, shift) {
  * A shift gets as many rows as the largest number over the days of people on it. Row k on a day shows the k-th
  * person (by name) on that shift, else nothing.
  * A gap of the analysis ({areaId, from, to, required, planned}) belongs to the day of its start (a gap from 19:00
- * past midnight to the day it starts) and shows once, in the gap row of its area; several gaps of a day share a cell.
+ * past midnight to the day it starts), one after the month to the last day (gapInMonth), and shows once, in the gap
+ * row of its area; several gaps of a day share a cell.
  * Cells: position rows {kind: 'person', person, name, cell} with the roster cell (pinned, conflict, on request) or
  * {kind: 'empty'}; gap rows {kind: 'gaps', gaps} (sorted by start) or {kind: 'empty'}.
  */
@@ -39,10 +49,10 @@ export function buildFunctionRows({ dataset, period, plan, month, gaps = [], onR
   }
   const gapsByArea = new Map();
   for (const g of [...gaps].sort((a, b) => a.from.localeCompare(b.from))) {
-    const i = dates.indexOf(g.from.slice(0, 10));
+    const i = dates.indexOf(gapColumn(g, dates.at(-1)));
     if (g.required - g.planned <= 0 || i < 0) continue;
     if (!gapsByArea.has(g.areaId)) gapsByArea.set(g.areaId, dates.map(() => []));
-    gapsByArea.get(g.areaId)[i].push(g);
+    gapsByArea.get(g.areaId)[i].push(gapInMonth(g, dates.at(-1)));
   }
   const plannable = new Set(plannedShifts(dataset, plan.status === 'CLOSED'));
   const rows = [];
@@ -66,13 +76,13 @@ export function buildFunctionRows({ dataset, period, plan, month, gaps = [], onR
   return { days: grid.days, rows };
 }
 
-/** One line of a gap cell: missing people and the time span, e.g. {count: 1, from: '07:00', to: '19:00'}. */
+/** One line of a gap cell: missing people and the time span, e.g. {count: 1, from: '07:00', to: '19:00'}; a gap after the month with its date. */
 export function gapLine(gap) {
   const from = parseLocalDateTime(gap.from);
   const to = parseLocalDateTime(gap.to);
   // the analysis merges gaps over several days: then the end shows its date (a night up to 24 h does not)
   const end = to - from > 1440 ? `${dayLabel(gap.to.slice(0, 10))} ${formatTime(to)}` : formatTime(to);
-  return { count: gap.required - gap.planned, from: formatTime(from), to: end };
+  return { count: gap.required - gap.planned, from: `${gap.after ? `${dayLabel(gap.from.slice(0, 10))} ` : ''}${formatTime(from)}`, to: end };
 }
 
 /** Day columns for print: the whole month does not fit an A4 landscape page, so days 1-15 and 16 to the end. */

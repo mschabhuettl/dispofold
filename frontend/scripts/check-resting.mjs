@@ -250,8 +250,8 @@ try {
   const someone = await login('planung', openMonth);
   // the change of someone else comes from another session, around the route
   await once('masterdata.conflict', async () => {
-    await someone.evaluate(async (s) => fetch(`/api/dataset/shifts/${encodeURIComponent(s.id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) }),
-      { ...now.shift, name: 'Von jemand anderem' });
+    await someone.evaluate(async ([s, revision]) => fetch(`/api/dataset/shifts/${encodeURIComponent(s.id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'If-Match': String(revision) }, body: JSON.stringify(s) }),
+      [{ ...now.shift, name: 'Von jemand anderem' }, now.revision]);
   });
   await wake();
   await answer();

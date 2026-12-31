@@ -11,7 +11,8 @@
 //    planning from a cell, who can take the open duty, planning again with "Nur Lücken füllen", closing the month, the
 //    corrections file and the summary of one to load, with print and closing on Ausgeben),
 //    then the month is opened again and the screens and dialogs of every page are taken, a few with numbered marks
-//    (the guide refers to the numbers). A release notice is answered in the browser (GET /api/release), the instance
+//    (the guide refers to the numbers), last Stammdaten with a resting shift and with demand for the day after, which
+//    change the plans. A release notice is answered in the browser (GET /api/release), the instance
 //    checks nothing. The person and days of the sick note are SICK below if that person has duties on both days, else
 //    the first two working days in a row someone has; the choice is logged ("sick note: ...") and the guide names it
 //    (beispiel.md step 8).
@@ -19,8 +20,6 @@
 //    from desktop-shell/pages, and the desktop-only screens of the interface (update question, Updates page, update
 //    notice with "Jetzt installieren") from the dev server in desktop mode (MOCK_DESKTOP=1), which this script starts
 //    itself on a free port.
-//    Then a resting shift and demand for the day after in Stammdaten (stammdaten-ruht.png, stammdaten-folgetag.png),
-//    which would change the plans of the server phase, on the same mock.
 //    It ends with the pages of Sicherung (sicherung-*.png) on the same mock.
 //    PHASE=server or PHASE=desktop runs one phase only.
 // The window frame pictures fenster*.png come from the real program window and are not made here.
@@ -32,7 +31,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './browser.mjs';
 
@@ -183,6 +182,15 @@ const api = (page, method, path, body) => page.evaluate(async ([m, p, b]) => {
   return text ? JSON.parse(text) : null;
 }, [method, path, body]);
 
+/** A change of the master data, on the newest revision. */
+const master = (page, method, path, body) => page.evaluate(async ([m, p, b]) => {
+  const { revision } = await (await fetch('/api/dataset')).json();
+  const r = await fetch(p, { method: m, headers: { 'Content-Type': 'application/json', 'If-Match': String(revision) },
+    body: b ? JSON.stringify(b) : undefined });
+  if (!r.ok) throw new Error(`${m} ${p}: ${r.status} ${await r.text()}`);
+  return r.json();
+}, [method, path, body]);
+
 async function login(page, origin, name, pw) {
   await page.goto(`${origin}/login.html`);
   await page.fill('#j_username', name);
@@ -296,7 +304,7 @@ async function serverPhase() {
   const min = form.locator("#f-min");
   await min.fill(String(Number(await min.inputValue()) + 1));
   await form.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-  await both(page, 'beispiel-bedarf-ganz', 'beispiel-bedarf', [[min, 1, 'left', true], [form.getByRole('button', { name: 'Speichern', exact: true }), 2, 'bottom']],
+  await both(page, 'beispiel-bedarf-ganz', 'beispiel-bedarf', [[min, 1, 'bottom', true], [form.getByRole('button', { name: 'Speichern', exact: true }), 2, 'bottom']],
     ['section:has([data-table="demand"]) h2', '[data-table="demand"] thead', 'tr:has(+ tr.edit-row)', 'tr.edit-row']);
   await form.getByRole('button', { name: 'Speichern', exact: true }).click();
   await page.waitForTimeout(1500);
@@ -620,17 +628,11 @@ async function serverPhase() {
     await shot(page, 'pruefen-bedarf');
   }
   // a finding of the master data check: an area without demand, for the picture only (removed again)
-  const master = (method, path, body) => page.evaluate(async ([m, p, b]) => {
-    const { revision } = await (await fetch('/api/dataset')).json();
-    const r = await fetch(p, { method: m, headers: { 'Content-Type': 'application/json', 'If-Match': String(revision) },
-      body: b ? JSON.stringify(b) : undefined });
-    if (!r.ok) throw new Error(`${m} ${p}: ${r.status} ${await r.text()}`);
-  }, [method, path, body]);
-  await master('POST', '/api/dataset/areas', { id: 'BX', name: 'Beispielbereich', color: null });
+  await master(page, 'POST', '/api/dataset/areas', { id: 'BX', name: 'Beispielbereich', color: null });
   await open(page, base, 'pruefen', '#check-data');
   await page.locator('#check-data').evaluate((el) => el.scrollIntoView());
   await clip(page, 'pruefen-stammdaten', ['#check-data']);
-  await master('DELETE', '/api/dataset/areas/BX?confirm=true');
+  await master(page, 'DELETE', '/api/dataset/areas/BX?confirm=true');
 
   await open(page, base, 'fairness', '.spread svg');
   await shot(page, 'fairness');
@@ -807,7 +809,6 @@ async function serverPhase() {
   await clip(page, 'version-dialog', ['dialog.release-dialog']);
   await page.keyboard.press('Escape');
   await page.unroute('**/api/release');
-  await page.context().close();
 
   // the role "nur lesen"
   const viewer = await newPage(origin);
@@ -817,6 +818,9 @@ async function serverPhase() {
     ['button[data-print]', 3]]);
   await shot(viewer, 'nur-lesen');
   await viewer.context().close();
+
+  await masterdataPictures(page, await api(page, 'GET', '/api/dataset'));
+  await page.context().close();
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -922,7 +926,9 @@ async function backupPictures() {
     const download = page.waitForEvent('download');
     await page.click('#backup-create');
     await (await download).saveAs(backup);
-    await page.locator('#backup-create-status .alert').waitFor();
+    // the page counts the backup only once the program window says that the file is saved; here nobody else says it
+    await page.evaluate((name) => window.dispatchEvent(new CustomEvent('dispofold-download', { detail: { name, folder: 'Downloads' } })), basename(backup));
+    await page.locator('#backup-create-status .alert:not(.alert-error)').waitFor();
     const checkIt = async () => {
       await page.setInputFiles('#backup-file', backup);
       await page.fill('#backup-check-password', PASSWORD);
@@ -948,35 +954,33 @@ async function backupPictures() {
   } finally { mock.server.kill(); }
 }
 
-/** Stammdaten with a resting shift, and with demand for the day after in the form (docs/anleitung/stammdaten.md). */
-async function masterdataPictures() {
-  const mock = await startDevServer({ MOCK_DESKTOP: '1', MOCK_FRONTEND: 'window' });
-  try {
-    const page = await newPage(mock.origin);
-    await page.goto(`${mock.origin}/#/plan`);
-    await api(page, 'POST', '/api/import/demo');
-    const dataset = await api(page, 'GET', '/api/dataset');
-    const shift = dataset.shifts.find((s) => s.id === 'AN-S');
-    await api(page, 'PUT', `/api/dataset/shifts/${shift.id}`, { ...shift, resting: true });
-    // the night of the working days: its demand until 05:00, then one rule for the morning after
-    const index = dataset.demand.findIndex((d) => d.areaId === 'DR' && d.days?.includes('MON') && d.from.startsWith('21:00'));
-    const night = dataset.demand[index];
-    await api(page, 'PUT', `/api/dataset/demand/${index}`, { ...night, to: '05:00' });
-    const { key } = await api(page, 'POST', '/api/dataset/demand', { ...night, from: '05:00', to: '07:00', min: 2, max: 4, nextDay: true });
-    await api(page, 'DELETE', `/api/dataset/demand/${dataset.demand.findIndex((d) => d.areaId === 'DR' && d.days?.includes('MON') && d.from.startsWith('00:00'))}`);
-    await open(page, mock.origin, 'stammdaten', '[data-table="shifts"]');
-    await page.fill('#filter-shifts', dataset.areas.find((a) => a.id === 'AN').name);
-    await clip(page, 'stammdaten-ruht', ['section:has([data-table="shifts"]) h2', '[data-table="shifts"]']);
-    await page.fill('#filter-demand', dataset.areas.find((a) => a.id === 'DR').name);
-    await page.locator(`[data-table="demand"] tr[data-row="${Number(key) - 1}"] button`, { hasText: 'Bearbeiten' }).click();
-    await clip(page, 'stammdaten-folgetag', ['section:has([data-table="demand"]) h2', 'tr.edit-row']);
-    await page.context().close();
-  } finally { mock.server.kill(); }
+/**
+ * Stammdaten with a resting shift, and with demand for the day after in the form (docs/anleitung/stammdaten.md): the last
+ * pictures of the server phase, since both would change the plans of the others.
+ */
+async function masterdataPictures(page, dataset) {
+  const { areas, shifts, demand } = dataset;
+  const nameOf = (id) => areas.find((a) => a.id === id).name;
+  await open(page, base, 'stammdaten', '[data-table="shifts"]');
+  await page.locator('[data-table="shifts"]').getByRole('button', { name: `Schicht ${shifts.find((s) => s.id === 'AN-S').code} ruhen lassen`, exact: true }).click();
+  await page.locator('[data-table="shifts"] tr[data-row="AN-S"] .badge').waitFor({ timeout: 30000 });
+  await page.fill('#filter-shifts', nameOf('AN'));
+  await clip(page, 'stammdaten-ruht', ['section:has([data-table="shifts"]) h2', '[data-table="shifts"]']);
+  // the night of the working days as in the example of the guide: until 05:00, then one rule for the morning after
+  const night = demand.find((d) => d.areaId === 'DR' && d.days?.includes('MON') && d.from.startsWith('21:00'));
+  const morning = demand.find((d) => d.areaId === 'DR' && d.days?.includes('MON') && d.from.startsWith('00:00'));
+  await master(page, 'PUT', `/api/dataset/demand/${demand.indexOf(night)}`, { ...night, to: '05:00:00' });
+  const { key } = await master(page, 'POST', '/api/dataset/demand', { ...night, from: '05:00:00', to: '07:00:00', min: 2, max: 4, nextDay: true });
+  await master(page, 'DELETE', `/api/dataset/demand/${demand.indexOf(morning)}`);
+  await open(page, base, 'stammdaten', '[data-table="demand"]');
+  await page.fill('#filter-demand', nameOf('DR'));
+  await page.locator(`[data-table="demand"] tr[data-row="${Number(key) - 1}"] button`, { hasText: 'Bearbeiten' }).click();
+  await clip(page, 'stammdaten-folgetag', ['section:has([data-table="demand"]) h2', 'tr.edit-row']);
 }
 
 try {
   if (process.env.PHASE !== 'desktop') await serverPhase();
-  if (process.env.PHASE !== 'server') { await desktopPhase(); await masterdataPictures(); await backupPictures(); }
+  if (process.env.PHASE !== 'server') { await desktopPhase(); await backupPictures(); }
 } finally {
   await browser.close();
   rmSync(work, { recursive: true, force: true });

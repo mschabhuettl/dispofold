@@ -135,16 +135,18 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     const plan = plans.get(m);
     const shifts = shiftsById();
     const dates = monthDates(m);
-    const windows = [addDays(dates[0], -1), ...dates].flatMap((d) => demandWindows(areaId, d));
+    // like the backend: the demand of the days of the month, that of the last day also where it lies on the day after
+    const windows = dates.flatMap((d) => demandWindows(areaId, d));
     const duties = [...(plan?.assignments ?? []), ...(periods.get(m)?.previousDuties ?? [])]
       .filter((a) => a.shiftId && shifts.get(a.shiftId)?.areaId === areaId)
       .map((a) => shiftInterval(a.date, shifts.get(a.shiftId)));
     const monthStart = epochMinutes(dates[0]);
     const monthEnd = epochMinutes(addDays(dates.at(-1), 1));
-    const cuts = new Set([monthStart, monthEnd]);
+    const end = Math.max(monthEnd, ...windows.map((w) => w.to));
+    const cuts = new Set([monthStart, monthEnd, end]);
     for (const w of [...windows, ...duties.map((d) => ({ from: d.start, to: d.end }))]) {
-      if (w.from > monthStart && w.from < monthEnd) cuts.add(w.from);
-      if (w.to > monthStart && w.to < monthEnd) cuts.add(w.to);
+      if (w.from > monthStart && w.from < end) cuts.add(w.from);
+      if (w.to > monthStart && w.to < end) cuts.add(w.to);
     }
     const sorted = [...cuts].sort((a, b) => a - b);
     const segments = [];
@@ -156,7 +158,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       const maxes = active.map((w) => w.max);
       const max = active.length && maxes.every((x) => x != null) ? maxes.reduce((a, b) => a + b, 0) : null;
       const planned = duties.filter((d) => d.start <= from && d.end >= to).length;
-      if (required === 0 && planned === 0) continue;
+      if (required === 0 && (planned === 0 || (from >= monthEnd && !active.length))) continue;
       const last = segments.at(-1);
       if (last && last.to === from && last.required === required && last.max === max && last.planned === planned) last.to = to;
       else segments.push({ areaId, from, to, required, max, planned });
@@ -205,8 +207,10 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     const plan = plans.get(m);
     const absent = new Set((periods.get(m)?.absences ?? []).map((x) => `${x.personId}|${x.date}`));
     const byKey = new Map(plan.assignments.map((x) => [`${x.personId}|${x.date}`, x]));
+    const last = monthDates(m).at(-1);
     for (const g of analysis(m).gaps) {
-      const date = g.from.slice(0, 10);
+      // a gap after the month: only a duty of its last day reaches it
+      const date = g.from.slice(0, 10) > last ? last : g.from.slice(0, 10);
       const from = parseLocalDateTime(g.from);
       const to = parseLocalDateTime(g.to);
       const shift = dataset.shifts.find((s) => s.areaId === g.areaId && !s.resting && shiftInterval(date, s).start < to && shiftInterval(date, s).end > from);
@@ -510,6 +514,73 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
   }
   // error scheme of docs/api.md: { code, params, error }
   const err = (status, error, code = 'mock.error', params = {}) => ({ status, body: { code, params, error } });
+  const TIME = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+  const DAY_CODES = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN', 'HOL'];
+  /** What the backend's check of a whole dataset (DatasetValidator) finds in its shifts and demand, in its order. */
+  function datasetIssues(d) {
+    const issues = [];
+    const add = (code, params) => issues.push({ code, params });
+    const areas = new Set((d.areas ?? []).map((x) => x.id));
+    const maxMinutes = Math.round(rules.maxDutyHours * 60);
+    if (d.shifts && !d.shifts.length) add('import.noShifts', {});
+    (d.shifts ?? []).forEach((s, index) => {
+      if (!s.areaId?.trim()) add('import.missingField', { kind: 'shift', field: 'areaId', index });
+      else if (!areas.has(s.areaId)) add('import.unknownArea', { kind: 'shift', shiftId: s.id, areaId: s.areaId });
+      if (!s.start || !s.end) return add('import.missingTime', { shiftId: s.id });
+      const minutes = shiftHours(s) * 60;
+      return minutes > maxMinutes && !s.resting && add('import.shiftTooLong', { shiftId: s.id, minutes, maxMinutes });
+    });
+    (d.demand ?? []).forEach((r, index) => {
+      const { areaId } = r;
+      if (!areaId?.trim()) add('import.missingField', { kind: 'demand', field: 'areaId', index });
+      else if (!areas.has(areaId)) add('import.unknownArea', { kind: 'demand', index, areaId });
+      for (const field of ['from', 'to']) if (!r[field]) add('import.missingField', { kind: 'demand', field, index });
+      for (const day of r.days ?? []) if (!DAY_CODES.includes(day)) add('import.badDemandDay', { areaId, index, day });
+      if ((!r.date && !r.days?.length) || r.min < 0 || (r.max != null && r.max < r.min)) add('import.badDemand', { areaId, index });
+      if (r.nextDay && r.from && r.to && parseTime(r.from) >= parseTime(r.to)) add('import.badNextDayWindow', { areaId, index });
+    });
+    return issues;
+  }
+  /** The answer to a change that adds findings to the dataset (those there before do not block it), else null. */
+  function changeRefused(changed) {
+    const before = datasetIssues(dataset).map((x) => JSON.stringify(x));
+    const errors = datasetIssues(changed).filter((x) => {
+      const i = before.indexOf(JSON.stringify(x));
+      if (i >= 0) before.splice(i, 1);
+      return i < 0;
+    });
+    return errors.length ? { status: 400, body: { code: 'masterdata.invalid', params: { count: errors.length },
+      error: 'Die Änderung enthält Fehler und wurde nicht gespeichert', errors, warnings: [] } } : null;
+  }
+  const badFormat = (kind) => err(400, 'Eintrag im falschen Format', 'masterdata.format', { kind });
+  const timesReadable = (...times) => times.every((x) => !x || TIME.test(x));
+  const dateReadable = (x) => x == null || (!Number.isNaN(Date.parse(x)) && new Date(x).toISOString().startsWith(x));
+  const countReadable = (n) => n == null || Number.isInteger(n);
+  /** The month being planned: while it runs no shift goes or starts to rest. */
+  const busyMonth = () => [...solving.keys()].sort().find((m) => planState(m).solving);
+  /** Where the months have a shift: the lists of each month, for removing it (closed months keep theirs). */
+  function shiftReferences(id) {
+    const closed = [];
+    const open = [];
+    let count = 0;
+    for (const m of [...new Set([...periods.keys(), ...plans.keys()])].sort()) {
+      const lists = [...['wishes', 'fixed', 'previousDuties'].map((k) => [periods.get(m), k]), [plans.get(m), 'assignments']];
+      const used = lists.filter(([owner, k]) => owner?.[k]?.some((x) => x.shiftId === id));
+      if (!used.length) continue;
+      if (plans.get(m)?.status === 'CLOSED') { closed.push(m); continue; }
+      open.push(m);
+      for (const [owner, k] of used) count += owner[k].filter((x) => x.shiftId === id).length;
+    }
+    count += dataset.restrictions.filter((r) => r.shiftId === id).length;
+    return { closed, open, count, drop: () => {
+      dataset.restrictions = dataset.restrictions.filter((r) => r.shiftId !== id);
+      for (const m of open) {
+        for (const [owner, k] of [...['wishes', 'fixed', 'previousDuties'].map((x) => [periods.get(m), x]), [plans.get(m), 'assignments']]) {
+          if (owner?.[k]) owner[k] = owner[k].filter((x) => x.shiftId !== id);
+        }
+      }
+    } };
+  }
   const revisions = new Map(); // month -> revision of the period
   let masterRevision = 0; // revision of the master data
   /** The first day an excluded person is not planned: after the last closed month, else the first planning month. */
@@ -702,6 +773,13 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       }
       return json({ ...folded, revision: masterRevision, periods: [], changedSinceImport });
     }
+    if (a === 'dataset' && (b === 'shifts' || b === 'demand') && write) {
+      // as the backend, which asks for it with every change: the revision it was read with
+      const given = (headers['if-match'] ?? '').replaceAll('"', '');
+      const revision = /^\d+$/.test(given) ? Number(given) : null;
+      if (revision == null) return err(428, 'Revision der Stammdaten fehlt', 'masterdata.revisionMissing');
+      if (revision !== masterRevision) return err(409, 'Die Stammdaten wurden inzwischen geändert, bitte neu laden', 'masterdata.conflict', { revision: masterRevision });
+    }
     if (a === 'dataset' && b === 'area-states' && method === 'PUT') {
       if (!Array.isArray(body)) return err(400, 'Bereiche im falschen Format', 'masterdata.format');
       const view = foldDataset(dataset);
@@ -809,39 +887,59 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     }
     if (a === 'dataset' && b === 'shifts' && c && (method === 'PUT' || method === 'DELETE')) {
       const i = dataset.shifts.findIndex((s) => s.id === c);
-      if (i < 0) return err(404, `Schicht ${c} nicht gefunden`, 'masterdata.unknown', { kind: 'shift' });
+      if (i < 0) return err(404, 'Unbekannter Eintrag', 'masterdata.unknown', { kind: 'shift', key: c });
+      const planning = busyMonth();
+      const planningNow = () => err(409, 'Planung läuft', 'plan.solving', { month: planning });
       if (method === 'DELETE') {
-        const closed = [...plans.values()].filter((p) => p.status === 'CLOSED' && p.assignments.some((x) => x.shiftId === c)).map((p) => p.month).sort();
-        if (closed.length) {
-          return err(409, 'Kommt in abgeschlossenen Monaten vor', 'masterdata.inUseClosed', { kind: 'shift', key: c, months: closed.join(','), ...(rests(c) ? {} : { canRest: true }) });
+        if (planning) return planningNow();
+        const refs = shiftReferences(c);
+        if (refs.closed.length) {
+          return err(409, 'Kommt in abgeschlossenen Monaten vor', 'masterdata.inUseClosed', { kind: 'shift', key: c, months: refs.closed.join(','), ...(rests(c) ? {} : { canRest: true }) });
         }
+        if (refs.count && query.get('confirm') !== 'true') {
+          return err(409, 'Wird noch verwendet', 'masterdata.inUse', { kind: 'shift', key: c, count: refs.count, months: refs.open.join(',') });
+        }
+        const refused = changeRefused({ ...dataset, shifts: dataset.shifts.toSpliced(i, 1) });
+        if (refused) return refused;
+        refs.drop();
         dataset.shifts.splice(i, 1);
+        setVersion();
         changedSinceImport = true;
-        return json({ revision: ++masterRevision, key: c });
+        return json({ revision: ++masterRevision, removed: refs.count });
       }
+      if (!body || !timesReadable(body.start, body.end)) return badFormat('shift');
+      if (body.id !== c) return err(400, 'Die Id im Pfad und im Body muss gleich sein', 'masterdata.idMismatch', { kind: 'shift', key: c });
       // a body without the field keeps the state; the key is there only when true
       const { resting = rests(c), ...rest } = body;
-      if (resting && !rests(c) && [...solving.keys()].some((m) => planState(m).solving)) return err(409, 'Planung läuft', 'plan.solving');
+      if (resting && !rests(c) && planning) return planningNow();
+      const item = { ...rest, ...(resting ? { resting } : {}) };
+      const refused = changeRefused({ ...dataset, shifts: dataset.shifts.with(i, item) });
+      if (refused) return refused;
       const changed = resting !== rests(c);
-      dataset.shifts[i] = { ...rest, id: c, ...(resting ? { resting } : {}) };
+      dataset.shifts[i] = item;
       setVersion();
       if (changed) for (const p of plans.values()) if (p.status !== 'CLOSED' && p.assignments.length) stale.add(p.month);
       changedSinceImport = true;
-      return json({ revision: ++masterRevision, key: c, item: dataset.shifts[i] });
+      return json({ revision: ++masterRevision, key: c, item });
     }
     if (a === 'dataset' && b === 'demand' && (c ? method === 'PUT' || method === 'DELETE' : method === 'POST')) {
       const i = c ? Number(c) : dataset.demand.length;
-      if (c && !dataset.demand[i]) return err(404, `Bedarfsregel ${c} nicht gefunden`, 'masterdata.unknown', { kind: 'demand' });
+      if (c && !dataset.demand[i]) return err(404, 'Unbekannter Eintrag', 'masterdata.unknown', { kind: 'demand', key: c });
+      let item;
       if (method === 'DELETE') dataset.demand.splice(i, 1);
       else {
+        if (!body || !timesReadable(body.from, body.to) || !dateReadable(body.date) || !countReadable(body.min) || !countReadable(body.max)) return badFormat('demand');
         // a body without the field keeps it; the key is there only when true
         const { nextDay = Boolean(dataset.demand[i]?.nextDay), ...rest } = body;
-        dataset.demand[i] = { ...rest, ...(nextDay ? { nextDay } : {}) };
+        item = { ...rest, ...(nextDay ? { nextDay } : {}) };
+        const refused = changeRefused({ ...dataset, demand: [...dataset.demand.slice(0, i), item, ...dataset.demand.slice(i + 1)] });
+        if (refused) return refused;
+        dataset.demand[i] = item;
       }
       setVersion();
       for (const p of plans.values()) if (p.status !== 'CLOSED' && p.assignments.length) stale.add(p.month);
       changedSinceImport = true;
-      return json({ revision: ++masterRevision, key: String(i), ...(method === 'DELETE' ? {} : { item: dataset.demand[i] }) });
+      return json(item ? { revision: ++masterRevision, key: String(i), item } : { revision: ++masterRevision, removed: 0 });
     }
     if (a === 'import') {
       const summary = (source, warnings = [], kept = 0, notes = []) => json({ source, people: dataset.people.length, areas: dataset.areas.length,
@@ -852,6 +950,10 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         if (body?.format !== 'dispofold/dataset') errors.push({ code: 'import.format', params: {} });
         else if (![2, 3, 4].includes(body.version)) errors.push({ code: 'import.version', params: { version: body.version ?? 0 } });
         if (!body?.people?.length) errors.push({ code: 'import.noPeople', params: {} });
+        if (!errors.length) {
+          const readable = [...(body.shifts ?? []).flatMap((x) => [x.start, x.end]), ...(body.demand ?? []).flatMap((x) => [x.from, x.to])].every((x) => timesReadable(x));
+          errors.push(...(readable ? datasetIssues(body) : [{ code: 'import.format', params: {} }]));
+        }
       }
       if (errors.length) {
         return { status: 400, body: { code: 'import.invalid', params: { count: errors.length }, error: 'Datensatz abgelehnt',
@@ -876,6 +978,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         baseline = masterOf(dataset);
         applied = null;
         changedSinceImport = false;
+        masterRevision++;
         return summary('synthetic');
       }
       if (b === 'dataset') {
@@ -891,6 +994,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         applied = appliedCorrections;
         dataset = k ? k.merged : upload;
         changedSinceImport = Boolean(k?.kept);
+        masterRevision++;
         for (const p of dataset.periods ?? []) periods.set(p.month, p);
         return summary(body.source ?? 'upload', ['Hochgeladener Datensatz ersetzt die Stammdaten.'], k?.kept ?? 0, k?.notes ?? []);
       }

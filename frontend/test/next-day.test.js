@@ -3,9 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMockApi } from '../dev/mock-api.mjs';
+import { gapLabel } from '../src/lib/candidates.js';
 import { messageText } from '../src/lib/codes.js';
 import { dataChecks } from '../src/lib/data-checks.js';
-import { buildFunctionRows } from '../src/lib/functions-model.js';
+import { buildFunctionRows, gapColumn, gapInMonth, gapLine } from '../src/lib/functions-model.js';
 import { demandGroups, fromForm, itemLabel, toForm } from '../src/lib/masterdata-edit.js';
 
 const WEEK = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
@@ -125,12 +126,32 @@ test('holiday demand on the day after only takes the demand of the weekday away 
 
 // ---- Funktionen ----
 
-test('Funktionen: a gap on the first of the next month shows on no day of the month', () => {
+test('Funktionen: a gap on the first of the next month stands at the last day, whose night can cover it, with its date', () => {
   const gap = (from, to) => ({ areaId: 'A', from: `${from}:00`, to: `${to}:00`, required: 1, planned: 0 });
   const { rows } = buildFunctionRows({ dataset: { ...base([{ ...morning, days: WEEK }]), absenceTypes: [] }, period: {}, plan: { status: 'SOLVED', assignments: [] }, month,
     gaps: [gap('2030-03-05T05:00', '2030-03-05T07:00'), gap('2030-04-01T05:00', '2030-04-01T07:00')] });
-  const days = rows.find((r) => r.type === 'gaps').cells.flatMap((c, i) => (c.kind === 'gaps' ? [i + 1] : []));
-  assert.deepEqual(days, [5]);
+  const { cells } = rows.find((r) => r.type === 'gaps');
+  assert.deepEqual(cells.flatMap((c, i) => (c.kind === 'gaps' ? [i + 1] : [])), [5, 31]);
+  assert.deepEqual(cells[4].gaps.map((g) => gapLine(g)), [{ count: 1, from: '05:00', to: '07:00' }]);
+  assert.deepEqual(cells[30].gaps.map((g) => gapLine(g)), [{ count: 1, from: 'Mo 01.04. 05:00', to: '07:00' }]);
+  // the same in the Dienstplan, and in the list of who can take it
+  const after = gapInMonth(gap('2030-04-01T05:00', '2030-04-01T07:00'), '2030-03-31');
+  assert.deepEqual([gapColumn(after, '2030-03-31'), gapLabel(after, 'Bereich A')], ['2030-03-31', 'Bereich A, Mo 01.04. 05:00-07:00: fehlt 1']);
+  const within = gap('2030-03-31T19:00', '2030-04-01T07:00');
+  assert.deepEqual([gapInMonth(within, '2030-03-31'), gapColumn(within, '2030-03-31')], [within, '2030-03-31']);
+});
+
+test('the dev server counts the demand of the last day into the next month, as the backend does', () => {
+  const handle = createMockApi({ month: '2027-01' });
+  const call = (method, path, body = null) => {
+    const { revision } = handle('GET', '/api/dataset', new URLSearchParams(), null, 'planner').body;
+    return handle(method, path, new URLSearchParams(), body, 'planner', { 'if-match': String(revision) }).body;
+  };
+  // 31 January 2027 is a Sunday
+  call('POST', '/api/dataset/demand', { ...morning, areaId: 'TS', days: ['SUN'] });
+  const last = call('GET', '/api/plans/2027-01/coverage/TS').at(-1);
+  assert.deepEqual([last.from, last.to, last.required], ['2027-02-01T05:00:00', '2027-02-01T07:00:00', 1]);
+  assert.equal(call('GET', '/api/plans/2027-02/coverage/TS').some((s) => s.from.startsWith('2027-02-01T05')), false);
 });
 
 // ---- the dev server ----
@@ -138,7 +159,8 @@ test('Funktionen: a gap on the first of the next month shows on no day of the mo
 test('the dev server keeps the field as the backend: version 4 only with it, a body without it keeps it', () => {
   const handle = createMockApi({ month: '2027-01' });
   const call = (method, path, body = null) => {
-    const out = handle(method, path, new URLSearchParams(), body, 'planner');
+    const { revision } = handle('GET', '/api/dataset', new URLSearchParams(), null, 'planner').body;
+    const out = handle(method, path, new URLSearchParams(), body, 'planner', { 'if-match': String(revision) });
     assert.ok((out.status ?? 200) < 300, `${method} ${path}: ${JSON.stringify(out.body)}`);
     return out.body;
   };
@@ -152,7 +174,7 @@ test('the dev server keeps the field as the backend: version 4 only with it, a b
   assert.deepEqual([read().version, read().demand[key].nextDay], [4, true]);
   assert.deepEqual(required(), ['05:00', '08:00']);
   const { nextDay, ...without } = read().demand[key];
-  call('PUT', `/api/dataset/demand/${key}`, { ...without, min: 2 });
+  call('PUT', `/api/dataset/demand/${key}`, { ...without, min: 2, max: 2 });
   assert.deepEqual([read().demand[key].min, read().demand[key].nextDay], [2, true]);
   // the exported data are read again
   const exported = handle('GET', '/api/data/anonymized', new URLSearchParams('month=2027-01'), null, 'planner').body;
