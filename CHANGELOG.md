@@ -32,7 +32,7 @@ Sicherung wurde ohne Prüfung der Datensatzversion wiederhergestellt; deshalb di
 ein Rückschritt auf 0.79.0 auf derselben Datenbank (die Betriebsdoku verbietet das, die Desktop-Ausgabe verweigert es).
 
 **Nebenbei.** PostgreSQL-Verbindungen im Profil `prod` mit `tcpKeepAlive` (das Betriebssystem bemerkt eine verschwundene Datenbank;
-eine hängende nicht, und laufende Abfragen haben weiter keine Grenze; Betriebsdoku sagt das). Die Anmeldung der Erweiterung `sp5` und
+eine hängende nicht, und laufende Abfragen haben weiter keine Grenze; Betriebsdoku sagt das). Die Import-Erweiterung und
 ihr Vergleich akzeptieren Datensätze der Version 3.
 
 ## 0.79.0 (2026-12-31)
