@@ -2,12 +2,15 @@ package app.dispofold.api;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 
 import java.sql.Connection;
 import java.sql.Statement;
+import java.time.Duration;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -169,6 +172,32 @@ class NextDayDemandTest {
         String sameDay = plans.inputHash(MONTH);
         send("PUT", "demand/3", rule()).statusCode(200);
         assertThat(plans.inputHash(MONTH)).isNotEqualTo(sameDay);
+    }
+
+    // The plan
+
+    @Test
+    void aSolvedMonthHasTheWindowOfItsLastDayInItsCoverage() throws Exception {
+        // the night after midnight as windows for the day after, one of them past every duty of the day before
+        ObjectNode d = dataset();
+        ObjectNode night = (ObjectNode) d.path("demand").get(2);
+        night.put("to", "00:00");
+        ((ArrayNode) d.path("demand")).add(night.deepCopy().put("from", "00:00").put("to", "07:00").put("nextDay", true))
+                .add(night.deepCopy().put("from", "08:00").put("to", "10:00").put("nextDay", true));
+        imported(d, "?replace=true").statusCode(200);
+        given().contentType(ContentType.JSON).body("{\"moveLimit\":1000}").post("/api/plans/" + MONTH + "/solve").then()
+                .statusCode(202);
+        await().atMost(Duration.ofSeconds(60))
+                .until(() -> !given().get("/api/plans/" + MONTH).jsonPath().getBoolean("solving"));
+        JsonNode coverage = mapper.readTree(given().get("/api/plans/" + MONTH + "/coverage/DR").asString());
+        String next = MONTH.plusMonths(1).atDay(1).toString();
+        List<String> after = new ArrayList<>();
+        coverage.forEach(s -> {
+            if (s.path("from").asText().startsWith(next)) {
+                after.add(s.path("from").asText() + " " + s.path("required"));
+            }
+        });
+        assertThat(after).containsExactly(next + "T00:00:00 1", next + "T08:00:00 1");
     }
 
     // The master data

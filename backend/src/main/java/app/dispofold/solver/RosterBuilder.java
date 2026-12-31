@@ -1076,15 +1076,19 @@ public final class RosterBuilder {
         return result;
     }
 
-    /** The demand windows of an area's rules on the days from first to last. */
+    /**
+     * The demand windows of an area's rules on the days from first to last. The window of a rule for the day after
+     * belongs to its start day (the day type, the date and the month are that day's) and lies on the day after it.
+     */
     private List<Window> windows(List<DemandRule> areaRules, LocalDate first, LocalDate last) {
         List<Window> windows = new ArrayList<>();
         for (LocalDate d = first; !d.isAfter(last); d = d.plusDays(1)) {
             for (DemandRule r : rulesFor(areaRules, d, holidays.contains(d))) {
                 int from = Times.minuteOfDay(r.from());
                 int to = Times.minuteOfDay(r.to());
-                long start = timeLine.at(d, from);
-                long end = timeLine.at(d, to > from ? to : to + DutyCell.DAY_MINUTES);
+                int later = r.nextDay() ? DutyCell.DAY_MINUTES : 0;
+                long start = timeLine.at(d, from + later);
+                long end = timeLine.at(d, (to > from ? to : to + DutyCell.DAY_MINUTES) + later);
                 windows.add(new Window(d, start, end, r.min(), r.max()));
             }
         }
