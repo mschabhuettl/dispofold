@@ -72,4 +72,5 @@ test('the refusals and the warnings of an import name the shift', () => {
   assert.match(messageText({ code: 'period.restingShift', params: { ...at, kind: 'wish' } }), /^Wunsch von Person P1 am 04\.01\.2027 .*Schicht N1 ruht/);
   assert.match(messageText({ code: 'period.restingShift', params: { ...at, kind: 'fixed' } }), /^Vorgabe von Person P1/);
   assert.match(messageText({ code: 'import.restingForClosedMonth', params: { shiftId: 'N1' } }), /Schicht N1 .*abgeschlossenen Monat.*ruht/);
+  assert.match(messageText({ code: 'import.restingReturned', params: { shiftId: 'N1' } }), /Schicht N1 .*wieder enthalten, ruht aber weiter/);
 });

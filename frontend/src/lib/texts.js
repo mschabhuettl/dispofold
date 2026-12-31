@@ -1865,6 +1865,7 @@ export const TEXTS = {
   'error.import.unknownAbsenceType': 'Abwesenheit von Person {personId} am {date}: unbekannte Abwesenheitsart {typeCode}.',
   'error.import.keptForClosedMonth': 'Person {personId} fehlt in den eingelesenen Daten, kommt aber in einem abgeschlossenen Monat vor. Sie bleibt erhalten und ist ab {from} ausgeschlossen.',
   'error.import.restingForClosedMonth': 'Schicht {shiftId} fehlt in den eingelesenen Daten, kommt aber in einem abgeschlossenen Monat vor. Sie bleibt erhalten und ruht: In offenen Monaten lässt sie sich nicht mehr planen.',
+  'error.import.restingReturned': 'Schicht {shiftId} ist in den eingelesenen Daten wieder enthalten, ruht aber weiter: In offenen Monaten wird sie nicht geplant. Unter Stammdaten lässt sie sich wieder aktivieren.',
   'error.import.sickTwice': 'Mehr als eine Abwesenheitsart ist als Krankenstand markiert. Höchstens eine Art darf es sein.',
   'error.import.badMonth': 'Historie von Person {personId}: „{month}“ ist kein Monat im Format JJJJ-MM.',
   'error.import.badHistorySource': 'Historie von Person {personId}, {month}: die Quelle muss „import“ oder „plan“ sein.',
