@@ -118,3 +118,32 @@ test('removing a shift: refused for a closed month with the way out, asked for a
   assert.equal(read().shifts.some((s) => s.id === used.id), false);
   assert.equal(call('GET', `/api/plans/${month}`).body.plan.assignments.some((a) => a.shiftId === used.id), false);
 });
+
+test('what cannot be read is refused, the last shift stays, and the revision may come in quotes', () => {
+  const { call, read } = server();
+  const { shifts, revision } = read();
+  assert.deepEqual(code(call('POST', '/api/dataset/demand')), [400, 'masterdata.format', { kind: 'demand' }]);
+  assert.deepEqual(code(call('POST', '/api/dataset/demand', { ...rule, days: [], date: '2027-13-01' })), [400, 'masterdata.format', { kind: 'demand' }]);
+  assert.deepEqual(code(call('PUT', `/api/dataset/shifts/${shifts[0].id}`)), [400, 'masterdata.format', { kind: 'shift' }]);
+  assert.equal(call('PUT', `/api/dataset/shifts/${shifts[0].id}`, shifts[0], { rev: `"${revision}"` }).status, 200);
+  for (const s of shifts.slice(1)) assert.equal(call('DELETE', `/api/dataset/shifts/${s.id}`, null, { query: 'confirm=true' }).status, 200, s.id);
+  assert.deepEqual(findings(call('DELETE', `/api/dataset/shifts/${shifts[0].id}`, null, { query: 'confirm=true' })), [{ code: 'import.noShifts', params: {} }]);
+  assert.equal(read().shifts.length, 1);
+});
+
+test('"Nur Lücken füllen" covers a gap after the month with duties of its last day only', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-10T08:00:00Z') });
+  const { call } = server();
+  // 31 January 2027 is a Sunday
+  call('POST', '/api/dataset/demand', { ...rule, days: ['SUN'], min: 9 });
+  const late = () => call('GET', `/api/plans/${month}/analysis`).body.gaps.filter((g) => g.from >= '2027-02-01' && g.areaId === 'DR');
+  call('POST', `/api/plans/${month}/solve`, { seed: 1, timeLimitSeconds: 1 });
+  t.mock.timers.tick(5000);
+  const [before] = late();
+  assert.ok(before.required > before.planned);
+  call('POST', `/api/plans/${month}/solve`, { seed: 1, timeLimitSeconds: 1, gapsOnly: true });
+  t.mock.timers.tick(5000);
+  const { assignments } = call('GET', `/api/plans/${month}`).body.plan;
+  assert.deepEqual(assignments.filter((a) => !a.date.startsWith(month)), []);
+  assert.ok((late()[0]?.planned ?? before.required) > before.planned);
+});

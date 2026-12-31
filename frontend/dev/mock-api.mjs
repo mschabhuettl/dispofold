@@ -207,8 +207,10 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     const plan = plans.get(m);
     const absent = new Set((periods.get(m)?.absences ?? []).map((x) => `${x.personId}|${x.date}`));
     const byKey = new Map(plan.assignments.map((x) => [`${x.personId}|${x.date}`, x]));
+    const last = monthDates(m).at(-1);
     for (const g of analysis(m).gaps) {
-      const date = g.from.slice(0, 10);
+      // a gap after the month: only a duty of its last day reaches it
+      const date = g.from.slice(0, 10) > last ? last : g.from.slice(0, 10);
       const from = parseLocalDateTime(g.from);
       const to = parseLocalDateTime(g.to);
       const shift = dataset.shifts.find((s) => s.areaId === g.areaId && !s.resting && shiftInterval(date, s).start < to && shiftInterval(date, s).end > from);
@@ -520,6 +522,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     const add = (code, params) => issues.push({ code, params });
     const areas = new Set((d.areas ?? []).map((x) => x.id));
     const maxMinutes = Math.round(rules.maxDutyHours * 60);
+    if (d.shifts && !d.shifts.length) add('import.noShifts', {});
     (d.shifts ?? []).forEach((s, index) => {
       if (!s.areaId?.trim()) add('import.missingField', { kind: 'shift', field: 'areaId', index });
       else if (!areas.has(s.areaId)) add('import.unknownArea', { kind: 'shift', shiftId: s.id, areaId: s.areaId });
@@ -551,6 +554,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
   }
   const badFormat = (kind) => err(400, 'Eintrag im falschen Format', 'masterdata.format', { kind });
   const timesReadable = (...times) => times.every((x) => x == null || TIME.test(x));
+  const dateReadable = (x) => x == null || (/^\d{4}-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(x)));
   const countReadable = (n) => n == null || Number.isInteger(n);
   /** The month being planned: while it runs no shift goes or starts to rest. */
   const busyMonth = () => [...solving.keys()].sort().find((m) => planState(m).solving);
@@ -771,7 +775,8 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
     }
     if (a === 'dataset' && (b === 'shifts' || b === 'demand') && write) {
       // as the backend, which asks for it with every change: the revision it was read with
-      const revision = /^\d+$/.test(headers['if-match'] ?? '') ? Number(headers['if-match']) : null;
+      const given = (headers['if-match'] ?? '').replaceAll('"', '');
+      const revision = /^\d+$/.test(given) ? Number(given) : null;
       if (revision == null) return err(428, 'Revision der Stammdaten fehlt', 'masterdata.revisionMissing');
       if (revision !== masterRevision) return err(409, 'Die Stammdaten wurden inzwischen geändert, bitte neu laden', 'masterdata.conflict', { revision: masterRevision });
     }
@@ -894,13 +899,15 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         if (refs.count && query.get('confirm') !== 'true') {
           return err(409, 'Wird noch verwendet', 'masterdata.inUse', { kind: 'shift', key: c, count: refs.count, months: refs.open.join(',') });
         }
+        const refused = changeRefused({ ...dataset, shifts: dataset.shifts.toSpliced(i, 1) });
+        if (refused) return refused;
         refs.drop();
         dataset.shifts.splice(i, 1);
         setVersion();
         changedSinceImport = true;
         return json({ revision: ++masterRevision, removed: refs.count });
       }
-      if (!timesReadable(body?.start, body?.end)) return badFormat('shift');
+      if (!body || !timesReadable(body.start, body.end)) return badFormat('shift');
       if (body.id !== c) return err(400, 'Die Id im Pfad und im Body muss gleich sein', 'masterdata.idMismatch', { kind: 'shift', key: c });
       // a body without the field keeps the state; the key is there only when true
       const { resting = rests(c), ...rest } = body;
@@ -921,7 +928,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       let item;
       if (method === 'DELETE') dataset.demand.splice(i, 1);
       else {
-        if (!timesReadable(body?.from, body?.to) || !countReadable(body.min) || !countReadable(body.max)) return badFormat('demand');
+        if (!body || !timesReadable(body.from, body.to) || !dateReadable(body.date) || !countReadable(body.min) || !countReadable(body.max)) return badFormat('demand');
         // a body without the field keeps it; the key is there only when true
         const { nextDay = Boolean(dataset.demand[i]?.nextDay), ...rest } = body;
         item = { ...rest, ...(nextDay ? { nextDay } : {}) };
