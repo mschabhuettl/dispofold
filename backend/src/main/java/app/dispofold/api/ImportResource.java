@@ -54,7 +54,6 @@ import app.dispofold.model.PlanAssignment;
 import app.dispofold.model.PriorityMode;
 import app.dispofold.model.PlanStatus;
 import app.dispofold.model.Restriction;
-import app.dispofold.model.RestrictionKind;
 import app.dispofold.model.ShiftMix;
 import app.dispofold.model.ShiftType;
 import app.dispofold.store.Store;
