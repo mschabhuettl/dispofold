@@ -599,7 +599,8 @@ function editor(root, ctx, initial, personId, rules) {
         if (!(await reload())) return;
         const fresh = dataset;
         const decision = conflictDecision('people', key, before, fresh);
-        if (ctx.isDirty?.()) {
+        const typed = form.isConnected && ctx.isDirty?.(); // not once the page was left
+        if (typed) {
           // only the removal was refused: what is typed stays, on the version it was typed on, so that saving it is
           // refused too and asks about the other change
           dataset = typedOn;
@@ -607,10 +608,11 @@ function editor(root, ctx, initial, personId, rules) {
           if (decision.action !== 'gone') newer = fresh;
         } else if (base) draw(); // the newer version, so that a later save does not undo the other change
         if (decision.action === 'retry') {
-          const yes = await ctx.ask(t('masterdata.conflict.prompt'));
+          const yes = await ctx.ask(typed ? t('masterdata.conflict.promptRemove') : t('masterdata.conflict.prompt'));
           if (yes) await sendRemove(confirmed, fresh);
           else if (yes === null) toast(t('masterdata.conflict.reloaded'), true); // the page was left meanwhile
-        } else toast(decision.action === 'gone' ? t('masterdata.conflict.gone') : t('masterdata.conflict.changedRemove'), true);
+        } else toast(decision.action === 'gone' ? t('masterdata.conflict.gone')
+          : typed ? t('masterdata.conflict.changedRemoveTyped') : t('masterdata.conflict.changedRemove'), true);
         return;
       }
       // a person in a closed month stays: the exit date ends the employment instead

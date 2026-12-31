@@ -807,6 +807,8 @@ try {
   await conflict('people');
   await personButton('Person entfernen').click();
   await typing.locator('#toast', { hasText: 'nicht entfernt' }).waitFor();
+  check('person: removing refused after a conflict with something typed: the message names the way to the newer version',
+    /„Abbrechen“ im Formular/.test(await typing.textContent('#toast')), await typing.textContent('#toast'));
   check('person: removing refused after a conflict: the input stays and still asks', await typing.inputValue('#f-shortName') === 'NEU5'
     && await closing() === `false ${UNSAVED}`, await typing.inputValue('#f-shortName'));
   let sentOn;
@@ -1028,11 +1030,20 @@ try {
       await typing.fill('#f-shortName', 'TIPP');
       await renamed('Andersname 5');
       await conflict('people');
+      const really = await hold(() => personButton('Person entfernen').click());
+      yes = false;
+      asked = [];
+      await really.accept();
+      await typing.waitForTimeout(500);
+      check('person: Abbrechen to the question after a conflict removes nothing and keeps the input', asked.length === 1 && await typing.inputValue('#f-shortName') === 'TIPP'
+        && (await getDataset(typing)).people.some((p) => p.id === added.id), asked.join('|'));
+      await conflict('people');
     }
     yes = true;
     asked = [];
     await personButton('Person entfernen').click();
     await typing.waitForURL((u) => u.hash === '#/person');
+    if (!ok) check('person: the question after a conflict says what happens to the removal and to the input', /OK: trotzdem entfernen/.test(asked[1]) && /Angaben bleiben im Formular/.test(asked[1]), asked[1]);
     check(`person: removed${ok ? '' : ' after a conflict about something else'}`, asked.length === (ok ? 1 : 2) && !(await getDataset(typing)).people.some((p) => p.id === added.id), asked.join('|'));
   }
 

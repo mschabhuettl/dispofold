@@ -1577,9 +1577,11 @@ export const TEXTS = {
   'masterdata.inUse.confirmMonths': '{label} wird noch {count}-mal verwendet (in {months}). Mit allen Verweisen entfernen?',
   'masterdata.inUseClosed.person': 'Statt die Person zu entfernen, bitte den Austritt eintragen oder „Aus dem Quellsystem nicht mehr übernehmen“ einschalten.',
   'masterdata.conflict.prompt': 'Die Stammdaten wurden inzwischen von jemand anderem geändert. OK: die eigene Änderung in die neue Fassung übernehmen. Abbrechen: die eigene Änderung verwerfen.',
+  'masterdata.conflict.promptRemove': 'Die Stammdaten wurden inzwischen von jemand anderem geändert. OK: trotzdem entfernen. Abbrechen: nicht entfernen, die eigenen Angaben bleiben im Formular.',
   'masterdata.conflict.reloaded': 'Eigene Änderung verworfen, die neue Fassung ist geladen.',
   'masterdata.conflict.changed': 'Dieser Eintrag wurde inzwischen auch von jemand anderem geändert. Die eigenen Angaben stehen wieder im Formular: bitte prüfen und erneut speichern.',
   'masterdata.conflict.changedRemove': 'Der Eintrag wurde inzwischen von jemand anderem geändert und deshalb nicht entfernt. Bitte prüfen.',
+  'masterdata.conflict.changedRemoveTyped': 'Die Person wurde inzwischen von jemand anderem geändert und deshalb nicht entfernt. Die eigenen Angaben stehen noch im Formular; „Abbrechen“ im Formular verwirft sie und zeigt die neue Fassung.',
   'masterdata.conflict.goneForm': 'Der Eintrag wurde inzwischen von jemand anderem geändert oder entfernt. Nichts wurde gespeichert. Die eigenen Angaben stehen als neuer Eintrag im Formular: bitte prüfen und nur bei Bedarf speichern.',
   'masterdata.conflict.gone': 'Der Eintrag wurde inzwischen von jemand anderem geändert oder entfernt. Nichts wurde gespeichert; bitte prüfen.',
 
