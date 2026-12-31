@@ -19,6 +19,8 @@
 //    from desktop-shell/pages, and the desktop-only screens of the interface (update question, Updates page, update
 //    notice with "Jetzt installieren") from the dev server in desktop mode (MOCK_DESKTOP=1), which this script starts
 //    itself on a free port.
+//    Then a resting shift and demand for the day after in Stammdaten (stammdaten-ruht.png, stammdaten-folgetag.png),
+//    which would change the plans of the server phase, on the same mock.
 //    It ends with the pages of Sicherung (sicherung-*.png) on the same mock.
 //    PHASE=server or PHASE=desktop runs one phase only.
 // The window frame pictures fenster*.png come from the real program window and are not made here.
@@ -946,9 +948,35 @@ async function backupPictures() {
   } finally { mock.server.kill(); }
 }
 
+/** Stammdaten with a resting shift, and with demand for the day after in the form (docs/anleitung/stammdaten.md). */
+async function masterdataPictures() {
+  const mock = await startDevServer({ MOCK_DESKTOP: '1', MOCK_FRONTEND: 'window' });
+  try {
+    const page = await newPage(mock.origin);
+    await page.goto(`${mock.origin}/#/plan`);
+    await api(page, 'POST', '/api/import/demo');
+    const dataset = await api(page, 'GET', '/api/dataset');
+    const shift = dataset.shifts.find((s) => s.id === 'AN-S');
+    await api(page, 'PUT', `/api/dataset/shifts/${shift.id}`, { ...shift, resting: true });
+    // the night of the working days: its demand until 05:00, then one rule for the morning after
+    const index = dataset.demand.findIndex((d) => d.areaId === 'DR' && d.days?.includes('MON') && d.from.startsWith('21:00'));
+    const night = dataset.demand[index];
+    await api(page, 'PUT', `/api/dataset/demand/${index}`, { ...night, to: '05:00' });
+    const { key } = await api(page, 'POST', '/api/dataset/demand', { ...night, from: '05:00', to: '07:00', min: 2, max: 4, nextDay: true });
+    await api(page, 'DELETE', `/api/dataset/demand/${dataset.demand.findIndex((d) => d.areaId === 'DR' && d.days?.includes('MON') && d.from.startsWith('00:00'))}`);
+    await open(page, mock.origin, 'stammdaten', '[data-table="shifts"]');
+    await page.fill('#filter-shifts', dataset.areas.find((a) => a.id === 'AN').name);
+    await clip(page, 'stammdaten-ruht', ['section:has([data-table="shifts"]) h2', '[data-table="shifts"]']);
+    await page.fill('#filter-demand', dataset.areas.find((a) => a.id === 'DR').name);
+    await page.locator(`[data-table="demand"] tr[data-row="${Number(key) - 1}"] button`, { hasText: 'Bearbeiten' }).click();
+    await clip(page, 'stammdaten-folgetag', ['section:has([data-table="demand"]) h2', 'tr.edit-row']);
+    await page.context().close();
+  } finally { mock.server.kill(); }
+}
+
 try {
   if (process.env.PHASE !== 'desktop') await serverPhase();
-  if (process.env.PHASE !== 'server') { await desktopPhase(); await backupPictures(); }
+  if (process.env.PHASE !== 'server') { await desktopPhase(); await masterdataPictures(); await backupPictures(); }
 } finally {
   await browser.close();
   rmSync(work, { recursive: true, force: true });
