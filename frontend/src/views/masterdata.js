@@ -47,7 +47,7 @@ export async function render(root, ctx, params = []) {
         [t('masterdata.col.unpopular'), (s) => (s.unpopular ? t('common.yes') : '')],
         [t('masterdata.col.usage'), (s) => (s.usage == null ? '' : s.usage > 0 && s.usage < 0.0005 ? '< 0,1 %' : `${(s.usage * 100).toLocaleString('de-AT', { maximumFractionDigits: 1 })} %`), 'num']],
       demand: [[t('masterdata.col.area'), (d) => areaName.get(d.areaId) ?? d.areaId], [t('masterdata.col.valid'), (d) => (d.date ? de(d.date) : (d.days ?? []).map((x) => DAY_CODES[x] ?? x).join(', '))],
-        [t('masterdata.col.from'), (d) => hhmm(d.from)], [t('masterdata.col.to'), demandToText], [t('masterdata.col.min'), (d) => String(d.min), 'num'],
+        [t('masterdata.col.from'), (d) => [hhmm(d.from), d.nextDay && [' ', h('span.badge', {}, t('masterdata.demand.nextDay.badge'))]]], [t('masterdata.col.to'), demandToText], [t('masterdata.col.min'), (d) => String(d.min), 'num'],
         [t('masterdata.col.max'), (d) => d.max ?? t('masterdata.maxIsMin'), 'num']],
       holidays: [[t('masterdata.col.date'), (x) => de(x.date)], [t('masterdata.col.name'), (x) => x.name]],
     }[kind];
@@ -77,7 +77,8 @@ export async function render(root, ctx, params = []) {
         { name: 'mode', label: t('masterdata.col.valid'), help: t('help.field.demand.mode'), type: 'select', options: [['days', t('masterdata.demand.byDays')], ['date', t('masterdata.demand.byDate')]] },
         { name: 'days', label: t('masterdata.demand.days'), help: t('help.field.demand.days'), type: 'checks', options: DEMAND_DAYS.map((d) => [d, DAY_CODES[d]]), mode: 'days' },
         { name: 'date', label: t('masterdata.col.date'), help: t('help.field.demand.date'), type: 'date', mode: 'date' }, { name: 'from', label: t('masterdata.col.from'), help: t('help.field.demand.from'), type: 'time', required: true },
-        { name: 'to', label: t('masterdata.col.to'), help: t('help.field.demand.to'), type: 'time', required: true }, { name: 'min', label: t('masterdata.col.min'), help: t('help.field.demand.min'), type: 'number', step: 1, min: 0, required: true },
+        { name: 'to', label: t('masterdata.col.to'), help: t('help.field.demand.to'), type: 'time', required: true },
+        { name: 'nextDay', label: t('masterdata.demand.nextDay'), help: t('help.field.demand.nextDay'), type: 'checkbox' }, { name: 'min', label: t('masterdata.col.min'), help: t('help.field.demand.min'), type: 'number', step: 1, min: 0, required: true },
         { name: 'max', label: t('masterdata.col.max'), help: t('help.field.demand.max'), type: 'number', step: 1, min: 0 }],
       holidays: [{ name: 'date', label: t('masterdata.col.date'), help: t('help.field.holidays.date'), type: 'date', required: true }, { name: 'name', label: t('masterdata.col.name'), help: t('help.field.holidays.name'), required: true }],
     }[kind];

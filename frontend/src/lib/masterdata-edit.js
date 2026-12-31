@@ -30,6 +30,9 @@ const hhmm = (v) => (v == null ? '' : String(v).slice(0, 5));
 /** The end of a demand rule for the table: a rule with the same start and end covers the whole day, round the clock. */
 export const demandToText = (d) => (d.from != null && hhmm(d.from) === hhmm(d.to) ? t('masterdata.demand.aroundClock', { from: hhmm(d.from) }) : hhmm(d.to));
 
+/** The window of a demand rule for messages: "05:00-07:00", with "am Folgetag" where it lies on the day after. */
+export const demandTime = (d) => (d.nextDay ? t('masterdata.demand.nextDayTime', { time: `${hhmm(d.from)}-${hhmm(d.to)}` }) : `${hhmm(d.from)}-${hhmm(d.to)}`);
+
 /** A number from an input ('' and non-numbers throw); a decimal comma is accepted. */
 export function number(v, field) {
   const s = text(v).replace(',', '.');
@@ -62,7 +65,7 @@ export function keyOf(kind, item, index) {
 /**
  * The demand rows grouped by area in the order of the areas (an unknown area last), within an area by weekday type
  * (the first day of the week it applies on, more days first, holidays after the weekdays, single dates last by date)
- * and start time. Each row keeps its index in the list, the key of the API.
+ * and start time, the windows on the day after (nextDay) after those of the day itself. Each row keeps its index in the list, the key of the API.
  */
 export function demandGroups(demand, areas) {
   const order = new Map(areas.map((a, i) => [a.id, i]));
@@ -70,7 +73,8 @@ export function demandGroups(demand, areas) {
     : [Math.min(...(d.days ?? []).map((x) => DEMAND_DAYS.indexOf(x)).filter((i) => i >= 0), DEMAND_DAYS.length - 1), -(d.days ?? []).length, '']);
   const compare = (a, b) => {
     const [x, y] = [dayType(a.item), dayType(b.item)];
-    return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2]) || String(a.item.from).localeCompare(String(b.item.from)) || a.index - b.index;
+    return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2]) || Number(Boolean(a.item.nextDay)) - Number(Boolean(b.item.nextDay))
+      || String(a.item.from).localeCompare(String(b.item.from)) || a.index - b.index;
   };
   const groups = new Map();
   demand.forEach((item, index) => {
@@ -106,7 +110,7 @@ const TO_FORM = {
   shifts: (s) => ({ areaId: s.areaId ?? '', code: s.code ?? '', name: s.name ?? '', start: hhmm(s.start), end: hhmm(s.end),
     category: s.category ?? '', color: s.color ?? '', unpopular: Boolean(s.unpopular) }),
   demand: (d) => ({ areaId: d.areaId ?? '', mode: d.date ? 'date' : 'days', days: [...(d.days ?? [])], date: d.date ?? '',
-    from: hhmm(d.from), to: hhmm(d.to), min: String(d.min ?? ''), max: d.max == null ? '' : String(d.max) }),
+    from: hhmm(d.from), to: hhmm(d.to), nextDay: Boolean(d.nextDay), min: String(d.min ?? ''), max: d.max == null ? '' : String(d.max) }),
   holidays: (x) => ({ date: x.date ?? '', name: x.name ?? '' }),
   absenceTypes: (a) => ({ code: a.code ?? '', name: a.name ?? '', reducesTarget: Boolean(a.reducesTarget),
     chargesAccount: Boolean(a.chargesAccount), compensatoryRest: Boolean(a.compensatoryRest), sick: Boolean(a.sick),
@@ -156,9 +160,13 @@ const FROM_FORM = {
     const min = number(v.min, t('masterdata.col.min'));
     const max = text(v.max) ? number(v.max, t('masterdata.col.max')) : null;
     if (max != null && max < min) throw new Error(t('masterdata.form.maxBelowMin'));
-    return { ...base, areaId: required(v.areaId, t('masterdata.col.area')), days: byDate ? null : days,
+    const rule = { ...base, areaId: required(v.areaId, t('masterdata.col.area')), days: byDate ? null : days,
       date: byDate ? required(v.date, t('masterdata.col.date')) : null,
       from: time(required(v.from, t('masterdata.col.from')), t('masterdata.col.from')), to: time(required(v.to, t('masterdata.col.to')), t('masterdata.col.to')), min, max };
+    if (v.nextDay && rule.from >= rule.to) throw new Error(t('masterdata.form.nextDay'));
+    // the key stays absent for a rule without it; false takes it away, without the key the server would keep it
+    if (v.nextDay || 'nextDay' in base) rule.nextDay = Boolean(v.nextDay);
+    return rule;
   },
   holidays: (v, base) => ({ ...base, date: required(v.date, t('masterdata.col.date')), name: required(v.name, t('masterdata.col.name')) }),
   absenceTypes: (v, base) => ({ ...base, code: required(v.code, t('masterdata.col.code')), name: required(v.name, t('masterdata.col.name')),
@@ -217,7 +225,7 @@ export function itemLabel(kind, item) {
   const name = kind === 'people' ? [item.firstName, item.lastName].filter(Boolean).join(' ') || item.id
     : kind === 'shifts' ? item.code : kind === 'areas' ? item.id : kind === 'absenceTypes' ? item.code
       : kind === 'holidays' ? de(item.date)
-        : `${item.areaId} ${item.date ? de(item.date) : (item.days ?? []).map((d) => DAY_NAMES[d] ?? d).join(', ')} ${hhmm(item.from)}-${hhmm(item.to)}`;
+        : `${item.areaId} ${item.date ? de(item.date) : (item.days ?? []).map((d) => DAY_NAMES[d] ?? d).join(', ')} ${demandTime(item)}`;
   return `${KIND_ONE[kind]} ${name}`;
 }
 
