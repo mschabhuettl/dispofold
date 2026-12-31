@@ -51,6 +51,11 @@ Plan, Eingaben und Übernahme sind für diesen Monat gesperrt. Der Dienstplan sa
 öffnen unter „Ausgeben → Monate“.“ Drucken und Export gehen weiter. Ein Datensatz, der den Monat mit anderen Eingaben
 enthält, lässt sich nicht übernehmen („Der Monat … ist abgeschlossen; die Übernahme würde ihn ändern.“).
 
+Eine Schicht aus einem abgeschlossenen Monat lässt sich nicht entfernen, ab 0.80.0 aber
+[ruhen lassen](stammdaten.md#eine-schicht-ruhen-lassen): Der abgeschlossene Monat bleibt, wie er ist, und in offenen
+Monaten kommt sie nicht mehr vor. Wird der Monat wieder geöffnet, gilt er als offener Monat: Ihre Dienste bleiben
+stehen, der Dienstplan nennt sie.
+
 ## Monat wieder öffnen
 
 ![Ausgeben, Monate mit einem abgeschlossenen Monat und Monat wieder öffnen](../screenshots/monat-oeffnen.png)
