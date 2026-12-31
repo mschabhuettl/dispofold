@@ -304,8 +304,9 @@ Der Schutz ersetzt die Sicherung nicht:
 - Versionen bis 0.81.0 haben ihn nicht. 0.80.0 startet auf Daten, die 0.81.0 mit Bedarf am Folgetag gespeichert hat,
   nimmt Änderungen der Stammdaten ungeprüft an und verliert dabei die Kennzeichnung `nextDay`. Ist das schon
   passiert, hilft nur eine Sicherung von vorher.
-- Er greift nur, wenn sich die Version des Datensatzes unterscheidet. Hat die neuere Version nur die Tabellen der
-  Datenbank geändert, startet die alte trotzdem.
+- Er greift nur, wenn die Version des Datensatzes höher ist als bekannt. Hat die neuere Version auch die Tabellen der
+  Datenbank geändert, bricht der Start schon davor ab (`Detected applied migration not resolved locally`); die Abhilfe
+  ist dieselbe. Trifft beides nicht zu, startet die alte Version.
 
 ### Sicherung und Wiederherstellung
 
