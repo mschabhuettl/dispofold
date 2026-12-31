@@ -3,6 +3,48 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.81.0 (2026-12-31)
+
+**Ein Bedarfsfenster kann am Folgetag liegen (#115).** Neues, optionales Feld `nextDay` an einer Bedarfsregel (Standard aus, in
+Dateien nur geschrieben, wenn es gesetzt ist): Die Regel gehört zum Tagestyp oder Datum ihres **Starttags**, ihr Fenster liegt aber am
+Kalendertag danach. So steht „eine Person bis 05:00, danach höchstens eine“ genau da, ohne dass die Höchstbesetzung am Abend um die
+Nachtreste aufgebläht wird. Der Solver rechnet das Fenster mit 24 Stunden Versatz, sonst ändert sich an der Planung nichts; das Fenster
+des letzten Tags eines Monats liegt auf dem 1. des Folgemonats und zählt zum Monat des Starttags. In Stammdaten gibt es dafür das Häkchen
+„Am Folgetag“ und das Zeichen „Folgetag“ in der Tabelle; bei gesetztem Häkchen muss „Von“ vor „Bis“ liegen. **Wo es kippt** (getestet und in
+der Anleitung): Ist der Starttag ein Feiertag und der Bereich hat Regeln für Feiertage, entfallen die Wochentagsregeln samt ihren
+Folgetagsfenstern, Feiertage brauchen dann eigene; eine Datumsregel ersetzt alle Regeln ihres Starttags (die Anleitung sagte bisher
+„Ein Datum ersetzt den ganzen Tag“ und ist richtiggestellt: das Fenster vom Vortag bleibt); ein Fenster, das später endet als der längste
+Dienst nach Mitternacht reicht, kann am Monatsletzten nicht gedeckt werden (Warnung). Prüfen meldet das, mit `nextDayLate`,
+`nextDayReplacesDay` und einem Hinweis für Feiertage, die nur Folgetagsbedarf hätten. Überlappende Fenster zählen wie bisher zusammen.
+Bekannt: Die Warnung „zu spät“ greift erst bei einem Ende **nach** dem längsten Dienst, nicht genau bei ihm (ein Fenster bis genau zur
+längsten Dienstlänge ist am Monatsletzten um eine Minute nicht deckbar).
+
+**Datenformat: nur additiv, ältere Versionen lehnen sauber ab.** Dateien ohne `nextDay` bleiben **byte-gleich** (Export, gespeicherter
+Stand, Fingerabdruck; `UnchangedFilesTest` gegen die Summen von 0.79.0, 12 Beispieldateien). Ein Datensatz mit `nextDay` hat Version **4**
+(nur ruhende Schicht: 3; sonst 2), eine Sicherung dann Manifest-Version **3** (2, 1); gelesen werden 2 bis 4 und 1 bis 3. Gemessen mit
+0.80.0: Version 4 wird mit `import.version` abgelehnt, ein Manifest 3 mit `backup.newer`. **Version 3 wäre nicht gegangen:** 0.80.0 liest sie
+und ließe `nextDay` still fallen; deshalb eine eigene 4. Die Korrekturdatei bleibt Version 2: Ein älteres Programm überspringt den
+Bereich laut mit „Regel mit unbekanntem Schlüssel“, statt ihn falsch zu übernehmen. **Nicht geschützt:** 0.80.0 auf einer Datenbank zu
+starten, die schon einen Datensatz der Version 4 speichert, nimmt Änderungen der Stammdaten ungeprüft an und verliert `nextDay` (es
+gibt keine Datenbankmigration, die das sperrt); die Betriebsdoku verbietet einen Rückschritt und verlangt die Sicherung. Mit dieser
+Version ist das Datenformat für 1.0 vorgesehen: Datensatz 2, 3, 4; Sicherung 1, 2, 3; Korrekturdatei 2.
+
+**Die Import-Erweiterung schreibt den Bedarf nach Mitternacht jetzt genau.** Abschnitte der Nachtprofile ab 24:00 stehen als Fenster am
+Folgetag, genau zu den Stunden der Historie (bisher ineinander liegende Fenster mit angehobener Höchstbesetzung); die Kommandozeile
+bleibt wie sie war. Bei der ersten Übernahme nach dem Update
+nennen Vorschau und Vergleich deshalb Bereiche, deren Nachtbesetzung sich nach Mitternacht ändert, einmal mit geändertem Bedarf, auch wenn die Quelldaten
+gleich geblieben sind; bei der nächsten Übernahme unveränderter Daten gibt es keinen Unterschied mehr. Bereiche mit von Hand geändertem Bedarf behalten ihre
+bisherigen Fenster; durch die Umstellung entsteht dort kein Konflikt, und die neuen Fenster bekommen sie erst, wenn ihr Bedarf ausdrücklich neu aus der Quelle
+übernommen wird. Der Vergleich unterscheidet ein Fenster am Folgetag von einem gleichlautenden am selben Tag. Gemessen (synthetische Daten, ein Monat, drei
+Seeds, eine Million Züge, 0 harte Verstöße in allen Läufen): Lücken gleich oder geringer (bei zu wenig Personal 32/38/31 auf 30/24/26), Überbesetzung deutlich
+geringer (etwa 44 auf 8 Stunden, 200 auf 68 Stunden), Laufzeit zwischen 9 % kürzer und 14 % länger; **der weiche Wert ist in diesen Läufen um 5 bis 35 % schlechter**,
+weil er andere Dinge bewertet als Lücken und Überbesetzung (Ursache nicht untersucht). Nicht gemessen: ein Profil, bei dem die alte Form ein Minimum anhob; echte Exporte.
+
+**Belege zu 0.80.0 nachgereicht.** Die Ruhend-Logik und die Sicherungs-Abfrage laufen im CI auf PostgreSQL 17 (1228 Tests, 0 Fehler). Die Dateien eines
+abgeschlossenen Monats mit ruhender Schicht sind in XLSX, CSV und JSON gleich denen ohne Ruhen (neue Prüfung, Entwurf und wieder geöffneter Monat ebenso;
+PDF aus dem Druck nach Person und nach Funktion: Text gleich, nur vom Entwicklungsserver). Berichtigung: Es gibt keinen ICS-Export und keine Kalender-Zuflüsse;
+die Zeile „XLSX/PDF/ICS nicht geprüft“ in 0.80.0 nannte ihn zu Unrecht. Neue Bilder in der Anleitung (ruhende Schicht, Bedarf am Folgetag, vom Entwicklungsserver).
+
 ## 0.80.0 (2026-12-31)
 
 **Eine Schicht kann ruhen (#43).** Neues, optionales Feld `resting` an der Schicht (Standard aus, in Dateien nur geschrieben, wenn

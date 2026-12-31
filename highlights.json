@@ -1,4 +1,16 @@
 {
+  "0.81.0": {
+    "de": [
+      "Ein Bedarfsfenster kann am Folgetag liegen: der Bedarf nach Mitternacht lässt sich genau angeben, ohne Höchstbesetzung am Abend aufzublähen.",
+      "Die Import-Erweiterung schreibt den Bedarf aus der Historie nach Mitternacht jetzt genau, mit deutlich weniger Überbesetzung in den Messungen.",
+      "Prüfen warnt bei Folgetagsfenstern, die kein Dienst erreicht, und bei Datums- oder Feiertagsregeln, die dadurch Bedarf ersetzen."
+    ],
+    "en": [
+      "A demand window can lie on the next day: the demand after midnight can be stated exactly, without inflating the maximum in the evening.",
+      "The import extension now writes the demand from the history after midnight exactly, with clearly less overstaffing in the measurements.",
+      "Checks warns about next-day windows no duty reaches, and about date or holiday rules that replace demand because of them."
+    ]
+  },
   "0.80.0": {
     "de": [
       "Eine Schicht kann ruhen: in abgeschlossenen Monaten bleibt sie auswertbar und exportierbar, in offenen wird sie nicht mehr geplant.",

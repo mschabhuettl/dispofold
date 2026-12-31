@@ -168,11 +168,12 @@ One or two lines per version; the details are in the
   the last cases of lost input, the reason why logoff and shutdown are not held up.
 - **0.80.0** A shift can rest (#43): evaluable in closed months, not planned in open ones, kept by an import that no longer
   has it; dataset version 3 and backup version 2 only with a resting shift.
+- **0.81.0** The window of a demand rule on the day after (#115): exact demand after midnight, also from the import
+  extension; dataset version 4 and backup version 3 only with such a window.
 
-## Next release (0.81.0)
+## Next release (0.82.0)
 
-The window of a demand rule on the morning of the next day (#115), so that the demand from the history is exact after
-midnight; the milestone 0.81.0 collects what goes in.
+Nothing is planned for it yet; the milestone 0.82.0 collects what goes in.
 
 ## 1.0
 
