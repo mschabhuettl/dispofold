@@ -690,6 +690,15 @@ try {
   };
   const openQuestions = () => typing.locator('dialog.question[open]').count();
   const toOutput = () => typing.evaluate(() => { location.hash = '#/ausgeben'; }); // an open question covers the menu
+  /** Holds back the next answer to the requests; ready: once the request is there, returns what answers it. */
+  const holdAnswer = async (requests, answerWith = (r) => r.continue()) => {
+    let release;
+    await typing.route(requests, (r) => { release = () => answerWith(r); }, { times: 1 });
+    return { ready: async () => {
+      for (const end = Date.now() + 10000; !release && Date.now() < end;) await typing.waitForTimeout(50);
+      return release;
+    } };
+  };
   const refused = (code, params = {}) => (r) => r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ code, params, error: code }) });
   const personButton = (name) => typing.locator('#person-form').getByRole('button', { name, exact: true });
   const own = `#/person/${encodeURIComponent(two.id)}`;
@@ -925,6 +934,42 @@ try {
   yes = true;
   await personButton('Person entfernen').click();
   await typing.waitForURL((u) => u.hash === '#/person');
+
+  // the answer comes while leaving is asked about: OK goes where the user wanted, Abbrechen stays with the saved person
+  for (const ok of [true, false]) {
+    await leave(true);
+    await typing.evaluate(() => { location.hash = '#/person/neu'; });
+    await typing.locator('#person-form').waitFor();
+    await typing.fill('#f-firstName', 'Testa');
+    await typing.fill('#f-lastName', `Zwischenperson ${ok}`);
+    await typing.fill('#f-weeklyHours', '20');
+    await typing.locator(`#f-area-${a1}`).selectOption('PLAN');
+    const create = await holdAnswer('**/api/dataset/people');
+    await personButton('Speichern').click();
+    const answerNow = await create.ready();
+    const unsaved = await hold(() => typing.goBack());
+    await answerNow();
+    await typing.waitForFunction((name) => document.querySelector('#main h1')?.textContent.startsWith(name), `Zwischenperson ${ok}`);
+    await (ok ? unsaved.accept() : unsaved.dismiss());
+    await typing.waitForTimeout(500);
+    const added = (await getDataset(typing)).people.find((p) => p.lastName === `Zwischenperson ${ok}`);
+    const address = new URL(typing.url()).hash;
+    const title = await typing.textContent('#main h1');
+    check(`new person: saved while leaving is asked about, ${ok ? 'OK goes to the page wanted' : 'Abbrechen shows the person under its address'}`, unsaved.message() === UNSAVED
+      && (ok ? address === '#/ausgeben' && !title.includes('Zwischenperson') : address === `#/person/${encodeURIComponent(added.id)}` && title.includes('Zwischenperson')), `${address} ${title}`);
+    await openPerson(added.id);
+    if (!ok) {
+      // removing with something typed while someone else saved something else: OK removes on the newer version
+      await typing.fill('#f-shortName', 'TIPP');
+      await renamed('Andersname 5');
+      await conflict('people');
+    }
+    yes = true;
+    asked = [];
+    await personButton('Person entfernen').click();
+    await typing.waitForURL((u) => u.hash === '#/person');
+    check(`person: removed${ok ? '' : ' after a conflict about something else'}`, asked.length === (ok ? 1 : 2) && !(await getDataset(typing)).people.some((p) => p.id === added.id), asked.join('|'));
+  }
 
   // a page of a person that answers late does not take the question from the page opened meanwhile
   let answerLate;

@@ -150,12 +150,14 @@ const ctx = {
   mayLeave: () => mayLeave(),
   /**
    * The address of what the view shows now, without a page change (a new entry that got its id). Nothing once the view
-   * was left: an answer that comes late leaves the address of the page now shown.
+   * was left: an answer that comes late leaves the address of the page now shown. While leaving is asked about after a
+   * page change (Back), the address is already that of the page wanted: this one comes back with Abbrechen.
    */
   setAddress(path) {
     if (this !== shown) return;
-    history.replaceState(null, '', `#/${path}`);
-    currentHash = location.hash;
+    const wanted = location.hash !== currentHash;
+    currentHash = `#/${path}`;
+    if (!wanted) history.replaceState(null, '', currentHash);
   },
   /** Ends the current view (timers, listeners) before the page is replaced, e.g. for a restart. */
   stop: () => stopView(),
