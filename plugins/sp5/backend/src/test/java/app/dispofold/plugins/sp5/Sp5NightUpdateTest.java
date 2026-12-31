@@ -81,8 +81,8 @@ class Sp5NightUpdateTest {
             "AN [TUE] 01:00-07:00 the day after 1/2", "AN [HOL] 22:00-01:00 2/2",
             "AN [HOL] 01:00-07:00 the day after 1/1");
 
-    /** The data as a version before took them over: the same with its demand rules. */
-    void takenOverBefore() throws Exception {
+    /** The data as a version before took them over: the same with its demand rules (every maximum at the minimum). */
+    void takenOverBefore(boolean maxAtMinimum) throws Exception {
         run();
         ObjectNode data = mapper.valueToTree(runs.last().dataset);
         ArrayNode demand = data.put("version", 2).putArray("demand");
@@ -91,7 +91,7 @@ class Sp5NightUpdateTest {
             ArrayNode days = rule.putArray("days");
             List.of(((String) r[0]).split(",")).forEach(days::add);
             rule.putNull("date").put("from", "22:00").put("to", (String) r[1]).put("min", (int) r[2])
-                    .put("max", (int) r[3]);
+                    .put("max", (int) r[maxAtMinimum ? 2 : 3]);
         }
         given().contentType(ContentType.JSON).body(data).post("/api/import/dataset?replace=true").then()
                 .statusCode(200);
@@ -108,7 +108,7 @@ class Sp5NightUpdateTest {
 
     @Test
     void theFirstTakeOverAfterTheUpdateChangesTheWindowsOfTheNightOnce() throws Exception {
-        takenOverBefore();
+        takenOverBefore(false);
         JsonNode run = run();
         // each old and each new rule is a row, those on the day after as such
         assertThat(comparison()).hasSize(9).contains(
@@ -126,14 +126,24 @@ class Sp5NightUpdateTest {
         assertThat(preview(run).path("demandAreas")).isEmpty();
     }
 
+    /** One such duty in the history must not make the take-over refuse the whole dataset. */
+    @Test
+    void aSpecialDutyWithOverlappingSpansGivesWindowsThatCanBeTakenOver() throws Exception {
+        Path table = Sp5NightWindowsTest.overlappingSpans(FOLDER);
+        try {
+            takeOver();
+            assertThat(rules()).anySatisfy(r -> assertThat(r).endsWith("23:59 the day after 0/1"));
+        } finally {
+            Files.delete(table);
+        }
+    }
+
     /** The corrections replace the whole demand of the area, so its new windows never reach the take-over. */
     @Test
     void demandChangedByHandKeepsItsWindowsFromBeforeWithoutAConflict() throws Exception {
-        takenOverBefore();
+        takenOverBefore(false);
         List<String> before = rules();
-        given().contentType(ContentType.JSON).header("If-Match", read(given().get("/api/dataset")).path("revision")
-                .asText()).body(Map.of("areaId", "AN", "days", List.of("SAT"), "from", "08:00", "to", "14:00", "min", 1))
-                .post("/api/dataset/demand").then().statusCode(200);
+        addByHand(Map.of("areaId", "AN", "days", List.of("SAT"), "from", "08:00", "to", "14:00", "min", 1));
         List<String> edited = rules();
         assertThat(edited).hasSize(before.size() + 1);
         for (int i = 0; i < 2; i++) {
@@ -155,6 +165,34 @@ class Sp5NightUpdateTest {
         given().contentType(ContentType.JSON).body(Sp5DemandFromSourceTest.importing(chosen))
                 .post("/api/import/plugin/sp5?keep=true").then().statusCode(200);
         assertThat(rules()).containsExactlyInAnyOrderElementsOf(NOW);
+    }
+
+    @Test
+    void withTheMaximumAtTheMinimumOnlyARuleByHandWithoutAMaximumIsAConflict() throws Exception {
+        ObjectNode s = (ObjectNode) read(given().get("/api/plugins/sp5/einstellungen"));
+        ((ObjectNode) s.get("options")).put("demandMax", "min");
+        given().contentType(ContentType.JSON).body(s).put("/api/plugins/sp5/einstellungen").then().statusCode(200);
+        takenOverBefore(true);
+        addByHand(Map.of("areaId", "AN", "days", List.of("SAT"), "from", "08:00", "to", "14:00", "min", 1, "max", 1));
+        List<String> edited = rules();
+        // the first take-over after the update: the windows of the night are none
+        JsonNode preview = preview(run());
+        assertThat(preview.path("kept").asInt()).isEqualTo(1);
+        assertThat(preview.path("conflicts")).isEmpty();
+        assertThat(preview.path("demandAreas")).isEmpty();
+        takeOver();
+        assertThat(rules()).isEqualTo(edited);
+        // the option gives the rule a maximum: a conflict at any take-over, and the rule by hand stays
+        addByHand(Map.of("areaId", "AN", "days", List.of("SUN"), "from", "08:00", "to", "14:00", "min", 1));
+        edited = rules();
+        assertThat(preview(run()).path("conflicts").findValuesAsText("areaId")).containsExactly("AN");
+        takeOver();
+        assertThat(rules()).isEqualTo(edited);
+    }
+
+    void addByHand(Map<String, Object> rule) throws Exception {
+        given().contentType(ContentType.JSON).header("If-Match", read(given().get("/api/dataset")).path("revision")
+                .asText()).body(rule).post("/api/dataset/demand").then().statusCode(200);
     }
 
     JsonNode run() throws Exception {

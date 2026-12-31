@@ -79,6 +79,15 @@ class DemandNightWindowsTest {
                 .containsExactly("1320-1440 2/2", "1440-1860 1/1");
     }
 
+    /** Spans of a special duty that overlap (20:00-06:00;22:00-06:00) are read as a duty until the day after next. */
+    @Test
+    void noWindowReachesBeyondTheDayAfter() {
+        assertThat(exact(List.of(new int[] { 1200, 1800, 1, 1 }, new int[] { 2760, 3240, 1, 1 })))
+                .containsExactly("1200-1800 1/1", "2760-2879 1/1");
+        assertThat(exact(List.of(new int[] { 1200, 1500, 1, 1 }, new int[] { 2580, 2880, 1, 1 },
+                new int[] { 2880, 3000, 0, 1 }))).containsExactly("1200-1500 1/1", "2580-2879 1/1");
+    }
+
     @Test
     void windowsWithinTheDayStayAsTheyWere() {
         List<int[]> day = List.of(new int[] { 360, 840, 2, 2 }, new int[] { 840, 1080, 1, 2 });

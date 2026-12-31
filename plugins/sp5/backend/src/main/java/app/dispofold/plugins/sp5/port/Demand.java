@@ -74,10 +74,17 @@ final class Demand {
      * The windows of {@link #startDayWindows(List)}; with {@code dayAfter} (Dispofold only) the segments of the profile
      * as they are: one that starts after midnight (from 1440 on) is a window on the day after the start day
      * ("nextDay"), so each minimum and maximum of the night holds exactly where the history had it. A segment that
-     * runs over midnight stays one window of the start day.
+     * runs over midnight stays one window of the start day. A window on the day after ends by 23:59 (its end has to be
+     * after its start): only spans of a special duty that overlap in the source reach further, and what they have
+     * beyond that is left out.
      */
     static List<int[]> startDayWindows(List<int[]> profile, boolean dayAfter) {
-        return dayAfter ? joined(profile) : startDayWindows(profile);
+        if (!dayAfter) {
+            return startDayWindows(profile);
+        }
+        int end = 2 * TimeUtil.DAY - 1;
+        return joined(profile.stream().filter(x -> x[0] < end)
+                .map(x -> new int[] { x[0], Math.min(x[1], end), x[2], x[3] }).toList());
     }
 
     /** Demand windows (from, to, min, max) for the staffing of duties that start on one day (see demand.py). */

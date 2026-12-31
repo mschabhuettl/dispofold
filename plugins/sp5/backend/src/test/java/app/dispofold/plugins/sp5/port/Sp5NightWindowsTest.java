@@ -49,6 +49,14 @@ public class Sp5NightWindowsTest {
                 n("TYPE", 11)), duties.toArray(new Object[0][]));
     }
 
+    /** A special duty of Ben on Tuesday the 8th with two spans that overlap, read as one until the day after next. */
+    public static Path overlappingSpans(Path dir) throws Exception {
+        TestTables.write(dir, "5SPSHI", List.of(n("ID", 11), n("EMPLOYEEID", 11), n("SHIFTID", 11), d("DATE"),
+                c("STARTEND", 36), n("TYPE", 11)), row(1L, 2L, 2L, "2026-12-08",
+                        Sp5ExportTest.ascii("20:00-06:00;22:00-06:00"), 0L));
+        return dir.resolve("5SPSHI.DBF");
+    }
+
     static Sp5Export.Request request(Path dir, boolean nightMinima) throws Exception {
         return new Sp5Export.Request(dir, "2027-01", null, 1, null, null, "history", 1, 3, 3, Sp5ExportTest.mapping(),
                 null, true, "groups", 3, Sp5Export.DEMAND_MAX_P90, false, false, 0, false, false, false, nightMinima);
