@@ -168,6 +168,9 @@ class DatasetValidatorTest {
             assertThat(e.params()).containsEntry("shiftId", "AN-N").containsEntry("minutes", 720L)
                     .containsEntry("maxMinutes", 600L);
         });
+        // nobody plans a resting shift: one kept for a closed month blocks no import after the rule was lowered
+        Dataset resting = d.withShifts(d.shifts().stream().map(x -> x.withResting(x.id().equals("AN-N"))).toList());
+        assertThat(DatasetValidator.validate(resting, tenHours).errors()).isEmpty();
     }
 
     @Test

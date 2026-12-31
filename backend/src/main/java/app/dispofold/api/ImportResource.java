@@ -479,15 +479,19 @@ public class ImportResource {
         // the orders again: a kept area of a person the file does not have brings the place in it back
         DatasetValidator.Result merged = kept == null || kept.changes().isEmpty() ? result
                 : validated(withOrders(carryStates(store.dataset().orElse(null),
-                        Corrections.apply(kept.changes(), raw)), file));
+                        Corrections.apply(kept.changes(), raw), resting), file));
         // the flag volunteer set in Dispofold: on the master data only, the baseline keeps what the source brought
         // and so is a shift set to rest there
         Dataset held = withRestingHeld(withVolunteerHeld(merged.dataset()), resting);
         if (held != merged.dataset()) {
             merged = validated(held);
         }
+        // before the save, against the months as they are: the source has the last word, but the answer names them
+        List<Issue> restingInputs = list(merged.dataset().periods()).stream()
+                .flatMap(p -> plans.restingInputs(held, p).stream()).toList();
         ImportSummary s = saveChecked(raw, merged, kept, applied, forClosed);
         List<Issue> warnings = new ArrayList<>(s.warnings());
+        warnings.addAll(restingInputs);
         // the shifts kept for closed months that rest from now on
         resting.stream().filter(awake::contains).sorted()
                 .forEach(id -> warnings.add(new Issue("import.restingForClosedMonth", Map.of("shiftId", id))));
@@ -588,14 +592,18 @@ public class ImportResource {
     /**
      * Changes kept from Dispofold carry a person's restrictions as rows; a state of an area ("nur von Hand", "nie") that
      * still covers every shift the area had here gets the rows of the area's new shifts too, so that it stays a state.
+     * The shifts {@code kept} for closed months say nothing here: their rows are always the ones of before.
      */
-    static Dataset carryStates(Dataset before, Dataset merged) {
+    static Dataset carryStates(Dataset before, Dataset merged, Set<String> kept) {
         if (before == null) {
             return merged;
         }
         Dataset view = AreaStates.fold(before);
         Map<String, List<String>> oldShifts = new HashMap<>();
-        list(before.shifts()).forEach(s -> oldShifts.computeIfAbsent(s.areaId(), k -> new ArrayList<>()).add(s.id()));
+        list(before.shifts()).stream().filter(s -> !kept.contains(s.id()))
+                .forEach(s -> oldShifts.computeIfAbsent(s.areaId(), k -> new ArrayList<>()).add(s.id()));
+        Set<String> onlyKept = list(before.shifts()).stream().map(ShiftType::areaId)
+                .filter(a -> !oldShifts.containsKey(a)).collect(Collectors.toSet());
         Map<String, Person> now = new HashMap<>();
         list(merged.people()).forEach(p -> now.put(p.id(), p));
         List<Restriction> rows = new ArrayList<>(list(merged.restrictions()));
@@ -606,7 +614,7 @@ public class ImportResource {
                 continue;
             }
             p.areaStates().forEach((area, kind) -> {
-                boolean carried = list(q.areaIds()).contains(area) && oldShifts.getOrDefault(area, List.of()).stream()
+                boolean carried = list(q.areaIds()).contains(area) && !onlyKept.contains(area) && oldShifts.getOrDefault(area, List.of()).stream()
                         .noneMatch(s -> !present.contains(new Restriction(p.id(), s, null, 0, kind, null, null)));
                 if (!carried) {
                     return;

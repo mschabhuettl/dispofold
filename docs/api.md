@@ -78,8 +78,8 @@ Stammdaten bearbeiten:
   [Datenformat](datenformat.md#ruhende-schichten)): `PUT /api/dataset/shifts/{id}` mit `"resting": true` lässt die
   Schicht ruhen, mit `false` ist sie wieder planbar; ein Body ohne das Feld lässt es, wie es ist. Solange für einen
   Monat eine Planung läuft, lässt sich keine Schicht neu ruhend setzen (`409` `plan.solving`). Jeder Import behält
-  einen in Dispofold gesetzten Zustand, der vom letzten Import abweicht; er zählt nicht als Änderung seit dem Import
-  und steht nicht in `notes`. Ausnahme: Eine geweckte Schicht, die der Import nicht hat und ein abgeschlossener Monat
+  einen in Dispofold gesetzten Zustand, der vom letzten Import abweicht. Bis zum nächsten Import zählt er wie jede
+  Änderung (`changedSinceImport`), danach nicht mehr; in `notes` steht er nie. Ausnahme: Eine geweckte Schicht, die der Import nicht hat und ein abgeschlossener Monat
   verwendet, ruht danach wieder.
 - Zustände der Bereiche (`areaStates` einer Person, `ON_REQUEST` „nur von Hand“ oder `NEVER` „nie“): gespeichert,
   geplant und in Dateien geschrieben werden sie als Einschränkungen, je Schicht des Bereichs eine für jeden Tag
@@ -141,7 +141,8 @@ und `from`). So bleibt ein abgeschlossener Monat auswertbar und exportierbar; ko
 Import wieder, gilt sie wieder ohne Ausschluss. Ebenso bleibt eine Schicht, die der neue Datensatz nicht enthält, die
 aber ein abgeschlossener Monat verwendet, als ruhende Schicht; `warnings` nennt sie, wenn sie vorher nicht ruhte
 (`import.restingForClosedMonth` mit `shiftId`). Weil es sie weiter gibt, behalten auch offene Monate ihre Dienste und
-Eingaben mit ihr. Kommt sie in einem späteren Import wieder, ruht sie nicht mehr. Diese Personen und Schichten gehören zum Import und zum Ausgangsstand,
+Eingaben mit ihr. Bringt der Datensatz für einen offenen Monat neue Wünsche oder Vorgaben mit einer ruhenden Schicht,
+gelten sie, und `warnings` nennt jeden Eintrag (`period.restingShift` wie beim Speichern eines Planungsmonats). Kommt eine so behaltene Schicht in einem späteren Import wieder, ruht sie nicht mehr. Diese Personen und Schichten gehören zum Import und zum Ausgangsstand,
 sind also keine Änderung seit dem Import und kein Hinweis `corrections.personMissing`. Danach ist der neue, unveränderte Import der Ausgangsstand; wurde
 etwas übernommen, bleibt `changedSinceImport` wahr. Installationen aus älteren Versionen haben bis zum nächsten
 Import keinen Ausgangsstand (`409` `corrections.noBaseline`).

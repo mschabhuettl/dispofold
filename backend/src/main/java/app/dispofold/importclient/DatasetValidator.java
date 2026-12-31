@@ -146,7 +146,8 @@ public final class DatasetValidator {
             if (minutes <= 0) {
                 minutes += 24 * 60;
             }
-            if (minutes > maxMinutes) {
+            // nobody plans a resting shift: one kept for a closed month blocks nothing after the rule was lowered
+            if (minutes > maxMinutes && !s.resting()) {
                 error("import.shiftTooLong", "shiftId", s.id(), "minutes", minutes, "maxMinutes", maxMinutes);
             }
         });

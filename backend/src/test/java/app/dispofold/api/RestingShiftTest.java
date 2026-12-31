@@ -248,6 +248,30 @@ class RestingShiftTest {
     }
 
     @Test
+    void aRareShiftOfAClosedMonthIsJudgedAsIfTheUsualOneDidNotRest() throws Exception {
+        // DR-M was almost never worked and lies inside DR-T: on request only as long as DR-T counts
+        clean();
+        ObjectNode d = dataset(MONTH);
+        ObjectNode rare = ((ObjectNode) d.path("shifts").get(1)).deepCopy();
+        ((ArrayNode) d.path("shifts")).add(rare.put("id", "DR-M").put("code", "RM").put("start", "09:00")
+                .put("end", "17:00").put("usage", 0.0));
+        imported(d, "").statusCode(200);
+        cell(MONTH, "P0002", 5, "DR-M", false).statusCode(200);
+        Object usual = given().get("/api/plans/" + MONTH + "/analysis").jsonPath().get("constraints");
+        rest("DR-T", true);
+        assertThat(given().get("/api/plans/" + MONTH + "/analysis").jsonPath().<Object> get("constraints"))
+                .isNotEqualTo(usual);
+        solve(MONTH, "{\"moveLimit\":1000}");
+        close(MONTH);
+        Map<String, String> closed = evaluated(MONTH);
+        JsonPath analysis = given().get("/api/plans/" + MONTH + "/analysis").jsonPath();
+        assertThat(state(MONTH).getString("plan.score")).isEqualTo(analysis.getString("score"));
+        assertThat(state(MONTH).getInt("hardViolations")).isEqualTo(analysis.getInt("hardViolations"));
+        rest("DR-T", false);
+        assertThat(evaluated(MONTH)).isEqualTo(closed);
+    }
+
+    @Test
     void theCountOfAMonthPlannedWithARestingShiftStaysWhenItIsClosed() throws Exception {
         rest("DR-N", true);
         solve(MONTH, "{\"moveLimit\":1000}");
@@ -448,6 +472,9 @@ class RestingShiftTest {
         given().header("If-Match", String.valueOf(revision())).delete("/api/dataset/shifts/DR-N?confirm=true").then()
                 .statusCode(409).body("code", equalTo("masterdata.inUseClosed"))
                 .body("params.canRest", equalTo(true)).body("params.months", equalTo(MONTH.toString()));
+        rest("DR-N", true);
+        given().header("If-Match", String.valueOf(revision())).delete("/api/dataset/shifts/DR-N?confirm=true").then()
+                .statusCode(409).body("params.canRest", equalTo(null));
         given().header("If-Match", String.valueOf(revision())).delete("/api/dataset/people/P0002?confirm=true").then()
                 .statusCode(409).body("params.canRest", equalTo(null));
     }
@@ -494,6 +521,41 @@ class RestingShiftTest {
         // the source has it again: it no longer rests
         imported(dataset(NEXT), "").statusCode(200);
         assertThat(shift("DR-N").has("resting")).isFalse();
+    }
+
+    @Test
+    void anImportNamesTheInputsItBringsForARestingShift() throws Exception {
+        rest("DR-N", true);
+        ObjectNode d = dataset(MONTH);
+        ((ArrayNode) d.path("periods").get(0).path("fixed")).addObject().put("personId", "P0004")
+                .put("date", MONTH.atDay(12).toString()).put("shiftId", "DR-N");
+        imported(d, "?replace=true").statusCode(200)
+                .body("warnings.code", equalTo(List.of("period.restingShift")))
+                .body("warnings[0].params", equalTo(Map.of("kind", "fixed", "shiftId", "DR-N", "personId", "P0004",
+                        "date", MONTH.atDay(12).toString())));
+        // the stored month has it now
+        imported(d, "?replace=true").statusCode(200).body("warnings", equalTo(List.of()));
+    }
+
+    @Test
+    void theRestrictionsOfAKeptShiftGiveNoNewShiftOfTheAreaAState() throws Exception {
+        // DR has only DR-N, where P0004 is "nur von Hand"; the source replaces it by DR-T without a restriction
+        clean();
+        ObjectNode d = without(dataset(MONTH), "DR-T");
+        ((ArrayNode) d.path("restrictions")).add(mapper.valueToTree(
+                new Restriction("P0004", "DR-N", null, 0, RestrictionKind.ON_REQUEST, null, null)));
+        imported(d, "").statusCode(200);
+        cell(MONTH, "P0002", 5, "DR-N", true).statusCode(200);
+        close(MONTH);
+        // some change of Dispofold to keep
+        JsonNode person = mapper.readTree(given().get("/api/dataset").asString()).path("people").get(0);
+        given().contentType(ContentType.JSON).header("If-Match", String.valueOf(revision()))
+                .body(((ObjectNode) person).put("weeklyHours", 20).toString()).put("/api/dataset/people/P0001").then()
+                .statusCode(200);
+        imported(without(dataset(NEXT), "DR-N"), "?keep=true").statusCode(200).body("kept", equalTo(1));
+        given().get("/api/dataset").then()
+                .body("people.find { it.id == 'P0004' }.areaStates", equalTo(null))
+                .body("restrictions.shiftId", equalTo(List.of("DR-N")));
     }
 
     @Test

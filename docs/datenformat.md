@@ -332,7 +332,7 @@ der Monat des Eintrags.
 | `import.usualLengths` | `personId`, `lengths` | Übliche Dienstlänge (`usualLengths`): ein Wert ist keine der Grenzen 0, 8, 10, 12 oder kommt doppelt vor |
 | `import.areaPriority` | `personId` | Vorrang (`areaPriority`): ein Platz ist keine ganze Zahl ab 1 |
 | `import.badDutyHistory` | `personId` | Dienste der Historie (`dutyHistory`): ein Teil fehlt, die Summen von `shifts` und `hours` sind verschieden, eine Anzahl ist negativ, eine Länge keine Zahl über 0 bis 24 Stunden, oder die Monate (`months`) sind falsch benannt, selbst fehlerhaft oder ergeben zusammen andere Anzahlen |
-| `import.shiftTooLong` | `shiftId`, `minutes`, `maxMinutes` | Schicht ist länger als die Höchstdauer eines Dienstes (`maxDutyHours`) |
+| `import.shiftTooLong` | `shiftId`, `minutes`, `maxMinutes` | Schicht ist länger als die Höchstdauer eines Dienstes (`maxDutyHours`); eine ruhende Schicht wird darauf nicht geprüft |
 | `import.shiftIdReserved` | `shiftId` | Schicht-Id `ER` ist für Ersatzruhe reserviert |
 
 ### Warnungen

@@ -135,7 +135,7 @@ public class MonthResource {
                 list(period.previousDuties()));
         List<Issue> errors = DatasetValidator.validatePeriod(plans.dataset(), withMonth, store.rules()).errors();
         if (errors.isEmpty()) {
-            errors = plans.restingInputs(withMonth);
+            errors = plans.restingInputs(plans.dataset(), withMonth);
         }
         if (!errors.isEmpty()) {
             throw new WebApplicationException(Response.status(Status.BAD_REQUEST).type(MediaType.APPLICATION_JSON)

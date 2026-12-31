@@ -676,19 +676,19 @@ public class PlanService {
     }
 
     /**
-     * What this period of an open month newly asks for on a resting shift: its wishes and fixed duties that the stored
+     * What this period of an open month newly asks for on a shift resting in {@code d}: its wishes and fixed duties that the stored
      * period does not have. The ones it has stay, and a duty of the previous month is no planning.
      */
-    List<Issue> restingInputs(Period period) {
-        Set<String> resting = resting(dataset());
+    List<Issue> restingInputs(Dataset d, Period period) {
+        Set<String> resting = resting(d);
         if (resting.isEmpty() || isClosed(period.month())) {
             return List.of();
         }
         Period stored = period(period.month());
         List<Issue> issues = new ArrayList<>();
-        period.wishes().stream().filter(w -> resting.contains(w.shiftId()) && !list(stored.wishes()).contains(w))
+        list(period.wishes()).stream().filter(w -> resting.contains(w.shiftId()) && !list(stored.wishes()).contains(w))
                 .forEach(w -> issues.add(restingInput("wish", w.shiftId(), w.personId(), w.date())));
-        period.fixed().stream().filter(f -> resting.contains(f.shiftId()) && !list(stored.fixed()).contains(f))
+        list(period.fixed()).stream().filter(f -> resting.contains(f.shiftId()) && !list(stored.fixed()).contains(f))
                 .forEach(f -> issues.add(restingInput("fixed", f.shiftId(), f.personId(), f.date())));
         return issues;
     }
@@ -1495,16 +1495,17 @@ public class PlanService {
                             s.compRestEarned(), weekly.get(s.personId()), s.freeDaysOpenAfter()))
                     .toList();
             StoredPlan stored = store.plan(month).orElseThrow();
-            Plan closed = with(p, PlanStatus.CLOSED, p.score(), p.assignments());
             String before = inputHash(month);
             String after = inputHash(in);
             if (before.equals(after) || !before.equals(stored.inputHash())) {
-                store.saveHistoryAndPlan(entries, closed, stored.hardViolations(), stored.elapsedMillis());
+                store.saveHistoryAndPlan(entries, with(p, PlanStatus.CLOSED, p.score(), p.assignments()),
+                        stored.hardViolations(), stored.elapsedMillis());
                 return entries;
             }
-            // planned while a shift rested, which counts for nothing from now on: the count and its fingerprint too
+            // planned while a shift rested, which counts for nothing from now on: score, count and fingerprint too
             return store.transaction(() -> {
-                store.saveHistoryAndPlan(entries, closed, analysis.hardViolations(), stored.elapsedMillis());
+                store.saveHistoryAndPlan(entries, with(p, PlanStatus.CLOSED, analysis.score(), p.assignments()),
+                        analysis.hardViolations(), stored.elapsedMillis());
                 store.savePlanInputs(month, after, stored.previousHash());
                 return entries;
             });
