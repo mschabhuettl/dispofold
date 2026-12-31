@@ -277,6 +277,15 @@ Einzelheiten:
   Ausschalten mit `freeInsideAbsence` (Seite Regeln, „Gesetz und Betriebsvereinbarung“).
 - **Fehlende Schicht.** Ist eine fixierte Zelle mit einer Schicht belegt, die es nicht mehr gibt, wird sie
   nicht stillschweigend zu einem freien Tag, sondern als Regelverstoß gemeldet.
+- **Ruhende Schicht.** Eine Schicht, die ruht (`resting`, siehe [Datenformat](datenformat.md#ruhende-schichten)),
+  zählt in abgeschlossenen Monaten wie jede andere. In offenen Monaten setzt sie niemand mehr neu: nicht die Planung,
+  nicht von Hand, nicht durch Tauschen, einen importierten Plan, neue Wünsche oder Vorgaben, und für eine Lücke wird
+  niemand mit ihr vorgeschlagen. Der Bedarf nennt Bereich und Uhrzeit, keine Schicht; er gilt weiter und wird mit den
+  anderen Schichten gedeckt. Dienste, die ein offener Monat schon mit ihr hat, bleiben und werden als Hinweis genannt
+  (`restingDuties`), auch beim Weiterplanen und beim Füllen von Lücken; „Ganz neu planen“ behält nur die fixierten und
+  die unter Eingaben vorgegebenen. Ein Tag mit einer Abwesenheit wird frei wie sonst. Schon eingetragene Wünsche nach
+  ihr bleiben unerfüllt. Eine selten verwendete Schicht, deren Bedarf nur die ruhende Schicht noch deckte, plant das
+  Programm wieder selbst. Ruht eine Schicht oder wird sie geweckt, zeigen geplante offene Monate „Eingaben geändert“.
 - **Wöchentliche Ruhezeit.** Geprüft wird je Kalenderwoche von Montag 00:00 bis Sonntag 24:00. Gesucht ist
   die längste dienstfreie Zeit innerhalb der Woche; Dienste über die Wochengrenze werden an der Grenze
   abgeschnitten. Für die erste Woche zählen die Vormonatsdienste mit. Zeit vor den gelieferten

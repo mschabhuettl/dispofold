@@ -74,6 +74,13 @@ Stammdaten bearbeiten:
   `PUT /api/dataset/people/{id}` ohne das Feld lässt den Haken, wie er ist. Jeder Import (auch der der Erweiterung)
   behält einen Haken, der vom Wert des letzten Imports abweicht, solange die Person bleibt; sonst gilt der Wert des
   neuen Imports.
+- Ruhende Schichten (`resting` einer Schicht, nur geschrieben, wenn `true`; siehe
+  [Datenformat](datenformat.md#ruhende-schichten)): `PUT /api/dataset/shifts/{id}` mit `"resting": true` lässt die
+  Schicht ruhen, mit `false` ist sie wieder planbar; ein Body ohne das Feld lässt es, wie es ist. Solange für einen
+  Monat eine Planung läuft, lässt sich keine Schicht neu ruhend setzen (`409` `plan.solving`). Jeder Import behält
+  einen in Dispofold gesetzten Zustand, der vom letzten Import abweicht; er zählt nicht als Änderung seit dem Import
+  und steht nicht in `notes`. Ausnahme: Eine geweckte Schicht, die der Import nicht hat und ein abgeschlossener Monat
+  verwendet, ruht danach wieder.
 - Zustände der Bereiche (`areaStates` einer Person, `ON_REQUEST` „nur von Hand“ oder `NEVER` „nie“): gespeichert,
   geplant und in Dateien geschrieben werden sie als Einschränkungen, je Schicht des Bereichs eine für jeden Tag
   ohne Zeitraum. `GET /api/dataset` liest solche Sätze als Zustand und lässt sie aus `restrictions` weg.
@@ -86,7 +93,8 @@ Stammdaten bearbeiten:
   Datensatz danach mit allen gespeicherten Planungsmonaten. Bei Fehlern speichert es nichts (`400`
   `masterdata.invalid` mit `errors` und `warnings` wie beim Import).
 - Entfernen: Kommt das Objekt in einem abgeschlossenen Monat vor (Plan, Eingaben oder Historie, auch
-  importierte), antwortet das Backend mit `409` `masterdata.inUseClosed`. Kommt es nur in offenen Monaten vor
+  importierte), antwortet das Backend mit `409` `masterdata.inUseClosed`; bei einer Schicht, die noch nicht ruht, mit
+  `canRest: true`: statt sie zu entfernen, kann man sie ruhen lassen. Kommt es nur in offenen Monaten vor
   (Eingaben, Pläne) oder in anderen Stammdaten (Einschränkungen, Bedarf, Bereiche einer Person), antwortet es
   ohne `confirm=true` mit `409` `masterdata.inUse` und der Zahl der Verweise; mit `confirm=true` entfernt es die
   Verweise mit. Ein Bereich mit Schichten lässt sich erst entfernen, wenn seine Schichten entfernt sind
@@ -130,7 +138,10 @@ da waren): Sie
 bekommen `excludedFrom` am ersten Tag nach dem letzten abgeschlossenen Monat, verlieren in offenen Monaten ab diesem
 Tag ihre Dienste und Eingaben, und die Antwort nennt jede in `warnings` (`import.keptForClosedMonth` mit `personId`
 und `from`). So bleibt ein abgeschlossener Monat auswertbar und exportierbar; kommt die Person in einem späteren
-Import wieder, gilt sie wieder ohne Ausschluss. Sie gehören zum Import und zum Ausgangsstand,
+Import wieder, gilt sie wieder ohne Ausschluss. Ebenso bleibt eine Schicht, die der neue Datensatz nicht enthält, die
+aber ein abgeschlossener Monat verwendet, als ruhende Schicht; `warnings` nennt sie, wenn sie vorher nicht ruhte
+(`import.restingForClosedMonth` mit `shiftId`). Weil es sie weiter gibt, behalten auch offene Monate ihre Dienste und
+Eingaben mit ihr. Kommt sie in einem späteren Import wieder, ruht sie nicht mehr. Sie gehören zum Import und zum Ausgangsstand,
 sind also keine Änderung seit dem Import und kein Hinweis `corrections.personMissing`. Danach ist der neue, unveränderte Import der Ausgangsstand; wurde
 etwas übernommen, bleibt `changedSinceImport` wahr. Installationen aus älteren Versionen haben bis zum nächsten
 Import keinen Ausgangsstand (`409` `corrections.noBaseline`).
@@ -270,13 +281,16 @@ Fingerabdruck der Zellen des Plans danach. Wer die Änderung rückgängig macht,
 dann wieder zu dieser Zelle statt nur gelöst, solange der Plan noch so ist, wie die Änderung ihn hinterlassen hat
 (sonst, etwa nach einer Planung, wird sie nur gelöst). Ungültige `restoreCells` geben `400`
 (`request.periodFormat`, `cell.unknownPerson`, `cell.outsideMonth`, `cell.unknownShift`, `cell.compRestWithShift`).
+Ein neuer Wunsch oder eine neue Vorgabe mit einer ruhenden Schicht wird abgelehnt (`400` `period.invalid`, in `errors`
+`period.restingShift` mit `kind` (`wish` oder `fixed`), `shiftId`, `personId`, `date`), auch beim Rückgängigmachen.
+Einträge, die der gespeicherte Planungsmonat schon hat, bleiben; Vormonatsdienste sind immer erlaubt.
 Gespeichert werden Planungsmonat und Plan nur zusammen: scheitert die Bewertung des Plans, bleibt beides, wie es war.
 
 ## Pläne
 
 | Methode | Pfad | Antwort |
 |---|---|---|
-| `GET` | `/api/plans/{month}` | `PlanState`: `{ "plan", "solving", "elapsedMillis", "hardViolations", "stale", "previousMonthChanged", "previousFromPlan", "improvedMillis", "issued", "timeLimitReached", "previousUnknownShifts", "previousIntoProtectedDay" }`; `hardViolations`: die Zahl der Regelverstöße des gespeicherten Plans, solange sich seit der letzten Planung nichts geändert hat, wovon sie abhängt (Stammdaten, Planungsmonat, Regeln und ihre Zählweise in einer neuen Version, Historie, Dienste des Vormonats, Abwesenheiten der Nachbarmonate an der Monatsgrenze), auch für einen abgeschlossenen Monat; sonst und für einen nie geplanten Plan `null`, dann zählt `/analysis` auf dem Stand von jetzt; während der Planung die Zahl der laufenden Planung, ohne Plan 0; `improvedMillis`: während der Planung die Zeit in der Planung, zu der zuletzt ein besserer Plan gefunden wurde (0: noch keiner, ebenso wenn nicht geplant wird); `issued`: wann der Plan zuletzt gedruckt oder exportiert wurde (ISO-Zeitpunkt, `null`: nie); `timeLimitReached`: die letzte Planung endete an ihrem Zeitlimit, bevor sie ihre Schrittzahl erreichte oder ihre Schlussrunde beendete (der Plan hängt dann vom Rechner ab; ohne Schrittzahl immer `false`); `previousUnknownShifts`: Dienste des Vormonats in der Woche vor dem Monat, deren Schicht die Stammdaten nicht mehr haben (etwa nach einem Import ohne sie); die Regeln am Monatsanfang (Ruhezeit, Wochenruhe, Blöcke) sehen sie nicht; `previousIntoProtectedDay`: Dienste des Vormonats (`[{ "personId", "date", "shiftId" }]`), die in den ganz geschützten Ersten des Monats reichen; hart zählen sie im Vormonat, wo sie sich ändern lassen, hier nur als Hinweis; `plan.stopReason`: warum ein Plan `STOPPED` ist, siehe [Datenformat](datenformat.md#plan) |
+| `GET` | `/api/plans/{month}` | `PlanState`: `{ "plan", "solving", "elapsedMillis", "hardViolations", "stale", "previousMonthChanged", "previousFromPlan", "improvedMillis", "issued", "timeLimitReached", "previousUnknownShifts", "previousIntoProtectedDay", "restingDuties" }`; `hardViolations`: die Zahl der Regelverstöße des gespeicherten Plans, solange sich seit der letzten Planung nichts geändert hat, wovon sie abhängt (Stammdaten, Planungsmonat, Regeln und ihre Zählweise in einer neuen Version, Historie, Dienste des Vormonats, Abwesenheiten der Nachbarmonate an der Monatsgrenze), auch für einen abgeschlossenen Monat; sonst und für einen nie geplanten Plan `null`, dann zählt `/analysis` auf dem Stand von jetzt; während der Planung die Zahl der laufenden Planung, ohne Plan 0; `improvedMillis`: während der Planung die Zeit in der Planung, zu der zuletzt ein besserer Plan gefunden wurde (0: noch keiner, ebenso wenn nicht geplant wird); `issued`: wann der Plan zuletzt gedruckt oder exportiert wurde (ISO-Zeitpunkt, `null`: nie); `timeLimitReached`: die letzte Planung endete an ihrem Zeitlimit, bevor sie ihre Schrittzahl erreichte oder ihre Schlussrunde beendete (der Plan hängt dann vom Rechner ab; ohne Schrittzahl immer `false`); `previousUnknownShifts`: Dienste des Vormonats in der Woche vor dem Monat, deren Schicht die Stammdaten nicht mehr haben (etwa nach einem Import ohne sie); die Regeln am Monatsanfang (Ruhezeit, Wochenruhe, Blöcke) sehen sie nicht; `previousIntoProtectedDay`: Dienste des Vormonats (`[{ "personId", "date", "shiftId" }]`), die in den ganz geschützten Ersten des Monats reichen; hart zählen sie im Vormonat, wo sie sich ändern lassen, hier nur als Hinweis; `restingDuties`: die Zellen eines offenen Monats mit einer ruhenden Schicht (`[{ "personId", "date", "shiftId", "compRest", "pinned" }]`), nur als Hinweis, sie zählen nicht als Regelverstoß; in einem abgeschlossenen Monat leer; `plan.stopReason`: warum ein Plan `STOPPED` ist, siehe [Datenformat](datenformat.md#plan) |
 | `POST` | `/api/plans/{month}/solve` | startet die Planung im Hintergrund, Antwort sofort `202` mit `PlanState`. Mit dem Stand des gezeigten Plans (Header `If-Match: <plan.updated>`, ohne Plan `none`, ab 0.66.0; Fehler wie bei `pin`). Body optional: `{ "seed", "timeLimitSeconds", "moveLimit", "coldStart", "gapsOnly" }`; `seed` 0 bis 2^53-1, `timeLimitSeconds` 1 bis 86 400, `moveLimit` 1 bis 2^53-1, sonst `400` `request.solveOptionRange` |
 | `POST` | `/api/plans/{month}/stop` | beendet die Planung, der beste Stand bleibt |
 | `PUT` | `/api/plans/{month}/cells` | ändert eine Zelle, Body `PlanAssignment`; eine von Hand gesetzte Zelle ist normalerweise `pinned: true`. Optional `expected` `{ shiftId, compRest, pinned }`: so sah der Absender die Zelle; hat sie sich inzwischen geändert, `409` `plan.cellConflict` und nichts wird geändert. Antwort `Plan` |
@@ -367,7 +381,8 @@ nichts gespeichert. Die Antwort `{ "plan", "before", "after" }` hat den Plan und
 ihrer Fixierung) und nachher. Fehler: `409` `plan.cellConflict`, wenn eine Zelle nicht mehr `expected` oder
 `expectedOther` ist; `409` `swap.compRest` (ein Ersatzruhetag), `swap.fixed` (ein Tag ist unter Eingaben vorgegeben), `swap.absent`
 (ein Dienst an einem Tag mit Abwesenheit), `swap.area` (eine Schicht, die nicht zu den Bereichen der Person gehört),
-`swap.notFree` (an zwei Tagen: eine Person hat am anderen Tag schon Dienst oder Ersatzruhe); `400`
+`swap.notFree` (an zwei Tagen: eine Person hat am anderen Tag schon Dienst oder Ersatzruhe), `cell.restingShift`
+(einer der Dienste ist auf einer ruhenden Schicht); `400`
 `swap.samePerson`, `swap.nothing` (am selben Tag beide frei oder derselbe Dienst), `swap.twoDays` (an zwei Tagen
 ohne Dienst in beiden Zellen), `request.noCell`, `cell.unknownPerson`, `cell.outsideMonth`; dazu `plan.closed` und
 `plan.solving` wie bei den Zellen.
@@ -597,7 +612,7 @@ Anfrage und Daten:
 | `masterdata.idMismatch` | 400 | `kind`, `key` |
 | `masterdata.idTaken` | 400 | `kind`, `key` |
 | `masterdata.inUse` | 409 | `kind`, `key`, `count`, `months` (durch Komma getrennt, kann leer sein) |
-| `masterdata.inUseClosed` | 409 | `kind`, `key`, `months` |
+| `masterdata.inUseClosed` | 409 | `kind`, `key`, `months`; bei einer Schicht, die noch nicht ruht, `canRest: true` |
 | `masterdata.areaHasShifts` | 409 | `key`, `count` |
 | `area.unknown` | 404 | `areaId` |
 | `candidates.span` | 400 | |
@@ -673,6 +688,7 @@ Planungsmonate und Pläne:
 | `cell.outsideMonth` | 400 | `date`, `month` |
 | `cell.unknownShift` | 400 | `shiftId` |
 | `cell.compRestWithShift` | 400 | |
+| `cell.restingShift` | 409 | `shiftId`, `personId`, `date`; eine ruhende Schicht, die der Plan dort nicht schon hat |
 | `swap.samePerson`, `swap.nothing`, `swap.twoDays`, `swap.undoInvalid` | 400 | |
 | `swap.compRest`, `swap.fixed`, `swap.absent`, `swap.notFree` | 409 | `personId`, `date` |
 | `swap.area` | 409 | `personId`, `shiftId` |
@@ -684,6 +700,7 @@ Planungsmonate und Pläne:
 | `planImport.month` | 400 | `month` |
 | `planImport.duplicate` | 400 | |
 | `planImport.row` | 400 | `personId`, `date`, `shiftId` |
+| `planImport.restingShift` | 400 | `shiftId`, `personId`, `date`; eine ruhende Schicht, die der gespeicherte Plan dort nicht hat |
 | `export.format` | 400 | |
 
 Speichern (jede Änderung):
