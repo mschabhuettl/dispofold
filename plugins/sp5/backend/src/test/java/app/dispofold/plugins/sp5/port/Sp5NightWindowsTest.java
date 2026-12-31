@@ -14,14 +14,14 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The demand after midnight from the history keeps a higher minimum early in the night (Dispofold only). */
-class Sp5NightWindowsTest {
+/** The demand after midnight from the history lies on the day after its start day, as the history has it (Dispofold only). */
+public class Sp5NightWindowsTest {
 
     /**
      * The folder of Sp5ExportTest with N1 22:00-07:00 of Anna every day of December 2026 and N2 22:00-01:00 of Ben,
      * but N1 on Tuesday the 1st: on the Tuesdays two until 01:00, then one, on one of five days two.
      */
-    static void nights(Path dir) throws Exception {
+    public static void nights(Path dir) throws Exception {
         Sp5ExportTest.folder(dir);
         List<TestTables.Field> shift = new ArrayList<>(List.of(n("ID", 11), c("NAME", 40), c("SHORTNAME", 24),
                 n("HIDE", 1), n("COLORBK", 11)));
@@ -49,21 +49,29 @@ class Sp5NightWindowsTest {
                 n("TYPE", 11)), duties.toArray(new Object[0][]));
     }
 
+    /** A special duty of Ben on Tuesday the 8th with two spans that overlap, read as one until the day after next. */
+    public static Path overlappingSpans(Path dir) throws Exception {
+        TestTables.write(dir, "5SPSHI", List.of(n("ID", 11), n("EMPLOYEEID", 11), n("SHIFTID", 11), d("DATE"),
+                c("STARTEND", 36), n("TYPE", 11)), row(1L, 2L, 2L, "2026-12-08",
+                        Sp5ExportTest.ascii("20:00-06:00;22:00-06:00"), 0L));
+        return dir.resolve("5SPSHI.DBF");
+    }
+
     static Sp5Export.Request request(Path dir, boolean nightMinima) throws Exception {
         return new Sp5Export.Request(dir, "2027-01", null, 1, null, null, "history", 1, 3, 3, Sp5ExportTest.mapping(),
                 null, true, "groups", 3, Sp5Export.DEMAND_MAX_P90, false, false, 0, false, false, false, nightMinima);
     }
 
-    /** The windows of the rules of a day type: from-to min/max. */
+    /** The windows of the rules of a day type: from-to min/max, those on the day after with "after" in front. */
     @SuppressWarnings("unchecked")
     static List<String> windows(Sp5Export.Result r, String day) {
         return ((List<Map<String, Object>>) r.dataset().get("demand")).stream()
                 .filter(x -> x.get("date") == null && ((List<Object>) x.get("days")).contains(day))
-                .map(x -> x.get("from") + "-" + x.get("to") + " " + x.get("min") + "/" + x.get("max")).toList();
+                .map(x -> (x.containsKey("nextDay") ? "after " : "") + x.get("from") + "-" + x.get("to") + " " + x.get("min") + "/" + x.get("max")).toList();
     }
 
     @Test
-    void aHigherMinimumEarlyInTheNightStaysInTheDataset(@TempDir Path dir) throws Exception {
+    void eachPartOfTheNightHasItsOwnWindow(@TempDir Path dir) throws Exception {
         nights(dir);
         // as sp5_export.py (and the command line): one window, the second person until 01:00 lost
         Sp5Export.Result old = Sp5Export.run(request(dir, false));
@@ -71,11 +79,38 @@ class Sp5NightWindowsTest {
         Sp5Export.Request plain = new Sp5Export.Request(dir, "2027-01", null, 1, null, null, "history", 1, 3, 3,
                 Sp5ExportTest.mapping(), null, true);
         assertThat(Sp5Export.run(plain).dataset().get("demand")).isEqualTo(old.dataset().get("demand"));
-        // kept: two until 01:00 (at most three, as the window for two after it starts at 22:00), one after it
-        Sp5Export.Result kept = Sp5Export.run(request(dir, true));
-        assertThat(windows(kept, "TUE")).containsExactlyInAnyOrder("22:00-07:00 1/2", "22:00-01:00 1/1");
-        // the other days had two until 01:00 and one after it on every day: as before
-        assertThat(windows(kept, "WED")).isEqualTo(windows(old, "WED"));
+        assertThat(old.dataset().get("version")).isEqualTo(2L);
+        // exact: two until 01:00, then one, at most two; only the part after 01:00 is a rule for the day after, and
+        // only where the field is set does the dataset need version 4
+        Sp5Export.Result exact = Sp5Export.run(request(dir, true));
+        assertThat(windows(exact, "TUE")).containsExactly("22:00-01:00 2/2", "after 01:00-07:00 1/2");
+        assertThat(windows(exact, "WED")).containsExactly("22:00-01:00 2/2", "after 01:00-07:00 1/1");
+        assertThat(exact.dataset().get("version")).isEqualTo(4L);
+        assertThat(new String(Sp5Export.datasetBytes(exact), java.nio.charset.StandardCharsets.UTF_8))
+                .contains("\n \"version\": 4,\n").contains("\"nextDay\": true").doesNotContain("\"nextDay\": false");
+    }
+
+    @Test
+    void theMaximumAtTheMinimumHoldsForTheWindowsOnTheDayAfterToo(@TempDir Path dir) throws Exception {
+        nights(dir);
+        Sp5Export.Result r = Sp5Export.run(new Sp5Export.Request(dir, "2027-01", null, 1, null, null, "history", 1, 3,
+                3, Sp5ExportTest.mapping(), null, true, "groups", 3, Sp5Export.DEMAND_MAX_MIN, false, false, 0, false,
+                false, false, true));
+        assertThat(windows(r, "TUE")).containsExactly("22:00-01:00 2/2", "after 01:00-07:00 1/1");
+    }
+
+    @Test
+    void aCorrectionThatReplacesTheDemandOfAllNightsLeavesNoVersionForTheDayAfter(@TempDir Path dir) throws Exception {
+        nights(dir);
+        Map<String, Object> corrections = Corrections.load(("{\"format\": \"dispofold/corrections\", \"version\": 2, "
+                + "\"people\": {}, \"demand\": {\"AN\": [{\"days\": [\"MON\"], \"date\": null, \"from\": \"22:00\", "
+                + "\"to\": \"07:00\", \"min\": 1, \"max\": null}]}}").getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "k.json");
+        Sp5Export.Result r = Sp5Export.run(new Sp5Export.Request(dir, "2027-01", null, 1, null, null, "history", 1, 3,
+                3, Sp5ExportTest.mapping(), corrections, true, "groups", 3, Sp5Export.DEMAND_MAX_P90, false, false, 0,
+                false, false, false, true));
+        assertThat(windows(r, "MON")).containsExactly("22:00-07:00 1/null");
+        assertThat(r.dataset().get("version")).isEqualTo(2L);
     }
 
     @Test
@@ -83,7 +118,7 @@ class Sp5NightWindowsTest {
         nights(dir);
         var derivation = Sp5Import.postMinima;
         // a derivation per post with nobody before midnight but someone after it (as the core of a post can start
-        // late): the dataset raises the minimum from 22:00, and the result counts it so
+        // late): the dataset asks for someone only after midnight, and the result names the evening as fallen to 0
         Sp5Import.postMinima = (profile, days) -> profile.stream()
                 .map(x -> x[0] < 24 * 60 ? new int[] { x[0], x[1], 0, x[3] } : x).toList();
         try {
@@ -94,7 +129,8 @@ class Sp5NightWindowsTest {
             assertThat(m.dayTypes()).isNotEmpty().allSatisfy(d -> assertThat(d.minutesPost()).as(d.dayType())
                     .isEqualTo(personMinutes(windows(r, d.dayType()))));
             assertThat(m.dayTypes()).anySatisfy(d -> assertThat(d.minutesPost()).isPositive());
-            assertThat(m.fellToZero()).isEmpty();
+            assertThat(m.fellToZero()).isNotEmpty().allSatisfy(f -> assertThat(f.from() + "-" + f.to())
+                    .isEqualTo("22:00-01:00"));
         } finally {
             Sp5Import.postMinima = derivation;
         }
@@ -104,7 +140,7 @@ class Sp5NightWindowsTest {
     static long personMinutes(List<String> windows) {
         long sum = 0;
         for (String w : windows) {
-            String[] p = w.split("[- /]");
+            String[] p = w.replace("after ", "").split("[- /]");
             int length = Math.floorMod(minute(p[1]) - minute(p[0]), 24 * 60);
             sum += (long) (length == 0 ? 24 * 60 : length) * Long.parseLong(p[2]);
         }

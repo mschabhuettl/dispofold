@@ -99,6 +99,14 @@ meist nicht jedes Mal derselbe: an den Rändern versetzter Dienste, bei zwei Die
 abwechseln, oder wo an manchen Tagen nur ein kürzerer Dienst stand. Wer dort eine Mindestbesetzung will, setzt sie unter **Stammdaten → Bedarf** von Hand; sie
 bleibt bei jeder Übernahme erhalten, solange der Bereich nicht ausdrücklich neu aus der Historie eingelesen wird.
 
+**Bedarf nach Mitternacht** (ab 0.81.0): Ein Nachtdienst zählt im Bedarf aus der Historie zu dem Tag, an dem er
+beginnt. Ändert sich die Besetzung im Lauf der Nacht, etwa von 23:00 bis 5:00 eine Person und von 5:00 bis 7:00 keine
+bis eine, dann schreibt der Import die Zeit nach der Änderung als eigenes Fenster am Folgetag, mit genau der Mindestbesetzung
+der Historie und der Höchstbesetzung nach der Option **Höchstbesetzung aus der Historie**. Bis 0.80 begannen alle Fenster einer Nacht vor Mitternacht, und die
+Höchstbesetzung vor der Änderung war dadurch oft um eine Person zu hoch. Bei der ersten Übernahme mit 0.81.0 nennen
+Vorschau und Vergleich deshalb solche Bereiche einmal mit geändertem Bedarf. Ein Bereich mit von Hand geändertem
+Bedarf behält seine bisherigen Fenster.
+
 **Bedarf neu aus der Historie für einen bestehenden Datensatz:** Unter **Einstellungen → Für Fachleute → Einlesen**
 die Option auf **je Dienstplatz (neu)** stellen, neu einlesen und im Ergebnis die beiden Arten vergleichen. Die
 nächste Übernahme gibt jedem Bereich, dessen Bedarf in Dispofold nie von Hand geändert wurde, still die neue

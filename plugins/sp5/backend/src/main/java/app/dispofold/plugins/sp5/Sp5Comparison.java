@@ -253,7 +253,10 @@ final class Sp5Comparison {
         }
     }
 
-    /** Demand rules grouped by area, date, days and times; the groups whose sorted {min, max} differ. */
+    /**
+     * Demand rules grouped by area, date, days, times and whether the window lies on the day after ("nextDay", only
+     * there when it does, as in the dataset); the groups whose sorted {min, max} differ.
+     */
     private static List<Object> demand(ObjectMapper mapper, Dataset old, Dataset neu) {
         Map<String, ObjectNode> keys = new HashMap<>();
         Map<String, List<List<Integer>>> before = groups(mapper, old, keys);
@@ -263,13 +266,19 @@ final class Sp5Comparison {
         Comparator<JsonNode> text = Comparator.comparing(n -> n.isNull() ? "" : n.toString());
         Comparator<ObjectNode> order = Comparator.<ObjectNode, JsonNode>comparing(k -> k.get("areaId"), text)
                 .thenComparing(k -> k.get("date"), text).thenComparing(k -> k.get("from"), text)
-                .thenComparing(k -> k.get("to"), text).thenComparing(k -> k.get("days"), text);
+                .thenComparing(k -> k.get("to"), text).thenComparing(k -> k.get("days"), text)
+                .thenComparing(k -> k.has("nextDay"));
         return all.stream().filter(k -> !before.getOrDefault(k, List.of()).equals(after.getOrDefault(k, List.of())))
                 .map(keys::get).sorted(order).map(k -> {
                     String key = k.toString();
-                    return (Object) row("areaId", k.get("areaId"), "days", k.get("days"), "date", k.get("date"),
-                            "from", k.get("from"), "to", k.get("to"), "old", bounds(before.get(key)), "new",
-                            bounds(after.get(key)));
+                    Map<String, Object> r = row("areaId", k.get("areaId"), "days", k.get("days"), "date",
+                            k.get("date"), "from", k.get("from"), "to", k.get("to"));
+                    if (k.has("nextDay")) {
+                        r.put("nextDay", k.get("nextDay"));
+                    }
+                    r.put("old", bounds(before.get(key)));
+                    r.put("new", bounds(after.get(key)));
+                    return (Object) r;
                 }).toList();
     }
 
@@ -282,6 +291,9 @@ final class Sp5Comparison {
             ObjectNode key = mapper.createObjectNode();
             for (String k : List.of("areaId", "date", "days", "from", "to")) {
                 key.set(k, node.has(k) ? node.get(k) : NullNode.getInstance());
+            }
+            if (r.nextDay()) {
+                key.put("nextDay", true);
             }
             keys.put(key.toString(), key);
             groups.computeIfAbsent(key.toString(), k -> new ArrayList<>()).add(Arrays.asList(r.min(),
