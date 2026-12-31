@@ -407,7 +407,7 @@ public class Sp5Resource {
             old = null;
         }
         if (old == null || !Dataset.FORMAT.equals(old.format()) || old.version() != Dataset.VERSION
-                || !Sp5Comparison.whole(old)) {
+                && old.version() != Dataset.VERSION_RESTING || !Sp5Comparison.whole(old)) {
             throw PluginErrors.error(Status.BAD_REQUEST, "plugin.sp5.dataset", Map.of(),
                     "Die Datei ist kein Datensatz von Dispofold");
         }

@@ -25,6 +25,7 @@ import app.dispofold.model.FixedAssignment;
 import app.dispofold.model.Period;
 import app.dispofold.model.Person;
 import app.dispofold.model.Restriction;
+import app.dispofold.model.ShiftType;
 
 /**
  * An earlier dataset ("old") against a run ("new"): counts per section, people added, removed and changed (every
@@ -38,7 +39,7 @@ final class Sp5Comparison {
 
     static Map<String, Object> compare(ObjectMapper mapper, String against, boolean corrections, Dataset old,
             Dataset neu, List<YearMonth> months) {
-        old = withoutExcluded(old, neu);
+        old = withoutKeptShifts(withoutExcluded(old, neu), neu);
         Set<YearMonth> wanted = new HashSet<>(months);
         List<Period> oldPeriods = list(old.periods()).stream().filter(p -> wanted.contains(p.month())).toList();
         List<Period> newPeriods = list(neu.periods()).stream().filter(p -> wanted.contains(p.month())).toList();
@@ -89,6 +90,39 @@ final class Sp5Comparison {
                 list(old.people()).stream().filter(p -> !gone.contains(p.id())).toList(),
                 list(old.restrictions()).stream().filter(r -> !gone.contains(r.personId())).toList(),
                 list(old.history()).stream().filter(h -> !gone.contains(h.personId())).toList(), periods);
+    }
+
+    /**
+     * The old side without the resting shifts that the new side leaves out: the import keeps them for closed months,
+     * so they are no difference. Their restrictions and entries of the months go with them, and so does an area that
+     * the new side does not have and that only they were in.
+     */
+    static Dataset withoutKeptShifts(Dataset old, Dataset neu) {
+        Set<String> present = new HashSet<>();
+        list(neu.shifts()).forEach(s -> present.add(s.id()));
+        List<ShiftType> kept = list(old.shifts()).stream().filter(s -> s.resting() && !present.contains(s.id()))
+                .toList();
+        if (kept.isEmpty()) {
+            return old;
+        }
+        Set<String> gone = new HashSet<>();
+        Set<String> areas = new HashSet<>();
+        kept.forEach(s -> {
+            gone.add(s.id());
+            areas.add(s.areaId());
+        });
+        List<ShiftType> shifts = list(old.shifts()).stream().filter(s -> !gone.contains(s.id())).toList();
+        shifts.forEach(s -> areas.remove(s.areaId()));
+        list(neu.areas()).forEach(a -> areas.remove(a.id()));
+        List<Period> periods = list(old.periods()).stream().map(p -> new Period(p.month(), p.absences(),
+                list(p.wishes()).stream().filter(w -> !gone.contains(w.shiftId())).toList(),
+                list(p.fixed()).stream().filter(f -> !gone.contains(f.shiftId())).toList(),
+                list(p.previousDuties()).stream().filter(d -> !gone.contains(d.shiftId())).toList())).toList();
+        return new Dataset(old.format(), old.version(), old.source(),
+                list(old.areas()).stream().filter(a -> !areas.contains(a.id())).toList(), shifts, old.demand(),
+                old.holidays(), old.absenceTypes(), old.people(),
+                list(old.restrictions()).stream().filter(r -> !gone.contains(r.shiftId())).toList(), old.history(),
+                periods);
     }
 
     /** No list of the dataset holds null where the comparison reads an item (a period's month, its duties). */
