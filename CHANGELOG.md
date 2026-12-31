@@ -3,6 +3,35 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.79.0 (2026-12-31)
+
+**Aufrufe, die ewig warten konnten, haben jetzt eine Grenze.** Im 0.78.0 war ein Hilfsaufruf der Tests aufgefallen (HTTP-Aufruf
+ohne Zeitgrenze, Fehler zu einem Ersatzwert verschluckt). Die Durchsicht aller ausgehenden Aufrufe des Programms fand dieselbe Falle
+viermal: (1) Die Update-Prüfung und der Download im Programm hingen ohne Ende, wenn die Quelle auf eine andere Adresse
+weiterleitete und von dort nichts kam (das Zeitlimit des JDK gilt nicht für die Weiterleitung; im Versuch wartete eine Prüfung mit 2 s
+Limit nach 20 s noch); die Grenze gilt jetzt bis zum Beginn der endgültigen Antwort. (2) Der Serverstart hing ohne Ende, wenn die
+Datenbank die Verbindung annahm und dann schwieg: im Profil `prod` endet die Anmeldung nach 15 Sekunden (`?loginTimeout=N` in `DB_URL`
+ändert das; in Compose startet `restart: unless-stopped` das Backend neu). (3) „Ordner wählen“ im Fenster machte aus einer
+abgerissenen Antwort des Backends ein „200 mit leerem Inhalt“, jetzt 502 `desktop.requestLost`. (4) In der Import-Erweiterung wartete
+die 3-Sekunden-Grenze für „letzter Lauf aktuell?“ auf eine Sperre. Jeder Fund war erst rot (Stub-Server, der nicht antwortet),
+dann grün. Der Rest ist durchgesehen und in Ordnung (Release-Prüfung 15 s gesamt, Identitätsprüfung des Fensters 15 s, Healthchecks
+5 s). Offen: laufende PostgreSQL-Abfragen haben weiter keine Grenze (ein Socket-Limit würde lange Abfragen beim Wiederherstellen
+abbrechen können); eine stumme Netzfreigabe hält die eine Anfrage, die ihren Ordner liest.
+
+**Weitere Fälle, in denen Eingaben verloren gingen.** „Person entfernen“ mit Konfliktantwort des Servers lässt die eigenen Eingaben im
+Formular (auf der Version, auf der sie getippt wurden, ein späteres Speichern fragt wie gewohnt nach dem Konflikt; ein Hinweis nennt
+„Abbrechen“ als Weg zur neuen Fassung); „Für die Auswahl setzen“ mit Konflikt behält Haken, Längen und Suche, und ein Doppelklick
+sendet nicht mehr zweimal. Eine Frage („… entfernen?“) gehört zu ihrer Seite: wird die Seite verlassen, fragt sie nicht mehr und
+löscht nichts; eine späte Antwort ändert weder die Adresse (auch nicht, während das Verlassen erfragt wird) noch springt sie zur
+Liste. Gesehen: im Browser mit Playwright (jeder Fall erst rot, dann grün; 201 Prüfungen der Personenseiten), die 409-Antworten dort
+simuliert. Weiter ohne Frage: das Einspielen eines Updates aus der Meldung, wenn man währenddessen woanders tippt, und eine Frage der
+Erweiterung zur Übernahme (`take-over.js`), die über der nächsten Seite stehen kann.
+
+**Windows: Abmelden und Herunterfahren (#132) wird nicht gemacht.** Windows erwartet die Antwort auf `WM_QUERYENDSESSION` sofort; die
+Frage an den Benutzer müsste das Herunterfahren aufhalten, was Microsoft nicht empfiehlt, und die Fensterbibliothek bietet es nicht
+an. Die Betriebsdoku sagt, dass das Programm dabei ohne Frage endet und warum. Nicht unter Windows gesehen, aus den Quellen und der
+Dokumentation von Microsoft.
+
 ## 0.78.0 (2026-12-30)
 
 **Weitere Fälle, in denen Eingaben nicht mehr still verloren gehen.** Es fragt jetzt auch: ein zweites Stammdaten-Formular öffnen

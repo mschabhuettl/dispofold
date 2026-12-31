@@ -164,10 +164,12 @@ One or two lines per version; the details are in the
   and dropped files in the program window, the timeline in older browsers.
 - **0.78.0** More cases in which input is not lost silently (second form, Remove, ticked people, Back during a conflict
   question), German menu on macOS, a hanging test helper fixed.
+- **0.79.0** Time limits for calls that could wait forever (update check, server start, folder choice, import extension),
+  the last cases of lost input, the reason why logoff and shutdown are not held up.
 
-## Next release (0.79.0)
+## Next release (0.80.0)
 
-Nothing is planned for it yet; the milestone 0.79.0 collects what goes in.
+Nothing is planned for it yet; the milestone 0.80.0 collects what goes in.
 
 ## 1.0
 

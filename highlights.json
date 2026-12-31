@@ -1,4 +1,16 @@
 {
+  "0.79.0": {
+    "de": [
+      "Die Update-Prüfung, der Serverstart und die Ordnerwahl im Fenster hängen nicht mehr endlos, wenn eine Gegenstelle schweigt.",
+      "Entfernen einer Person und Setzen der Längen mit Konfliktantwort des Servers behalten die eigenen Eingaben; späte Antworten ändern die Seite nicht mehr.",
+      "Unter Windows und macOS endet das Programm beim Abmelden und Herunterfahren weiter ohne Frage; das ist jetzt begründet in der Doku."
+    ],
+    "en": [
+      "The update check, the server start and the folder choice in the window no longer wait forever when the other side stays silent.",
+      "Removing a person and setting lengths with a conflict answer keep the own input; late answers no longer change the page.",
+      "On Windows and macOS the program still ends without the question at logoff and shutdown; the documentation now gives the reason."
+    ]
+  },
   "0.78.0": {
     "de": [
       "Formulare und Listen fragen in weiteren Fällen nach, bevor Eingaben verloren gehen (zweites Formular, Entfernen, abgehakte Personen, Zurück während einer Konfliktfrage).",
