@@ -597,13 +597,14 @@ class PlanAbsenceTest {
 
     @Test
     void notWhileSolving() {
-        FakePlanningFacade.solveMillis = 60_000;
+        FakePlanningFacade.solveMillis = FakePlanningFacade.UNTIL_STOPPED;
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
         LocalDate day = MONTH.atDay(10);
         given().contentType(ContentType.JSON).body(absence("P0002", day, day, revision(), false))
                 .post("/api/plans/" + MONTH + "/absence").then().statusCode(409).body("code", equalTo("plan.solving"));
         given().post("/api/plans/" + MONTH + "/stop").then().statusCode(200);
+        awaitSolved();
     }
 
     @Test

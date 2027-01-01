@@ -364,7 +364,7 @@ class PlanFlowTest {
 
     @Test
     void exportsAreBlockedWhileSolving() throws Exception {
-        FakePlanningFacade.solveMillis = 60_000;
+        FakePlanningFacade.solveMillis = FakePlanningFacade.UNTIL_STOPPED;
         FakePlanningFacade.finalHardViolations = 2;
         FakePlanningFacade.analysisHardViolations = 2;
         given().post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
@@ -595,7 +595,7 @@ class PlanFlowTest {
 
     @Test
     void editsAreLockedWhileSolvingAndStopKeepsBest() throws Exception {
-        FakePlanningFacade.solveMillis = 60_000;
+        FakePlanningFacade.solveMillis = FakePlanningFacade.UNTIL_STOPPED;
         given().post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
         given().post("/api/plans/" + MONTH + "/solve").then().statusCode(409);
         PlanAssignment cell = new PlanAssignment("P0002", MONTH.atDay(5), null, false, true);
@@ -637,7 +637,7 @@ class PlanFlowTest {
         assertThat(plan().status()).isEqualTo(PlanStatus.SOLVED);
         given().get(base).then().body("plan", not(hasKey("stopReason")));
         // stopped with "Stopp"; an edit keeps the reason, the export and its import too
-        FakePlanningFacade.solveMillis = 60_000;
+        FakePlanningFacade.solveMillis = FakePlanningFacade.UNTIL_STOPPED;
         given().post(base + "/solve").then().statusCode(202);
         given().post(base + "/stop").then().statusCode(200);
         awaitSolved();

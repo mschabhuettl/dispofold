@@ -45,6 +45,8 @@ public class FakePlanningFacade implements PlanningFacade {
      * it: milliseconds, but seconds while other programs write to the same disk. Only a run that hangs takes this long.
      */
     static final Duration STORED = Duration.ofSeconds(60);
+    /** {@link #solveMillis} of a run that only "Stopp" ends: far longer than a test waits, so that a lost stop fails. */
+    static final long UNTIL_STOPPED = 600_000;
     /** Hard violations of the final solution. */
     public static volatile int finalHardViolations = 0;
     /** The default weight of "wishes" and the version of the rules (a new version of the program changes them). */
@@ -73,8 +75,11 @@ public class FakePlanningFacade implements PlanningFacade {
      */
     static void endRuns(PlanService plans) {
         solveMillis = 0;
-        await("the end of every planning run").atMost(STORED).until(() -> !plans.solvingAny());
-        solveMillis = 100;
+        try {
+            await("the end of every planning run").atMost(STORED).until(() -> !plans.solvingAny());
+        } finally {
+            solveMillis = 100;
+        }
     }
 
     SolveOptions lastOptions() {
