@@ -79,6 +79,8 @@ Conventions:
   fixed month also fixes the clock: `page.clock.setFixedTime` in a browser check, the day handed in elsewhere. The
   workflow `clock-ahead.yml` runs the tests once a week with a clock a year ahead and at the end of the year; locally
   `FAKETIME_DONT_FAKE_MONOTONIC=0 NO_FAKE_STAT=1 faketime -f "@2028-02-29 12:00:00" node scripts/check-<name>.mjs`.
+  The documentation site needs `FAKETIME_DONT_FAKE_MONOTONIC=1` instead: with the monotonic clock shifted too, its build
+  never ends.
 - **A new Maven version** for the wrapper changes `distributionUrl` and `distributionSha256Sum` in
   `backend/.mvn/wrapper/maven-wrapper.properties` together: the SHA-256 of the `-bin.zip` of Maven Central, taken only
   after the zip matched the SHA-512 of archive.apache.org, the SHA-1 of Maven Central and its signature (`.asc`) by a
