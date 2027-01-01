@@ -418,6 +418,10 @@ jobs:
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-people.mjs
+      - name: Exports (XLSX, CSV, JSON) save a file through the download path (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        working-directory: frontend
+        run: node scripts/check-exports.mjs
       - name: "Resting shifts: kept for closed months, offered in no open one (browser)"
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
