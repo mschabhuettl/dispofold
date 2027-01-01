@@ -6,7 +6,7 @@ import { CONSTRAINTS, DEFAULT_RULES, TEMPLATE, makeDataset } from './mock-data.m
 import { foldDataset } from '../src/lib/area-states.js';
 
 export function createMockApi({ dataset: initial = null, month = '2026-12', desktop = false, updateSource = '', askUpdates = false,
-  release = '', plugins = [], empty = false } = {}) {
+  release = '', plugins = [], empty = false, backupTime = '' } = {}) {
   // empty: start without any data, like a new installation (the demo data still load the dataset or the generated one)
   // plugins: [{ manifest, route(method, path, body, role, query) → { status, body } | null }], all off at the start;
   // route.load(request, preview) → an error answer or null: the plugin's import source checks the request (without it:
@@ -477,6 +477,8 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
   const backupStatus = { 'backup.password': 400, 'backup.passwordInvalid': 400, 'backup.invalid': 400, 'backup.unreadable': 400,
     'backup.newer': 400, 'backup.valueTooLarge': 409, 'backup.busy': 409, 'backup.solving': 409, 'backup.uploadTimeout': 400,
     'backup.tooLarge': 413, 'backup.noSpace': 503, 'backup.noTempDir': 503, 'backup.noCreateRight': 503, 'backup.noWriteRight': 503, 'backup.writeFailed': 503, 'backup.rolledBack': 500, 'backup.autoFailed': 500, 'data.tooLarge': 422 };
+  // when a backup is made: backupTime if given, for pictures that stay the same
+  const backupNow = () => (backupTime ? new Date(backupTime) : new Date());
   // the time in the name of a backup as the server writes it: UTC, marked Z
   const stamp = (d) => `${d.toISOString().slice(0, 16).replace('T', '-').replace(':', '')}Z`;
   function fullBackup(method, what, body, headers) {
@@ -490,7 +492,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
       const password = String(body?.password ?? '');
       if ([...password].length < 12) return err(400, 'Passwort zu kurz', 'backup.passwordShort', { min: 12 });
       if (Buffer.byteLength(password) > 1024) return err(400, 'Passwort zu lang', 'backup.passwordLong', { max: 1024 });
-      const now = new Date();
+      const now = backupNow();
       const head = { password, created: now.toISOString(), program: '0.58.0', edition: desktop ? 'desktop' : 'server' };
       return { status: 200, raw: Buffer.from(BACKUP_MAGIC + JSON.stringify(head)), type: 'application/octet-stream',
         download: `Dispofold-Sicherung-${stamp(now)}.dfsicherung`, delay: 1500 };
@@ -510,7 +512,7 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
         period: periods.size, plan: plans.size, plugin_state: 0, rules: 1 }, millis: 1840 };
     if (what === 'check') return { ...json(summary), delay: 1800 };
     return { ...json({ ...summary, millis: 2310,
-      autoBackup: desktop ? `Dispofold-Sicherung-${stamp(new Date())}-vor-Wiederherstellen.dfsicherung` : null }), delay: 2300 };
+      autoBackup: desktop ? `Dispofold-Sicherung-${stamp(backupNow())}-vor-Wiederherstellen.dfsicherung` : null }), delay: 2300 };
   }
   // error scheme of docs/api.md: { code, params, error }
   const err = (status, error, code = 'mock.error', params = {}) => ({ status, body: { code, params, error } });

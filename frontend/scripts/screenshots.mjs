@@ -59,7 +59,7 @@ const browser = await launchBrowser();
 /** A context that blocks requests to other hosts, answers every question of the page with OK and starts in the given month (null: as a
  * fresh browser does). */
 async function newPage(origin, startIn = month) {
-  const context = await browser.newContext({ viewport: VIEWPORT, locale: 'de-DE', colorScheme: 'light', reducedMotion: 'reduce' });
+  const context = await browser.newContext({ viewport: VIEWPORT, locale: 'de-DE', timezoneId: 'Europe/Vienna', colorScheme: 'light', reducedMotion: 'reduce' });
   await context.route('**/*', (route) => {
     const url = route.request().url();
     if (url.startsWith(origin) || url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
@@ -909,12 +909,13 @@ async function desktopPhase() {
  */
 async function backupPictures() {
   const PASSWORD = 'ein langer Satz als Passwort';
-  const mock = await startDevServer({ MOCK_DESKTOP: '1', MOCK_FRONTEND: 'window' });
+  // a fixed time of the backup, the one the guide names (sicherung.md): the pictures do not change with the day of the run
+  const mock = await startDevServer({ MOCK_DESKTOP: '1', MOCK_FRONTEND: 'window', MOCK_BACKUP_TIME: '2027-01-31T16:45:00Z' });
   try {
     const page = await newPage(mock.origin);
     await page.goto(`${mock.origin}/#/plan`);
     await page.evaluate(() => fetch('/api/import/demo', { method: 'POST' }));
-    const backup = join(work, 'Dispofold-Sicherung-2027-01-31-1745Z.dfsicherung');
+    const backup = join(work, 'Dispofold-Sicherung-2027-01-31-1645Z.dfsicherung');
     const show = async () => {
       await open(page, mock.origin, 'fachleute/sicherung', '#backup-create');
       await page.reload();

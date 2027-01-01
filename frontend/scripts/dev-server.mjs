@@ -9,6 +9,7 @@
 // MOCK_FRONTEND=window|browser answers GET /__shell/mode like the desktop shell (unset: 404 like an older shell).
 // MOCK_PLUGINS=1 adds the shipped plugins of ../plugins (not testOnly) with their dev/mock.mjs, all off; MOCK_TEST_PLUGINS=1
 // adds the test-only ones too.
+// MOCK_BACKUP_TIME=2027-01-31T16:45:00Z: every full backup is made at that time (unset: now).
 // MOCK_EMPTY=1 starts without any data, like a new installation ("Demodaten laden" still loads them).
 // Uses tests/fixtures/synthetic/*dataset*.synthetic.json when present (MOCK_FIXTURE: that file), otherwise a
 // generated mini dataset.
@@ -60,7 +61,8 @@ async function mockPlugins() {
 const desktop = process.env.MOCK_DESKTOP === '1';
 const handle = createMockApi({ dataset: fixture, month: process.env.MOCK_MONTH ?? fixture?.periods?.[0]?.month ?? '2027-01', desktop,
   updateSource: process.env.MOCK_UPDATE_SOURCE ?? '', askUpdates: process.env.MOCK_UPDATE_ASK === '1',
-  release: process.env.MOCK_RELEASE ?? '', plugins: await mockPlugins(), empty: process.env.MOCK_EMPTY === '1' });
+  release: process.env.MOCK_RELEASE ?? '', plugins: await mockPlugins(), empty: process.env.MOCK_EMPTY === '1',
+  backupTime: process.env.MOCK_BACKUP_TIME });
 
 function role(req) {
   if (desktop) return 'planner';
