@@ -536,7 +536,10 @@ also nur mit einem neuen Installer.
   den Datenordner, den dieser Lauf hinterlassen hat (der Weg eines Updates: erster Lauf mit der alten, zweiter mit der neuen Version). Statt der
   Demodaten prüft der Lauf, dass der Plan die Bewertung aus dem früheren Ergebnis hat, die Frage nach der Update-Suche nicht noch einmal kommt und
   die automatische Kopie `daten/sicherungen/vor-<Version>-*` genau dann entsteht, wenn eine andere Version die Daten zuletzt gestartet hat; danach
-  plant, exportiert und sichert er wie sonst. Das neue Ergebnis gehört in einen anderen Ordner. Teil 2 prüft, was der
+  plant, exportiert und sichert er wie sonst. Das neue Ergebnis gehört in einen anderen Ordner. Scheitert der Start, zeigt ein Selbsttest kein Fenster, das auf einen Klick wartet:
+  Der Schritt `launcher` im Ergebnis nennt den Code und den Text des Fensters, das Programm endet mit 1. So prüft `scripts/desktop/test-newer-data.ps1` in der CI unter Windows,
+  dass das Programm Daten einer neueren Version ablehnt und die Datenbank gleich bleibt; das Fenster selbst prüft das Skript nicht. Der Schritt `backup and restore` prüft auch den
+  Dateinamen der Sicherung (mit `Z`). Teil 2 prüft, was der
   Selbsttest nicht abdeckt (Updates, manipulierte Datei, Rollback, falsches Passwort, Passwortwechsel, abgelehnte Host-, Origin- und Session-Header, unter Linux ein
   Datenordner auf einem echten Dateisystem ohne Sperren: `backend/src/test/desktop/no-lock.py` hängt es ohne Root-Rechte über FUSE ein); dort spielt
   `backend/src/test/desktop/ShellDriver.java` das Fenster über das Zeilenprotokoll. Das deb zu bauen braucht

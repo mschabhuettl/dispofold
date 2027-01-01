@@ -183,6 +183,11 @@ impl SelfTest {
         self.steps.lock().unwrap().push(Step { name: name.into(), ms, ok, detail: detail.into() });
     }
 
+    /// The step "launcher" of a start that failed: the code and the text the window would show.
+    pub fn start_failed(&self, code: &str, params: &serde_json::Map<String, Value>) {
+        self.step("launcher", false, 0, &format!("{code}: {}", crate::rules::message(code, params)));
+    }
+
     pub fn downloaded(&self, p: PathBuf) {
         *self.download.lock().unwrap() = Some(p);
     }
@@ -444,6 +449,19 @@ mod tests {
 
     fn folder() -> PathBuf {
         std::env::temp_dir().join(format!("dispofold-st-{}", crate::protocol::random_b64::<6>().replace(['/', '+'], "_")))
+    }
+
+    #[test]
+    fn a_refused_start_is_reported_with_the_text_of_the_window() {
+        let base = folder();
+        let st = SelfTest::prepare(&base.join("r.json"), &base.join("data"), String::new(), |_| None).unwrap_or_else(|e| panic!("{e}"));
+        let params = serde_json::from_str(r#"{"version":"1.0.0","found":"Stammdaten im Format 5 (bekannt bis 4)"}"#).unwrap();
+        st.start_failed("desktop.version.formatNewer", &params);
+        let steps = st.steps.lock().unwrap().clone();
+        assert!(steps.len() == 1 && steps[0].name == "launcher" && !steps[0].ok);
+        let detail = &steps[0].detail;
+        assert!(detail.starts_with("desktop.version.formatNewer: ") && detail.contains("Stammdaten im Format 5 (bekannt bis 4)"), "{detail}");
+        std::fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

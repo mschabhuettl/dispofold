@@ -687,6 +687,12 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
+      # into a folder of its own: the setup and the results of the self-tests lie in the working folder
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          path: src
+          sparse-checkout: scripts/desktop
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: windows-setup
@@ -803,6 +809,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "no portable ZIP of $v" }
           Expand-Archive "$env:RUNNER_TEMP\Dispofold-$v-windows-portable.zip" "$env:RUNNER_TEMP\old-release"
           UpdatePath "$env:RUNNER_TEMP\old-release\Dispofold\dispofold.exe" "from-$v"
+      - name: Start refused on data of a newer version (the reason in the result and the log, the data unchanged)
+        # the data and the result the update path with this build has left; they are not used after this
+        timeout-minutes: 10
+        shell: pwsh
+        env:
+          DISPOFOLD_SELFTEST_PASSWORD: fixed-selftest-password
+        run: |
+          $base = Join-Path $env:RUNNER_TEMP 'update-same-build'
+          src\scripts\desktop\test-newer-data.ps1 -Program (Join-Path $env:LOCALAPPDATA 'Dispofold\dispofold.exe') `
+            -Earlier "$base\new\result.json" -Data "$base\data" -Out "$base\newer"
       - name: Uninstall with winget (silent command of the uninstall entry)
         shell: pwsh
         run: |
