@@ -3,6 +3,46 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.82.0 (2027-01-01)
+
+Nur Belege und Fehler, kein neues Merkmal. Das Datenformat ist eingefroren: Datensatz 2 bis 4, Sicherung 1 bis 3, Korrekturdatei 2.
+
+**Rückschritt-Schutz.** Das Programm prüft beim Start (nur lesend, ohne Datenbankänderung), ob die gespeicherten Stammdaten oder die
+Baseline der letzten Übernahme eine höhere Version tragen, als es kennt, und startet dann **nicht**: `startup.dataNewer` nennt die gefundene
+und die bekannten Versionen und was zu tun ist (neuere Version starten oder eine Sicherung dieser Version zurückspielen). Versionen 2 bis 4 und
+eine leere Datenbank starten wie bisher; Flyway wies schon eine Datenbank mit unbekannter späterer Migration ab, dies deckt den Fall ab, dass nur das
+Datenformat neuer ist. Gesehen: echter Start des Server-Pakets gegen PostgreSQL 17 mit Version 5 in Stammdaten und, getrennt, in der Baseline: Ende mit der
+Meldung, gespeicherter Stand unverändert. Schutz gilt ab 0.82.0; ältere Versionen (auch 0.80.0 und 0.81.0) bleiben ungeschützt, die Betriebsdoku sagt
+es und nennt die Wiederherstellung. Nicht geprüft: der Start des Desktop-Pakets mit der Ablehnung (auf H2 nur der Aufruf im Test), andere gespeicherte
+Versionen (Plan, Regelgewichte, Einstellungen der Erweiterung); ein beschädigtes, nicht lesbares Dokument startet wie bisher.
+
+**Der weiche Wert bei genauem Nachtbedarf (aus 0.81.0) ist geklärt: nicht entscheidbar, die Umstellung bleibt, die Begründung aus 0.81.0 gilt nur eingeschränkt.**
+Derselbe Plan bekommt in beiden Schreibweisen denselben Wert, ein Maßstabseffekt ist es also nicht. Bei der Bewertung nach harten, mittleren und weichen Anteilen
+ist der Plan aus der genauen Form in allen 18 Paaren mit Nachtänderung besser. Ursache des schlechteren weichen Werts: Der Suchzug, der Überbesetzung abbaut (nur in
+Bereichen, in denen ein Fenster mit Höchst gleich Mindest neben einem mit Spielraum steht), läuft in den Beispielmonaten nur mit der genauen Form, weil dort die meisten Regeln
+keine Höchstbesetzung haben; er baut Überbesetzung ab und nimmt dafür ungünstigere Dienstblöcke, einzelne freie Tage und ungewohnte Dienstlängen in Kauf. Schreibt man an
+jedes Fenster eine Höchstbesetzung, läuft er in beiden Formen: Die Überbesetzung ist dann praktisch gleich, der weiche Wert im Mittel 1 bis 5 % schlechter (nicht gesichert). **Damit
+ist die Aussage aus 0.81.0 „Überbesetzung deutlich geringer“ im Wesentlichen diesem Suchzug zuzuschreiben, nicht der Form.** Wo die alte Form ein Minimum anhob: bei gleicher
+Bewertung zwischen 7 % besser und 8 % schlechter, ohne Kontrolle. Offen: warum die Pläne von `usage-history` in beiden Formen gleich sind; echte Exporte. Hinweis: Eine Regel
+ohne Höchstbesetzung wird von diesem Suchzug anders behandelt als eine mit Höchst gleich Mindest, obwohl beide gleich bewertet werden (nicht geändert).
+
+**Prüfen.** Ein Fenster am Folgetag, das genau so viele Stunden nach Mitternacht endet, wie ein Dienst höchstens dauert (Standard 12:00), gilt jetzt als zu spät, wie es
+der Server zählt (der späteste Beginn ist 23:59). „Plan nach Funktion“ und die Lückenzeile des Dienstplans zeigen die Lücke am Ersten des Folgemonats beim Monatsletzten mit
+ihrem Datum (sie gehört zum laufenden Monat), der Link öffnet den richtigen Tag.
+
+**Oberfläche gegen das echte Backend.** Ruhende Schicht und Fenster am Folgetag wurden von Anfang bis Ende am Docker-Build durchgespielt (`check-e2e-resting-nextday`, 39 Prüfungen, 3 von 3
+Läufen): Fenster anlegen, vom Server ablehnen lassen, speichern, Monat planen, Schicht ruhen lassen und wecken, Monat abschließen, Schicht löschen und „Stattdessen ruhen lassen“,
+Sicherung und Wiederherstellung, Datensatz-Export Version 4. Kein Fehler im Backend oder in der Oberfläche gefunden. Der Entwicklungsserver lehnt jetzt Fenster, Bereiche und
+Schichtzustände ab wie der Server. Nicht in der CI (der Job ohne Browser); nicht mit dem Desktop-Programm. Kleinigkeit: Der Dateiname der Sicherung trägt die Serverzeit (im
+Container UTC), die Seite zeigt die Ortszeit.
+
+**Anleitung.** Der Bildlauf `PHASE=desktop` brach bei den Sicherungsbildern ab (die Seite zählt eine Sicherung erst nach dem Ereignis des Programmfensters); behoben.
+Alle Bilder der Anleitung sind neu vom Docker-Build (23 geändert, darunter `beispiel-bedarf*.png` und `stammdaten-schicht.png` mit Häkchen und Knopf), außer den Fensterbildern `fenster*.png`.
+
+**Weiteres.** Alle Beispieldatensätze werden gegen `dataset.schema.json` geprüft (neuer Test; `resting-shift.synthetic.json` hatte `weekday` nicht). Der Selbsttest des AUR-Pakets prüft die
+Ausgabe (`packageManager`). Das Vergleichswerkzeug der Import-Erweiterung nennt Folgetagsregeln der Korrekturdatei als Grund für Unterschiede (ein Fehler dort, vertauschte Seiten bei fehlenden Feldern, bleibt).
+Aus 0.81.0: „Bekannt“ (Grenze der Warnung) und „Nicht geschützt“ (Rückschritt) sind oben erledigt bzw. beschrieben.
+
 ## 0.81.0 (2026-12-31)
 
 **Ein Bedarfsfenster kann am Folgetag liegen (#115).** Neues, optionales Feld `nextDay` an einer Bedarfsregel (Standard aus, in

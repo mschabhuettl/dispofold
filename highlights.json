@@ -1,4 +1,16 @@
 {
+  "0.82.0": {
+    "de": [
+      "Das Programm startet nicht mehr auf Daten, die eine neuere Version gespeichert hat, und sagt warum.",
+      "Prüfen: ein Fenster am Folgetag, das genau so spät endet wie ein Dienst dauern darf, gilt als zu spät; Plan nach Funktion zeigt die Lücke des Monatsletzten.",
+      "Die Anleitung ist mit neuen Bildern vom fertigen Programm und Ergebnissen gegen das echte Backend belegt."
+    ],
+    "en": [
+      "The program no longer starts on data that a newer version has saved, and says why.",
+      "Checks: a window on the next day that ends exactly as late as a duty may last counts as too late; Plan by function shows the gap of the last day of the month.",
+      "The guide has new pictures from the finished program, and the screens were run end to end against the real backend."
+    ]
+  },
   "0.81.0": {
     "de": [
       "Ein Bedarfsfenster kann am Folgetag liegen: der Bedarf nach Mitternacht lässt sich genau angeben, ohne Höchstbesetzung am Abend aufzublähen.",

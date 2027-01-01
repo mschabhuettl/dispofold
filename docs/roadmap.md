@@ -170,10 +170,12 @@ One or two lines per version; the details are in the
   has it; dataset version 3 and backup version 2 only with a resting shift.
 - **0.81.0** The window of a demand rule on the day after (#115): exact demand after midnight, also from the import
   extension; dataset version 4 and backup version 3 only with such a window.
+- **0.82.0** Proofs and fixes, no new feature: the start refuses data of a newer version, the screens run end to end against
+  the real backend, new pictures of the guide, the night demand form measured.
 
-## Next release (0.82.0)
+## Next release (0.83.0)
 
-Nothing is planned for it yet; the milestone 0.82.0 collects what goes in.
+Nothing is planned for it yet; the milestone 0.83.0 collects what goes in.
 
 ## 1.0
 
