@@ -17,7 +17,8 @@ param(
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory $Out | Out-Null
 $java = Join-Path $ProgramDir 'runtime' 'bin' ($IsWindows ? 'java.exe' : 'java')
-$h2 = (Get-ChildItem (Join-Path $ProgramDir 'app' 'app' 'lib' 'main') -Filter 'com.h2database.h2-*.jar').FullName
+$h2 = @(Get-ChildItem (Join-Path $ProgramDir 'app' 'app' 'lib' 'main') -Filter 'com.h2database.h2-*.jar')
+if ($h2.Count -ne 1) { throw "not one H2 in the program: [$($h2.Name)]" }
 $db = Join-Path $Data 'daten' 'db'
 
 # the password of the database (DatabaseKey.derive): "<file password> <user password>"
@@ -28,7 +29,7 @@ $dbPassword = $key.Substring(0, 64) + ' ' + $key.Substring(64)
 $url = 'jdbc:h2:file:' + $db.Replace('\', '/') + '/dispofold;CIPHER=AES;IFEXISTS=TRUE'
 
 function Sql($sql) {
-  $text = (& $java -cp $h2 org.h2.tools.Shell -url $url -user sa -password $dbPassword -sql $sql 2>&1 | Out-String).Trim()
+  $text = (& $java -cp $h2[0].FullName org.h2.tools.Shell -url $url -user sa -password $dbPassword -sql $sql 2>&1 | Out-String).Trim()
   # the shell of H2 ends with 0 after an error as well
   if ($LASTEXITCODE -ne 0 -or $text -match '(?m)^(Error|Exception)') { throw "database, $sql (exit code ${LASTEXITCODE}): $text" }
   $text
@@ -69,7 +70,7 @@ $fails = @()
 if ($p.ExitCode -ne 1) { $fails += "exit code $($p.ExitCode), not 1" }
 if ($detail -notmatch '^desktop\.version\.formatNewer: ' -or $detail -notmatch 'Stammdaten im Format 5 \(bekannt bis \d+\)') { $fails += "the result does not name the reason: [$detail]" }
 if ($steps.name -contains 'backend verified') { $fails += 'the app came up on the data' }
-if ($log.Line -notmatch 'the stored master data have version 5 ') { $fails += 'no startup.dataNewer with version 5 in the log of the app' }
+if (-not ($log.Line -match 'the stored master data have version 5 ')) { $fails += 'no startup.dataNewer with version 5 in the log of the app' }
 if ($after -ne $before) { $fails += 'the database has changed' }
 if ($fails) { throw "newer data: $($fails -join '; ')" }
 'newer data refused, the database as it was'
