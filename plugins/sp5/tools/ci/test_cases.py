@@ -390,3 +390,16 @@ def test_differing_warnings_are_counted_not_crashed():
     assert out == ["warnings.txt: VERSCHIEDEN", "  Warnungen: 2 bei sp5_export.py, 3 bei Dispofold",
                    "  nur bei sp5_export.py: 1 (Positionen [1])", "  nur bei Dispofold: 2 (Positionen [1, 2])"]
     assert module.compare_warnings(b"eins\n", b"eins\n", out) is True
+
+
+def test_a_field_only_one_side_has_is_named_with_that_side():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("sp5_vergleich", HERE.parent / "sp5-vergleich.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    out = []
+    dispofold = {"format": "f", "people": [{"id": "E1", "unpopular": True}]}
+    python = {"format": "f", "people": [{"id": "E1", "note": "x"}]}
+    assert module.compare_dataset(json.dumps(dispofold).encode(), json.dumps(python).encode(), out) is False
+    assert out == ["dataset.json: VERSCHIEDEN", "  people: 2 Unterschiede",
+                   "  $.people[0].unpopular: nur bei Dispofold", "  $.people[0].note: nur bei sp5_export.py"]
