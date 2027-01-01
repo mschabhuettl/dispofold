@@ -13,9 +13,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -41,7 +45,8 @@ import app.dispofold.solver.TimefoldPlanningFacade;
  * which all start before midnight (minima and maxima raised where they have to, see {@link #nightSteps}), and "exact",
  * each section after midnight as a window on the day after its start day, as {@link Demand#startDayWindows(List,
  * boolean)} gives them. Each plan is scored against both demands: one line {@code NIGHTS} with the figures, one line
- * {@code NIGHTPART} per rule of the score that counts anything. Slow, so it only runs with {@code -Dsolver.nights=true};
+ * {@code NIGHTPART} per rule of the score that counts anything, and before the solves one line {@code NIGHTSEGMENT} per
+ * segment the two forms make differently. Slow, so it only runs with {@code -Dsolver.nights=true};
  * {@code -Dsolver.nights.cases} the cases (comma separated: {@code demo-dip}, {@code usage-dip}: the night areas of the
  * dataset need one person less in the last two hours of the night, the maximum stays; {@code demo-rise},
  * {@code usage-rise}: they need one person less until 2:00, the maximum stays; {@code demo-history},
@@ -50,7 +55,8 @@ import app.dispofold.solver.TimefoldPlanningFacade;
  * their minimum (the score and, since 0.83.0, the search take both alike, so the plans are those without it), with
  * {@code +140} every minimum of the dataset at 140 percent, so that the people do not suffice),
  * {@code -Dsolver.nights.seeds} and
- * {@code -Dsolver.nights.moves}; with {@code -Dsolver.nights.plans=<folder>} the solved plans are kept there and read
+ * {@code -Dsolver.nights.moves}; {@code -Dsolver.nights.threads} solves at the same time (default 1; the move limit
+ * ends them, so the plans are the same); with {@code -Dsolver.nights.plans=<folder>} the solved plans are kept there and read
  * again by the next run.
  */
 @EnabledIfSystemProperty(named = "solver.nights", matches = "true")
@@ -98,10 +104,19 @@ class NightDemandBenchmarkTest {
                 variants.put(f.getKey(), withDemand(d, atMinimum ? atMinimum(demand) : demand));
             }
             differ(name, variants);
-            for (String seed : System.getProperty("solver.nights.seeds", "1,2,3").split(",")) {
+            String[] seeds = System.getProperty("solver.nights.seeds", "1,2,3").split(",");
+            Map<String, Future<List<PlanAssignment>>> plans = new LinkedHashMap<>();
+            try (ExecutorService pool = Executors.newFixedThreadPool(Integer.getInteger("solver.nights.threads", 1))) {
+                for (String seed : seeds) {
+                    for (String plan : List.of("layers", "exact")) {
+                        plans.put(seed + plan, pool.submit(() -> plan(name + "-" + seed + "-" + plan + "-" + moves,
+                                variants.get(plan), Long.parseLong(seed), moves)));
+                    }
+                }
+            }
+            for (String seed : seeds) {
                 for (String plan : List.of("layers", "exact")) {
-                    List<PlanAssignment> duties = plan(name + "-" + seed + "-" + plan + "-" + moves, variants.get(plan),
-                            Long.parseLong(seed), moves);
+                    List<PlanAssignment> duties = plans.get(seed + plan).get();
                     for (String demand : List.of("layers", "exact")) {
                         score(name + " " + seed + " plan " + plan + " demand " + demand, variants.get(demand), duties);
                     }
@@ -167,14 +182,23 @@ class NightDemandBenchmarkTest {
         boolean any = false;
         for (var area : variants.get("exact").areas()) {
             Map<String, double[]> sums = new LinkedHashMap<>();
+            Map<String, Map<String, String>> segments = new LinkedHashMap<>();
             for (String v : List.of("layers", "exact")) {
                 double[] sum = sums.computeIfAbsent(v, x -> new double[2]);
                 facade.coverage(input(variants.get(v), List.of()), area.id()).forEach(s -> {
                     double hours = java.time.Duration.between(s.from(), s.to()).toMinutes() / 60.0;
                     sum[0] += s.required() * hours;
                     sum[1] += (s.max() == null ? s.required() : s.max()) * hours;
+                    segments.computeIfAbsent(s.from() + " to " + s.to(), x -> new LinkedHashMap<>()).put(v,
+                            s.required() + ".." + s.max());
                 });
             }
+            segments.forEach((span, forms) -> {
+                if (!Objects.equals(forms.get("layers"), forms.get("exact"))) {
+                    LOG.infof("NIGHTSEGMENT %s %s %s: layers %s, exact %s", name, area.id(), span, forms.get("layers"),
+                            forms.get("exact"));
+                }
+            });
             any |= !Arrays.equals(sums.get("layers"), sums.get("exact"));
             b.append(String.format(Locale.ROOT, " %s min %.0f/%.0f h, max %.0f/%.0f h;", area.id(),
                     sums.get("layers")[0], sums.get("exact")[0], sums.get("layers")[1], sums.get("exact")[1]));
