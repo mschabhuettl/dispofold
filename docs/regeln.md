@@ -522,8 +522,9 @@ Beispiele, was jede Regel verhindert (Personen und Schichten erfunden, Standardw
   dem ersten Plan ohne Lücken weiter; meist kostete er Einzeldienste. Mit dem Zug (0.36.0) lag im synthetischen Monat
   `usage~dips~old` der Rest fast ganz an Abschnitten mit einem von Hand festgelegten Dienst; das ist ein Befund dieses
   Monats, auf anderen Daten liegt die Überbesetzung auch ohne festgelegte Dienste.
-  **Bereich und Tag neu besetzt:** Hat ein Bereich Fenster mit ausdrücklicher Höchstbesetzung gleich der
-  Mindestbesetzung und daneben Fenster mit einer Höchstbesetzung über dem Minimum, hat die Suche für diesen Bereich
+  **Bereich und Tag neu besetzt:** Hat ein Bereich Fenster, deren Höchstbesetzung der
+  Mindestbesetzung entspricht (ausdrücklich gleich oder ohne Höchstbesetzung: beides zählt die Bewertung gleich), und
+  daneben Fenster mit einer Höchstbesetzung über dem Minimum, hat die Suche für diesen Bereich
   einen weiteren Zug (`RestaffMoves`, nur zusammen mit dem Tausch, also nicht beim reinen Lückenschließen). Er nimmt
   den Bereich an einem Tag, in der Hälfte der Versuche einen mit einem Abschnitt über der Höchstbesetzung, sonst einen
   beliebigen, und besetzt dessen Dienste dort neu: zuerst die Personen, die dort schon arbeiten, dann bis zu drei

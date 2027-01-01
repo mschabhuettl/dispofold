@@ -914,7 +914,7 @@ async function backupPictures() {
     const page = await newPage(mock.origin);
     await page.goto(`${mock.origin}/#/plan`);
     await page.evaluate(() => fetch('/api/import/demo', { method: 'POST' }));
-    const backup = join(work, 'Dispofold-Sicherung-2027-01-31-1745.dfsicherung');
+    const backup = join(work, 'Dispofold-Sicherung-2027-01-31-1745Z.dfsicherung');
     const show = async () => {
       await open(page, mock.origin, 'fachleute/sicherung', '#backup-create');
       await page.reload();
