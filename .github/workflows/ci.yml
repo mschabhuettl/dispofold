@@ -27,6 +27,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Every check runs, also after a failed one (the job stays red).
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -40,38 +41,47 @@ jobs:
           scripts/ci/test-retry.sh
           scripts/test-fetch-maven.sh
       - name: Download of a backup through the nginx of the frontend image, read slowly (#77)
+        if: ${{ !cancelled() }}
         run: |
           scripts/ci/pull-image.sh "$(sed -n 's/^FROM \(nginxinc\/nginx-unprivileged[^ ]*\).*/\1/p' frontend/Dockerfile)"
           scripts/ci/test-backup-slow-reader.sh
       - name: Tags of the images and the Docker Hub description
+        if: ${{ !cancelled() }}
         run: |
           scripts/release/test-image-tags.sh
           scripts/release/test-snap-channel.sh
           scripts/release/hub-readme.py > /dev/null
       - name: Signing key of the package sources only in package-repo, no workflow hands every secret on
+        if: ${{ !cancelled() }}
         run: |
           scripts/release/check-key-jobs.py --self-test
           scripts/release/check-key-jobs.py
       - name: Upload to a release against a stand-in of the API (one SHA-256 file per folder)
+        if: ${{ !cancelled() }}
         run: |
           upload=$(mktemp -d)
           echo test > "$upload/Dispofold-0.0.0-test.bin"
           (cd "$upload" && sha256sum -- *.bin > dispofold-0.0.0-test-SHA256SUMS.txt)
           scripts/release/test-release-upload.sh "$upload"
       - name: Dry run of the release, no secret and nothing outside in it; its cleanup against a stand-in of the API
+        if: ${{ !cancelled() }}
         run: |
           scripts/release/check-probe-paths.py --self-test
           scripts/release/check-probe-paths.py
           scripts/release/test-probe-cleanup.sh
       - name: MSIX manifest from the template
+        if: ${{ !cancelled() }}
         run: scripts/desktop/test-msix-manifest.sh
       - name: OCR tools
+        id: ocr
+        if: ${{ !cancelled() }}
         run: |
           SUDO=$(command -v sudo || true)
           "$GITHUB_WORKSPACE"/scripts/ci/apt-sources.sh
           $SUDO apt-get update -qq
           $SUDO apt-get install -y -qq tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng librsvg2-bin python3-pil fonts-dejavu-core
       - name: Text in images
+        if: ${{ !cancelled() && steps.ocr.outcome == 'success' }}
         run: |
           scripts/test-check-images.sh
           scripts/check-images.sh
@@ -229,12 +239,14 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install test tools
+        id: tools
         working-directory: tools/demodata
         run: pip install -r requirements-dev.txt
       - name: Lint
         working-directory: tools/demodata
         run: ruff check .
       - name: Tests
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }} # also after a failed lint
         working-directory: tools/demodata
         run: python -m pytest -q
 
@@ -267,6 +279,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: The Python program at the pinned commit
+        id: program
         run: |
           scripts/ci/retry.sh "30 60 120" git clone -q https://github.com/mschabhuettl/sp5-export.git "$RUNNER_TEMP/sp5-export"
           git -C "$RUNNER_TEMP/sp5-export" checkout -q "$(cat plugins/sp5/tools/ci/pinned-commit)"
@@ -274,6 +287,7 @@ jobs:
       - name: Compare
         run: plugins/sp5/tools/ci/compare.sh "$RUNNER_TEMP/sp5-export" "$RUNNER_TEMP/compare.json"
       - name: A corrections file loaded on a fresh database, against the Python program with the same file; the mapping proposals against the generator's mapping
+        if: ${{ !cancelled() && steps.program.outcome == 'success' }} # also after differences in Compare
         # LoadedCorrectionsCompareTest and GeneratorMappingTest are skipped without EXPORT_CHECKOUT; here they have to run
         working-directory: backend
         env:
@@ -329,6 +343,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Every check runs, also after a failed one (the job stays red); only what it needs must have worked.
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -338,88 +353,120 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - working-directory: frontend
+      - id: deps
+        working-directory: frontend
         run: npm ci
       - working-directory: frontend
         run: npm test
-      - working-directory: frontend
-        run: npm run build
-      - name: Forms save stored decimals (browser)
+      - if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         working-directory: frontend
-        run: ../scripts/ci/retry.sh "30 60 120" npx playwright install --with-deps chromium && node scripts/check-forms.mjs
+        run: npm run build
+      - name: Browser
+        id: browser
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        working-directory: frontend
+        run: ../scripts/ci/retry.sh "30 60 120" npx playwright install --with-deps chromium
+      - name: Forms save stored decimals (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        working-directory: frontend
+        run: node scripts/check-forms.mjs
       - name: Rules page and person page (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-rules-person.mjs
       - name: Print layouts of both plan views (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-print.mjs
       - name: Header, status line, sticky rows, Plan fixieren and the jump to the first conflict (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-plan-views.mjs
       - name: Terms on every page, viewer navigation, import page (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-terms.mjs
       - name: The guide names only menus, tabs, buttons and settings of the interface
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-guide.mjs
       - name: The guide pages of the import plugin name only menus, tabs, buttons and settings of the interface
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-guide.mjs ../plugins/sp5/docs
       - name: The guide pages of the example extension name only menus, tabs, buttons and settings of the interface
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-guide.mjs ../plugins/beispiel/docs
       - name: Night setting on the person and fairness pages (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-night.mjs
       - name: Prüfen page and fairness measure (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-problems.mjs
       - name: First start without data, demo data from the empty state (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-start.mjs
       - name: What is new after an update, the page Alle Änderungen (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-whats-new.mjs
       - name: Personen pages, one person form, area switch, viewers without form (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-people.mjs
       - name: "Resting shifts: kept for closed months, offered in no open one (browser)"
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-resting.mjs
       - name: "Demand for the day after: set, marked, checked and read again (browser)"
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-nextday.mjs
       - name: Eingaben with absence ranges, a person filter, section links, save bar and marked new rows (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-inputs.mjs
       - name: Wünsche ansehen from the plan, results and reasons, person filter, jump to the cell (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-wishes.mjs
       - name: Daten page, corrections file, import keeping changes, anonymised export (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-data.mjs
       - name: Full backup, check and restore with summary and confirmation, their error states (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-backup.mjs
       - name: Help buttons by click, keyboard and touch, the built-in guide on the server (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-help.mjs
       - name: Phone width, menu folded, no sideways scrolling (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-phone.mjs
       - name: Labels, intros and order for beginners (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-beginner.mjs
       - name: Program window on the dev server, restarts, updates, the built-in guide, passwords (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-desktop.mjs
       - name: Plugin system with the test-only example plugin, server and desktop (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: |
           ../scripts/check-no-test-plugins.sh dist
           node scripts/build.mjs --test-plugins --out dist-plugins
           node scripts/check-plugins.mjs
       - name: Pages of the shipped plugins on their dev mocks (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-plugin-pages.mjs
 
