@@ -217,7 +217,7 @@ impl Core {
         self.set(Phase::Failed { code: code.into() });
         self.quitting.store(true, Ordering::SeqCst);
         if let Some(st) = &self.selftest {
-            st.step("launcher", false, 0, code);
+            st.start_failed(code, params);
             self.kill_child();
             st.finish(self.app());
             return;
