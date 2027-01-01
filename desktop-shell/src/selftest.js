@@ -290,6 +290,10 @@
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: PASSWORD }),
         });
         if (!made.ok) throw new Error(`backup: ${made.status} ${(await made.text()).slice(0, 200)}`);
+        // the name the page saves it under: the time in UTC, marked with the Z
+        const named = made.headers.get('content-disposition') ?? '';
+        const name = /filename="([^"]*)"/.exec(named)?.[1] ?? '';
+        if (!/^Dispofold-Sicherung-\d{4}-\d{2}-\d{2}-\d{4}Z\.dfsicherung$/.test(name)) throw new Error(`backup: file name [${name}] in [${named}]`);
         const file = new Uint8Array(await made.arrayBuffer());
         if (file.length < 1000) throw new Error(`backup: only ${file.length} bytes`);
         // kept for a second run into a fresh data folder (scripts/desktop/selftest-package.sh): handed to the window
@@ -315,7 +319,7 @@
         if (after.plan?.updated !== before.plan?.updated || after.plan?.score !== before.plan?.score) {
           throw new Error(`the plan is not the saved one: ${before.plan?.score} then ${after.plan?.score}`);
         }
-        return { detail: `${file.length} bytes, plan ${after.plan.score} as saved, backup kept` };
+        return { detail: `${name}, ${file.length} bytes, plan ${after.plan.score} as saved, backup kept` };
       }))) &&
       // the other run (DISPOFOLD_SELFTEST_RESTORE): a fresh data folder takes the backup of the first run, as on a new machine
       (!begin.restore || (await step('restore into a fresh folder', async () => {
