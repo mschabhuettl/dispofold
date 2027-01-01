@@ -191,7 +191,7 @@ dem Export nicht mehr neu planen, oder bewusst **Verbessern** wählen.
 wiederholen** ein Passwort mit mindestens 12 Zeichen eingeben, **Sicherung erstellen**.
 
 **Was man hier sieht:** Die Vollsicherung hält alle Daten in einer verschlüsselten Datei
-`Dispofold-Sicherung-JJJJ-MM-TT-HHMM.dfsicherung`, im Programmfenster im Ordner Downloads; die Meldung nennt Name,
+`Dispofold-Sicherung-JJJJ-MM-TT-HHMMZ.dfsicherung`, im Programmfenster im Ordner Downloads; die Meldung nennt Name,
 Größe und Dauer. Mit der Datei und ihrem Passwort lässt sich der ganze Stand wiederherstellen, auch am Server und
 auf einem anderen Rechner. Dispofold speichert das Passwort nirgends: ohne es ist die Sicherung unbrauchbar.
 Prüfen und Wiederherstellen erklärt [Sicherung](anleitung/sicherung.md).

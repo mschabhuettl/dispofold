@@ -17,8 +17,11 @@ Seite hat zwei Teile: **Sicherung erstellen** und **Sicherung prüfen oder wiede
 3. **Sicherung erstellen** wählen. Während die Sicherung entsteht, läuft das Programm weiter; die Seite zeigt, seit
    wie vielen Sekunden.
 4. Der Browser lädt die Datei herunter, im Programmfenster am eigenen Rechner landet sie im Ordner Downloads. Sie
-   heißt `Dispofold-Sicherung-JJJJ-MM-TT-HHMM.dfsicherung` (Datum und Uhrzeit der Sicherung), etwa
-   `Dispofold-Sicherung-2027-01-31-1745.dfsicherung`. Die Meldung danach nennt Name, Größe und Dauer.
+   heißt `Dispofold-Sicherung-JJJJ-MM-TT-HHMMZ.dfsicherung`, etwa
+   `Dispofold-Sicherung-2027-01-31-1645Z.dfsicherung`. Datum und Uhrzeit im Namen sind Weltzeit (UTC), daran erinnert
+   das `Z`: In Österreich ist es im Winter eine Stunde später, im Sommer zwei, hier also 17:45 Uhr. Die Seite zeigt
+   unter **Erstellt am** die Uhrzeit vor Ort. Bis Version 0.82.0 fehlte das `Z`, der Name trug die Uhrzeit des
+   Rechners, auf dem Dispofold läuft. Die Meldung danach nennt Name, Größe und Dauer.
 
 !!! warning "Das Passwort nicht verlieren"
     Dispofold speichert das Passwort nirgends. Ohne das Passwort lässt sich die Sicherung weder prüfen noch
@@ -62,7 +65,7 @@ ist.
 2. Vor dem Ersetzen werden die jetzigen Daten gesichert:
    - Im Programm am eigenen Rechner macht Dispofold das selbst: Es sichert die jetzigen Daten mit demselben
      Passwort im Datenordner, im Ordner `daten/vollsicherungen`, als
-     `Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen.dfsicherung`. Dispofold behält davon die neuesten 5.
+     `Dispofold-Sicherung-JJJJ-MM-TT-HHMMZ-vor-Wiederherstellen.dfsicherung`. Dispofold behält davon die neuesten 5.
      Von dort lassen sie sich genauso wiederherstellen.
    - Ob der Server vorher selbst eine Sicherung anlegt, hängt von seiner Einrichtung ab. Deshalb zuerst oben auf
      derselben Seite eine Sicherung der jetzigen Daten erstellen, herunterladen und die Datei aufbewahren. Bis diese Sicherung heruntergeladen ist,

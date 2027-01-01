@@ -498,7 +498,7 @@ Passwort mit zerlegten Zeichen (etwa `e` und ein eigener Akzent) erstellt wurde,
 zusammengesetzten (`é`). Das Desktop-Programm sichert vor dem Wiederherstellen die bisherigen Daten mit demselben
 Passwort nach `daten/vollsicherungen/`. Nach einem gelungenen Wiederherstellen behält es dort von diesen
 Sicherungen die eben angelegte und die vier zuletzt geänderten früheren und löscht die übrigen. Dazu zählt jede Datei mit dem reservierten Namensmuster
-`Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen(-n).dfsicherung`, auch eine selbst so genannte; andere
+`Dispofold-Sicherung-JJJJ-MM-TT-HHMMZ-vor-Wiederherstellen(-n).dfsicherung`, auch eine selbst so genannte und die bis 0.82.0 ohne `Z`; andere
 Dateien bleiben. Was sich nicht löschen lässt, bleibt liegen und steht im Protokoll; scheitert das Wiederherstellen, bleiben alle. Ist dafür kein Platz, lehnt es mit `backup.noSpace` ab, bevor sich etwas ändert. Enthält das Passwort einer Datei, die nicht Dispofold geschrieben hat, ein Zeichen, das Unicode 15.0 nicht
 vergibt, lehnt das Wiederherstellen ab (`backup.passwordInvalid`), bevor sich etwas ändert: Die Sicherung der
 bisherigen Daten wäre damit nicht dauerhaft lesbar. Prüfen lässt sich eine solche Datei.

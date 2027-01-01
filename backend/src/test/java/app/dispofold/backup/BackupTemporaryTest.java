@@ -73,4 +73,17 @@ class BackupTemporaryTest {
     void aMissingFolderIsNothingToClear() {
         BackupService.cleanTemporary(folder.resolve("gibt-es-nicht"));
     }
+
+    /** The page shows the time of the reader's clock, the server may run in another zone: the name says which it is. */
+    @Test
+    void theNameOfABackupHoldsItsTimeInUtcWhateverTheZoneOfTheProgram() {
+        java.util.TimeZone zone = java.util.TimeZone.getDefault();
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Vienna"));
+            assertThat(BackupService.fileName(java.time.Instant.parse("2027-01-01T23:21:09Z")))
+                    .isEqualTo("Dispofold-Sicherung-2027-01-01-2321Z.dfsicherung");
+        } finally {
+            java.util.TimeZone.setDefault(zone);
+        }
+    }
 }

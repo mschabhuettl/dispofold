@@ -25,7 +25,7 @@ import io.vertx.ext.web.RoutingContext;
 
 /**
  * Full backup (docs/api.md): {@code POST /api/backup} with {@code {"password"}} answers the file
- * ({@code Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung}); {@code POST /api/backup/check} with the file as the
+ * ({@code Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>Z.dfsicherung}); {@code POST /api/backup/check} with the file as the
  * body and optionally the password (header {@value #PASSWORD}, Base64 of its UTF-8 bytes) checks it and changes
  * nothing; {@code POST /api/backup/restore} likewise, with the password, replaces all data with those of the file.
  * Planners only; the role is checked before the body is read, which goes into a temporary file. One backup, check

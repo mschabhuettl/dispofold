@@ -16,7 +16,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Instant;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -51,7 +51,8 @@ public class BackupService {
     static final int MIN_PASSWORD = 12;
     /** Bytes of the password in UTF-8 at most. */
     static final int MAX_PASSWORD = 1024;
-    static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm");
+    static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm'Z'")
+            .withZone(ZoneOffset.UTC);
     /** H2's own isolation level: one snapshot of the whole database for the transaction. */
     static final int H2_SNAPSHOT = 6;
     /**
@@ -89,9 +90,12 @@ public class BackupService {
     @ConfigProperty(name = "dispofold.backup.temp-dir")
     Path temp;
 
-    /** The name of a backup made at {@code at}, in the local time of the program. */
+    /**
+     * The name of a backup made at {@code at}, in UTC and marked so ("Z"): the pages show the time of the reader's
+     * clock, which the program does not know. Up to 0.82.0 the name had the local time of the program, without a mark.
+     */
     public static String fileName(Instant at) {
-        return "Dispofold-Sicherung-" + NAME.format(at.atZone(ZoneId.systemDefault())) + ".dfsicherung";
+        return "Dispofold-Sicherung-" + NAME.format(at) + ".dfsicherung";
     }
 
     static void checkPassword(String password) throws BackupException {
@@ -546,7 +550,7 @@ public class BackupService {
         }
     }
 
-    /** The field {@code version} of a stored dataset, read only up to it (its second field); 0 without one. */
+    /** The field {@code version} of a stored dataset, read only up to it (its second field as Dispofold writes it); 0 without one. */
     static int datasetVersion(String doc) throws IOException {
         if (doc == null) {
             return 0;

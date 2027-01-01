@@ -202,9 +202,9 @@ public class RestoreService {
     /** The backups before a restore kept in their folder: the newest this many. */
     static final int KEPT = 5;
 
-    /** The names this program gives the backups before a restore (see {@link #keep}). */
+    /** The names this program gives the backups before a restore (see {@link #keep}), also those up to 0.82.0 (no Z). */
     static final java.util.regex.Pattern KEPT_NAME = java.util.regex.Pattern.compile(
-            "Dispofold-Sicherung-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}-vor-Wiederherstellen(-[0-9]+)?\\.dfsicherung");
+            "Dispofold-Sicherung-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}Z?-vor-Wiederherstellen(-[0-9]+)?\\.dfsicherung");
 
     /**
      * The current data as a backup with {@code password} in the folder for it; null without one. A failure the

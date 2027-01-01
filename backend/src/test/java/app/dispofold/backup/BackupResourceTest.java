@@ -93,7 +93,7 @@ class BackupResourceTest {
         return given().contentType(ContentType.JSON).body(Map.of("password", PASSWORD)).post("/api/backup").then()
                 .statusCode(200).contentType("application/octet-stream")
                 .header("Content-Disposition", matchesPattern(
-                        "attachment; filename=\"Dispofold-Sicherung-\\d{4}-\\d{2}-\\d{2}-\\d{4}\\.dfsicherung\""))
+                        "attachment; filename=\"Dispofold-Sicherung-\\d{4}-\\d{2}-\\d{2}-\\d{4}Z\\.dfsicherung\""))
                 .extract().asByteArray();
     }
 

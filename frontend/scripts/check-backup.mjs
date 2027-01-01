@@ -88,7 +88,7 @@ try {
   await shot('3-wird-erstellt');
   const download = await downloading;
   const file = await keep(download);
-  check('the download is named as the server names it', /^Dispofold-Sicherung-\d{4}-\d{2}-\d{2}-\d{4}\.dfsicherung$/.test(download.suggestedFilename()), download.suggestedFilename());
+  check('the download is named as the server names it', /^Dispofold-Sicherung-\d{4}-\d{2}-\d{2}-\d{4}Z\.dfsicherung$/.test(download.suggestedFilename()), download.suggestedFilename());
   await page.waitForSelector('#backup-create-status .alert');
   check('done: the duration and the file', /Sicherung erstellt in [\d,]+ s: Dispofold-Sicherung-/.test(await text('#backup-create-status')));
   check('the password fields are empty again', (await page.inputValue('#backup-password')) === '' && (await page.inputValue('#backup-password-repeat')) === '');
