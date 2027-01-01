@@ -282,6 +282,19 @@ def main(argv: list[str] | None = None) -> int:
             lines.append(f"Mindestbedarf aus der Historie je Dienstplatz ({', '.join(used)}): nur Dispofold; "
                          "sp5_export.py nimmt den Median je Abschnitt, Unterschiede beim Bedarf und bei der Version des "
                          "Datensatzes (4 mit Fenstern am Folgetag) sind deshalb zu erwarten")
+        if request.get("corrections"):
+            # since 0.80.0 (Dispofold only): a demand rule for the day after ("nextDay") in the corrections file;
+            # sp5_export.py does not know the field and skips the demand of the whole area, Dispofold takes it
+            areas = {a["id"] for a in json.loads((work / "dataset.json").read_text(encoding="utf-8"))["areas"]}
+            corrected = json.loads((work / request["corrections"]).read_text(encoding="utf-8")).get("demand") or {}
+            after = sum(1 for area, rules in corrected.items() if area in areas and any("nextDay" in r for r in rules))
+            if after:
+                lines.append(f"Korrekturdatei mit Fenstern am Folgetag („nextDay“): {after} "
+                             f"{'Bereich' if after == 1 else 'Bereiche'}; sp5_export.py kennt das Feld nicht und "
+                             "überspringt dort den ganzen Bedarf der Korrekturdatei („Regel mit unbekanntem "
+                             "Schlüssel“), Dispofold übernimmt ihn. Unterschiede beim Bedarf, bei den übernommenen "
+                             "Korrekturen, bei der Version des Datensatzes (4 mit Fenstern am Folgetag), im Bericht und "
+                             "bei den Warnungen sind deshalb zu erwarten")
         code, stderr = run_python(checkout, Path(args.daten).resolve(), work, request)
         if code != 0:
             lines.append(f"sp5_export.py endete mit Fehler (Code {code}); kein Vergleich möglich")

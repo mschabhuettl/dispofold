@@ -270,6 +270,43 @@ def test_owner_script_finds_identical_and_anonymous_differences(source, tmp_path
     shutil.rmtree(tmp_path / "java")
 
 
+def test_a_corrections_file_with_windows_on_the_day_after_is_named_as_the_reason(source, tmp_path):
+    # since 0.80.0 (Dispofold only): a demand rule with "nextDay"; sp5_export.py skips the demand of that area
+    folder = _folder(source, tmp_path / "sp5", CLOSED)
+    args = ["--month", MONTH]
+    areas = list(dict.fromkeys(a["id"] for a in json.loads(Path(MAPPING).read_text(encoding="utf-8"))["areas"]))[:2]
+    rule = {"days": ["MON"], "date": None, "from": "05:00", "to": "07:00", "min": 1, "max": 2}
+
+    def compare(name: str, demand: dict) -> subprocess.CompletedProcess:
+        out = tmp_path / name / "dataset.json"
+        out.parent.mkdir()
+        file = out.with_name("korrekturen.json")
+        file.write_text(json.dumps({"format": "dispofold/corrections", "version": 2, "people": {}, "demand": demand}),
+                        encoding="utf-8")
+        java = subprocess.run(cmp.JAVA + ["--data", str(folder), *args, "--mapping", str(MAPPING), "--out", str(out),
+                                          "--report", str(out.with_suffix(".csv")), "--corrections", str(file)],
+                              capture_output=True, text=True, encoding="utf-8")
+        assert java.returncode == 0, java.stderr
+        out.with_suffix(".warnings").write_text("".join(line[len("Warnung: "):] + "\n" for line in
+                                                        java.stderr.splitlines() if line.startswith("Warnung: ")),
+                                                encoding="utf-8")
+        bundle = _bundle(tmp_path / f"{name}.zip", out, args, extra={"corrections": "korrekturen.json"})
+        with zipfile.ZipFile(bundle, "a") as z:
+            z.write(file, "korrekturen.json")
+        return subprocess.run([sys.executable, "-X", "utf8", str(HERE.parent / "sp5-vergleich.py"), "--ergebnis",
+                               str(bundle), "--daten", str(folder), "--sp5-export", str(ROOT), "--ausgabe",
+                               str(tmp_path / "ergebnis.txt")], capture_output=True, text=True, encoding="utf-8")
+
+    named = "Korrekturdatei mit Fenstern am Folgetag"
+    plain = compare("ohne", {areas[0]: [rule]})
+    assert plain.returncode == 0 and named not in plain.stdout, plain.stdout + plain.stderr
+    after = compare("mit", {areas[0]: [rule, {**rule, "nextDay": True}], areas[1]: [rule], "unbekannt": [
+        {**rule, "nextDay": True}]})
+    assert after.returncode == 1 and "$.version: Wert verschieden" in after.stdout, after.stdout + after.stderr
+    assert f"{named} („nextDay“): 1 Bereich; " in after.stdout, after.stdout
+    assert "„Regel mit unbekanntem Schlüssel“" in after.stdout and "unbekannt:" not in after.stdout
+
+
 def _with_decimals(path: Path, table: str, field: str) -> None:
     """Declares the numeric column `field` of `table` with one decimal and writes its values so (5 becomes 5.0)."""
     p = path / f"{table}.DBF"
