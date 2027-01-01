@@ -20,7 +20,9 @@ const PASSWORD = 'ein langer Satz als Passwort';
 const saved = mkdtempSync(join(tmpdir(), 'check-backup-'));
 const keep = async (download) => { const path = join(saved, download.suggestedFilename()); await download.saveAs(path); return path; };
 // whether an element is within the window (after a scroll to it)
-const inView = (locator) => locator.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+// In whole pixels, as the browser scrolls: a box scrolled to the edge may end a fraction of a pixel behind it (with a
+// short date in its text, such as 1. Juli, at 900.016 of 900).
+const inView = (locator) => locator.evaluate((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top) >= 0 && Math.round(r.bottom) <= innerHeight; });
 let failed = false;
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok || !detail ? '' : `: ${detail}`}`);
