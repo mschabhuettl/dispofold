@@ -58,6 +58,8 @@ class SupervisorTest {
         final List<Map<String, Object>> readyLines = new ArrayList<>();
         final List<String> passwordChanges = new ArrayList<>();
         int passwordChangeCode;
+        /** What every start names as stored by a newer version. */
+        String newerData;
 
         @Override
         public int changePassword(Path quarkusApp, String version, String oldPassword, String newPassword) {
@@ -98,6 +100,11 @@ class SupervisorTest {
                 }
 
                 @Override
+                public String newerData() {
+                    return newerData;
+                }
+
+                @Override
                 public int waitFor() {
                     try {
                         step.whileRunning().run();
@@ -119,6 +126,7 @@ class SupervisorTest {
         final List<String> messages = new ArrayList<>();
         final List<String> codes = new ArrayList<>();
         final List<String> events = new ArrayList<>();
+        final List<Map<String, Object>> params = new ArrayList<>();
         final Deque<String> passwords = new ArrayDeque<>();
 
         @Override
@@ -132,6 +140,7 @@ class SupervisorTest {
             codes.add(code);
             messages.add(text);
             events.add("failed " + code);
+            this.params.add(params);
         }
 
         @Override
@@ -318,6 +327,19 @@ class SupervisorTest {
         assertThat(supervisor.run("pw")).isEqualTo(1);
         assertThat(runner.started).isEmpty();
         assertThat(ui.events).containsExactly("failed desktop.version.dataNewer");
+        assertThat(Files.readString(folders.db().resolve("dispofold.mv.db"))).isEqualTo("data before update");
+    }
+
+    @Test
+    void anAppThatRefusesDataOfANewerVersionIsNamedWithWhatItFoundAndKnows() throws IOException {
+        // the data folder alone was copied from a newer version: no state.json names that version
+        runner.newerData = "Stammdaten im Format 5 (bekannt bis 4)";
+        runner.steps.add(new Step(false, 1, () -> { }));
+        assertThat(supervisor.run("pw")).isEqualTo(1);
+        assertThat(ui.events).containsExactly("starting 1.0.0", "failed desktop.version.formatNewer");
+        assertThat(ui.params).containsExactly(Map.of("version", "1.0.0", "found", runner.newerData));
+        assertThat(ui.messages).singleElement().asString().contains("Stammdaten im Format 5 (bekannt bis 4)",
+                "neuere Version", "unverändert");
         assertThat(Files.readString(folders.db().resolve("dispofold.mv.db"))).isEqualTo("data before update");
     }
 

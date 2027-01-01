@@ -78,6 +78,11 @@ class ShellProtocolTest {
                 }
 
                 @Override
+                public String newerData() {
+                    return null;
+                }
+
+                @Override
                 public int waitFor() {
                     try {
                         while (true) {
@@ -469,5 +474,15 @@ class ShellProtocolTest {
         assertThat(password.get(10, TimeUnit.SECONDS)).isNull();
         // the supervisor then sees that the window is closing, not a wrong password
         assertThat(stepDoneAtEnd.get(10, TimeUnit.SECONDS)).isTrue();
+    }
+
+    @Test
+    void theLineOfAnAppThatRefusesNewerDataNamesWhatItFound() {
+        assertThat(ProcessRunner.checkNewerData("{\"type\":\"newerData\",\"found\":\"Stammdaten im Format 5 (bekannt bis 4)\"}"))
+                .isEqualTo("Stammdaten im Format 5 (bekannt bis 4)");
+        for (String other : List.of("", "x", "[]", "{\"type\":\"ready\",\"found\":\"x\"}", "{\"type\":\"newerData\"}",
+                "{\"type\":\"newerData\",\"found\":5}")) {
+            assertThat(ProcessRunner.checkNewerData(other)).as(other).isNull();
+        }
     }
 }

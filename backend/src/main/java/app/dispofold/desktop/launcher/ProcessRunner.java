@@ -141,16 +141,28 @@ final class ProcessRunner implements AppRunner {
         return clean;
     }
 
+    /** What the line of an app that refuses data of a newer version names (DesktopMain#newerData), else null. */
+    static String checkNewerData(String text) {
+        try {
+            Map<String, Object> line = Json.parseObject(text);
+            return "newerData".equals(line.get("type")) && line.get("found") instanceof String found ? found : null;
+        } catch (IllegalArgumentException | ClassCastException e) {
+            return null;
+        }
+    }
+
     private static final class ProcessChild implements Child {
         private final Process process;
         private final OutputStream stdin;
         private final CountDownLatch readyLatch = new CountDownLatch(1);
+        private final Thread reader;
         private volatile Map<String, Object> ready;
+        private volatile String newerData;
 
         ProcessChild(Process process, OutputStream stdin, byte[] key) {
             this.process = process;
             this.stdin = stdin;
-            Thread reader = new Thread(() -> {
+            reader = new Thread(() -> {
                 try (BufferedReader out = new BufferedReader(
                         new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
                     String line;
@@ -159,6 +171,8 @@ final class ProcessRunner implements AppRunner {
                         if (r != null) {
                             ready = r;
                             readyLatch.countDown();
+                        } else if (ready == null && checkNewerData(line) instanceof String found) {
+                            newerData = found;
                         } else {
                             System.err.println("app stdout: line ignored");
                         }
@@ -218,6 +232,16 @@ final class ProcessRunner implements AppRunner {
         @Override
         public Map<String, Object> readyLine() {
             return ready;
+        }
+
+        @Override
+        public String newerData() {
+            try {
+                reader.join(5000); // the process has ended, its last line may still be on the way
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return newerData;
         }
 
         @Override

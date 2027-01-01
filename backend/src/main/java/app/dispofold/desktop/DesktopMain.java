@@ -8,6 +8,7 @@ import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import io.quarkus.runtime.Quarkus;
@@ -54,6 +55,21 @@ public class DesktopMain {
             }
         }
         Quarkus.run(args);
+    }
+
+    /**
+     * Tells the launcher on stdout that the app does not start because a newer version has stored the data:
+     * {@code {"type":"newerData","found":"..."}}, {@code found} in German for its message. Nothing outside the
+     * desktop start.
+     */
+    public static void newerData(String found) {
+        PrintStream out = protocol;
+        if (out != null) {
+            Map<String, Object> line = new LinkedHashMap<>();
+            line.put("type", "newerData");
+            line.put("found", found);
+            out.println(Json.line(line));
+        }
     }
 
     /** The first stdin line as a JSON object; null if missing or not an object. */
