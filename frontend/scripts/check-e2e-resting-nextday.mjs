@@ -6,6 +6,7 @@
 //   SEED_DEMO=1 BASE_URL=http://localhost:8080 APP_USER=planer APP_PASSWORD=... node scripts/check-e2e-resting-nextday.mjs
 // The instance must be fresh (no plan of the month), such as `docker compose up -d --build --wait` with an empty database:
 // the script replaces the master data with the demo data (SEED_DEMO=1 confirms that), closes a month and restores a backup.
+// In CI the job e2e.
 // MOVES: the moves of each planning (default 60000, about a minute). SHOTS=<folder>: a picture of every step.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
