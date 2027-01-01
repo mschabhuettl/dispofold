@@ -75,6 +75,10 @@ Conventions:
   run is noted with its seed and the order of the classes in its log. A fix is shown in a fixed order of the classes
   concerned, red before and green after it: on a check branch `-Dtest=A,B` with the secondary orderer
   `org.junit.jupiter.api.ClassOrderer$ClassName` (by class name).
+- **No test depends on the day it runs.** The program rightly acts differently once a month has begun, so a test with a
+  fixed month also fixes the clock: `page.clock.setFixedTime` in a browser check, the day handed in elsewhere. The
+  workflow `clock-ahead.yml` runs the tests once a week with a clock a year ahead and at the end of the year; locally
+  `FAKETIME_DONT_FAKE_MONOTONIC=0 faketime -f "@2028-02-29 12:00:00" node scripts/check-<name>.mjs`.
 - **A new Maven version** for the wrapper changes `distributionUrl` and `distributionSha256Sum` in
   `backend/.mvn/wrapper/maven-wrapper.properties` together: the SHA-256 of the `-bin.zip` of Maven Central, taken only
   after the zip matched the SHA-512 of archive.apache.org, the SHA-1 of Maven Central and its signature (`.asc`) by a
