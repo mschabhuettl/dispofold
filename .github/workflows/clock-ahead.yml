@@ -19,6 +19,8 @@ env:
   TZ: Europe/Vienna
   # the monotonic clock goes along: without it a timed wait of the JVM ends at once and Chromium keeps the CPU busy
   FAKETIME_DONT_FAKE_MONOTONIC: "0"
+  # the times of files stay real: shifted only when read, a time a test puts back would look changed
+  NO_FAKE_STAT: "1"
 
 jobs:
   frontend:
