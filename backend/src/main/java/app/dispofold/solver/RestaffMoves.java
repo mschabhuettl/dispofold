@@ -54,14 +54,15 @@ public class RestaffMoves implements MoveIteratorFactory<Roster, Move<Roster>> {
     /** Rounds of plans per try while each breaks a hard rule. */
     private static final int HARD_ROUNDS = 3;
 
-    /** A segment whose maximum equals its minimum, with a minimum to cover. */
+    /** A segment with a minimum to cover and no room above it: the maximum is the minimum, or there is none. */
     static boolean fixed(DemandSegment s) {
-        return s.required() > 0 && s.max() != null && s.max() == s.required();
+        return s.required() > 0 && s.upper() == s.required();
     }
 
     /**
      * The areas with fixed segments and segments with room above the minimum: only there does overMinimum hold the
-     * windows next to a fixed one at their minimum, so that a long duty spills one person into the fixed one.
+     * windows next to a fixed one at their minimum, so that a long duty spills one person into the fixed one. Told by
+     * {@link DemandSegment#upper}, as the score does, so that demand it counts alike is planned alike.
      */
     static Set<String> mixedAreas(Roster roster) {
         Set<String> fixed = new HashSet<>();
@@ -69,7 +70,7 @@ public class RestaffMoves implements MoveIteratorFactory<Roster, Move<Roster>> {
         for (DemandSegment s : roster.getSegments()) {
             if (fixed(s)) {
                 fixed.add(s.areaId());
-            } else if (s.max() != null && s.max() > s.required()) {
+            } else if (s.upper() > s.required()) {
                 room.add(s.areaId());
             }
         }

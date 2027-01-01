@@ -47,9 +47,9 @@ import app.dispofold.solver.TimefoldPlanningFacade;
  * {@code usage-rise}: they need one person less until 2:00, the maximum stays; {@code demo-history},
  * {@code usage-history}: the demand of all areas from the duties of a solved month, as an import derives it; with
  * {@code +min} the maximum at the minimum, with {@code +max} the rules of the dataset without a maximum with one at
- * their minimum (the score counts both alike, but the solver plans an area-day anew only in areas that have a window
- * with the maximum at the minimum next to one with room, see RestaffMoves#mixedAreas), with {@code +140} every minimum
- * of the dataset at 140 percent, so that the people do not suffice), {@code -Dsolver.nights.seeds} and
+ * their minimum (the score and, since 0.83.0, the search take both alike, so the plans are those without it), with
+ * {@code +140} every minimum of the dataset at 140 percent, so that the people do not suffice),
+ * {@code -Dsolver.nights.seeds} and
  * {@code -Dsolver.nights.moves}; with {@code -Dsolver.nights.plans=<folder>} the solved plans are kept there and read
  * again by the next run.
  */
