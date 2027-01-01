@@ -1,10 +1,11 @@
 name: Clock ahead
 
 # The unit tests and browser checks of the frontend and the backend tests on H2 with a shifted clock (libfaketime),
-# once a week on the default branch: a year ahead, and the last half hour of this year (the run goes past midnight). A
-# test that plans a fixed month changes its result once that month has begun, as the program rightly acts differently
-# then; here it shows before the day comes. Every check runs, also after a failed one. A red run is fixed in the test
-# (the page's clock set to a fixed time, the day handed in), or in the program if the program is wrong.
+# once a week on the default branch: a year ahead, and the last half hour of this year (the backend tests go on past
+# midnight, each check of the frontend starts at 23:30 again). A test that plans a fixed month changes its result once
+# that month has begun, as the program rightly acts differently then; here it shows before the day comes. Every check
+# runs, also after a failed one. A red run is fixed in the test (the page's clock set to a fixed time, the day handed
+# in), or in the program if the program is wrong.
 # Everything is downloaded with the real clock first: with the shifted one the certificates of the servers have expired.
 # Not part of the checks of a branch or a merge.
 on:
