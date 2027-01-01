@@ -57,7 +57,7 @@ import app.dispofold.solver.TimefoldPlanningFacade;
  * {@code -Dsolver.nights.seeds} and
  * {@code -Dsolver.nights.moves}; {@code -Dsolver.nights.threads} solves at the same time (default 1; the move limit
  * ends them, so the plans are the same); with {@code -Dsolver.nights.plans=<folder>} the solved plans are kept there and read
- * again by the next run.
+ * again by the next run, and the datasets of the two forms are written there.
  */
 @EnabledIfSystemProperty(named = "solver.nights", matches = "true")
 class NightDemandBenchmarkTest {
@@ -104,6 +104,12 @@ class NightDemandBenchmarkTest {
                 variants.put(f.getKey(), withDemand(d, atMinimum ? atMinimum(demand) : demand));
             }
             differ(name, variants);
+            if (System.getProperty("solver.nights.plans") != null) {
+                for (Map.Entry<String, Dataset> v : variants.entrySet()) {
+                    MAPPER.writeValue(Path.of(System.getProperty("solver.nights.plans"), name + "-" + v.getKey()
+                            + "-dataset.json").toFile(), v.getValue());
+                }
+            }
             String[] seeds = System.getProperty("solver.nights.seeds", "1,2,3").split(",");
             Map<String, Future<List<PlanAssignment>>> plans = new LinkedHashMap<>();
             try (ExecutorService pool = Executors.newFixedThreadPool(Integer.getInteger("solver.nights.threads", 1))) {
