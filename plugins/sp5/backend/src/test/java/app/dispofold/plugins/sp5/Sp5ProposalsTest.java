@@ -104,9 +104,12 @@ class Sp5ProposalsTest {
     void cyclesCountUpToTheNewestDutyOrTodayAndAnAreaTakenAloneIsUsedAgain(@TempDir Path dir) throws Exception {
         ProposalFolder.write(dir, "2027-01");
         // S2: three duties and the cycle from 20 January; all months end at the newest duty or today
-        LocalDate end = LocalDate.now().isAfter(LocalDate.of(2027, 1, 28)) ? LocalDate.now() : LocalDate.of(2027, 1, 28);
-        long cycle = ChronoUnit.DAYS.between(LocalDate.of(2027, 1, 20), end) + 1;
-        assertThat(reasons(propose(dir, Map.of(), DEFAULTS)).get("shift:S2")).endsWith("der " + (3 + cycle) + " Dienste.");
+        LocalDate newest = LocalDate.of(2027, 1, 28);
+        for (LocalDate today : List.of(LocalDate.of(2026, 12, 15), newest, LocalDate.of(2027, 1, 29), LocalDate.of(2028, 2, 29))) {
+            long cycle = ChronoUnit.DAYS.between(LocalDate.of(2027, 1, 20), today.isAfter(newest) ? today : newest) + 1;
+            assertThat(reasons(Sp5Proposals.propose(dir, Map.of(), DEFAULTS, today)).get("shift:S2")).as("today %s", today)
+                    .endsWith("der " + (3 + cycle) + " Dienste.");
+        }
         // the last month only: up to its end
         assertThat(reasons(propose(dir, Map.of(), settings(80, 3, 1, List.of("Ersatzruhe"), Set.of()))).get("shift:S2"))
                 .endsWith("der 15 Dienste.");
@@ -222,11 +225,11 @@ class Sp5ProposalsTest {
     @Test
     void specialDutiesCountOnlyFromTheActualPlan(@TempDir Path dir) throws Exception {
         ProposalFolder.write(dir, "2027-01");
-        int before = Sp5Proposals.duties(dir, 0).size();
+        int before = Sp5Proposals.duties(dir, 0, LocalDate.of(2027, 1, 29)).size();
         // TYPE 1 is the original plan of an entry changed later: no duty
         ProposalFolder.specialDuties(dir, new Object[] { 1L, 7L, "2027-01-15", 0L },
                 new Object[] { 2L, 8L, "2027-01-16", 1L });
-        assertThat(Sp5Proposals.duties(dir, 0)).hasSize(before + 1);
+        assertThat(Sp5Proposals.duties(dir, 0, LocalDate.of(2027, 1, 29))).hasSize(before + 1);
     }
 
     @Test

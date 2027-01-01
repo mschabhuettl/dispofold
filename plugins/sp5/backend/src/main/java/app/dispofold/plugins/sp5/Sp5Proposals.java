@@ -107,8 +107,13 @@ final class Sp5Proposals {
     private Sp5Proposals() {
     }
 
-    @SuppressWarnings("unchecked")
     static Map<String, Object> propose(Path folder, Object mapping, Settings s) {
+        return propose(folder, mapping, s, LocalDate.now());
+    }
+
+    /** As {@link #propose(Path, Object, Settings)}, with the cycles counted up to {@code today}. */
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> propose(Path folder, Object mapping, Settings s, LocalDate today) {
         Map<?, ?> m = mapping instanceof Map<?, ?> map ? map : Map.of();
         Map<String, Object> codes = Sp5Codes.codes(folder, m, new ArrayList<>());
         double share = s.share() / 100.0;
@@ -121,7 +126,7 @@ final class Sp5Proposals {
         Map<Object, Set<Object>> members = gd.members();
 
         // ---- duties in the window ----
-        List<Object[]> duties = duties(folder, s.months()); // {employee, shift}
+        List<Object[]> duties = duties(folder, s.months(), today); // {employee, shift}
         Map<Object, List<Object>> byShift = new HashMap<>();
         Map<Object, Set<Object>> shiftsOf = new HashMap<>();
         for (Object[] d : duties) {
@@ -621,6 +626,10 @@ final class Sp5Proposals {
 
     /** {employee, shift} of every duty in the window: all of them, or the last months up to the newest duty. */
     static List<Object[]> duties(Path folder, int months) {
+        return duties(folder, months, LocalDate.now());
+    }
+
+    static List<Object[]> duties(Path folder, int months, LocalDate today) {
         List<Object[]> rows = new ArrayList<>(); // {employee, shift, date}
         for (Map<String, Object> r : Sp5Codes.table(folder, "5MASHI")) {
             if (!Long.valueOf(1).equals(Py.key(r.get("TYPE")))) {
@@ -633,10 +642,9 @@ final class Sp5Proposals {
             }
         }
         LocalDate newest = rows.stream().map(r -> (LocalDate) r[2]).filter(d -> d != null)
-                .max(Comparator.naturalOrder()).orElse(LocalDate.now());
+                .max(Comparator.naturalOrder()).orElse(today);
         LocalDate from = months > 0 ? YearMonth.from(newest).minusMonths(months - 1L).atDay(1) : LocalDate.of(1900, 1, 1);
         // all months: up to the newest duty or today, whichever is later (a cycle may run on for years)
-        LocalDate today = LocalDate.now();
         LocalDate to = months > 0 ? YearMonth.from(newest).atEndOfMonth() : newest.isAfter(today) ? newest : today;
         try {
             for (Map<String, Object> r : Sp5Export.cycleDuties(Sp5Codes.table(folder, "5CYASS"),
