@@ -42,6 +42,8 @@ async function login(user) {
   const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 900 } });
   await context.addInitScript((m) => sessionStorage.setItem('month', m), month);
   const page = await context.newPage();
+  // the month of this check (2027-01) must not have begun: "Planen" asks with another default once it has
+  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00'));
   await page.addInitScript(() => {
     window.printCalls = 0;
     window.print = () => {
