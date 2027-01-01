@@ -507,9 +507,11 @@ Wiederherstellen:
   Neustart nötig ist: H2 bleibt nach einem vollen Datenträger bis dahin geschlossen). Die auf diesem Rechner
   gewählten Ordner der Erweiterungen bleiben. Das Hilfsschema wird nach jeder Prüfung und jedem Wiederherstellen
   entfernt; was sich dabei nicht entfernen lässt, steht im Protokoll und geht beim nächsten Start.
-- Eine Sicherung eines neueren Programms mit demselben Schema lehnt es ab (`backup.newer`), wenn ihre Gewichte der
-  Regeln oder die Einstellungen einer Erweiterung, die dieses Programm hat, eine höhere Version tragen, als es
-  kennt: Beim nächsten Speichern ginge verloren, was es nicht kennt. Die Programmversion allein ist kein Grund.
+- Eine Sicherung eines neueren Programms mit demselben Schema lehnt es ab (`backup.newer`), wenn ihre Stammdaten, der
+  letzte Import, die Gewichte der Regeln, ein Plan, die geladene Korrekturdatei oder die Einstellungen einer
+  Erweiterung, die dieses Programm hat, eine höhere Version tragen, als es kennt: Beim nächsten Speichern ginge
+  verloren, was es nicht kennt, und der nächste Start lehnte die Daten ab ([betrieb.md](betrieb.md#update)). Die
+  Programmversion allein ist kein Grund.
 - Alle wiederhergestellten Monate, Regeln und Stammdaten bekommen dieselbe neue Revision, 1 über allen bisher
   vergebenen, auch über denen vor einem früheren Wiederherstellen; was danach neu angelegt wird, beginnt darüber
   (siehe docs/datenformat.md: Revisionen zählen nur nach Gleichheit, „seit Import geändert“ bleibt erhalten). Läge

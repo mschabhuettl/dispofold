@@ -1460,6 +1460,26 @@ class RestoreTest {
         check(unknownPlugin, PASSWORD).then().statusCode(200).body("verified", is(true));
     }
 
+    /** What a start refuses (StoredVersionCheck) is not restored either: the next start would refuse it. */
+    @Test
+    void aBackupWithAPlanOrLoadedCorrectionsNewerThanThisProgramKnowsIsRefused() throws Exception {
+        sql("delete from plan where ym = '2031-07'");
+        sql("insert into plan (ym, doc) values ('2031-07', '{\"format\":\"dispofold/plan\",\"version\":2}')");
+        byte[] plan = backup();
+        sql("delete from plan where ym = '2031-07'");
+        sql("delete from loaded_corrections");
+        sql("insert into loaded_corrections (id, doc, loaded) values (1,"
+                + " '{\"format\":\"dispofold/corrections\",\"version\":3,\"people\":{}}', current_timestamp)");
+        byte[] corrections = backup();
+        sql("delete from loaded_corrections");
+        JsonNode before = tables();
+        for (byte[] file : java.util.List.of(plan, corrections)) {
+            check(file, PASSWORD).then().statusCode(400).body("code", equalTo("backup.newer"));
+            restore(file, PASSWORD).then().statusCode(400).body("code", equalTo("backup.newer"));
+        }
+        assertThat(tables()).isEqualTo(before);
+    }
+
     @Test
     void aRevisionBelowZeroOrAbove2To53Minus1IsInvalid() throws Exception {
         // files of another writer: this program writes no such revision (aBackupOfARevisionAboveTheLimitIsRefused)
