@@ -6,7 +6,8 @@ GitHub Actions führt die Workflows in `.github/workflows/` aus:
   PostgreSQL und auf H2, Solver-Lauf mit 150 Personen, Demodaten- und Frontend-Tests, Tests des
   Programmfensters (`cargo test`), Linux-Pakete mit Selbsttest des installierten Programms, Prüfung der
   Browser-Oberfläche und Desktop-Ende-zu-Ende-Test (Update, Rollback, Passwortwechsel, mit einem
-  Wegwerf-Schlüssel je Lauf), Start des ganzen Stacks mit Rauchtest. Mit `WINDOWS_TEST` zusätzlich der Windows-Test (siehe unten).
+  Wegwerf-Schlüssel je Lauf), Start des ganzen Stacks mit Rauchtest (`compose`), danach die Oberfläche im Browser gegen
+  denselben Stack mit leerer Datenbank (`e2e`: planen, Monat abschließen, Sicherung wiederherstellen). Mit `WINDOWS_TEST` zusätzlich der Windows-Test (siehe unten).
   Dazu baut die CI die Dokumentations-Website (mit Zensical, `python tools/docs/build.py`, siehe `mkdocs.yml`); eine fehlende Seite,
   ein fehlender Anker oder ein fehlendes Bild lässt sie scheitern.
 - **Release** (`release.yml`) bei einem Tag `v*`, siehe [Release](#release); von Hand als [Probelauf](#probelauf).
@@ -393,7 +394,7 @@ nachgemessen. „Blockiert“ nennt, was bei einem längeren Ausfall stehen blei
 | GitHub, API der Releases | `publish-release.sh`, `probe-cleanup.sh`, `probe-artifacts.sh` | curl, 6-mal; Entwurf anlegen und Uploads nach 15, 60, 180 s | Tag, Probelauf |
 | GitHub, Dateien und Repositorys | `gh release`, `git clone` und der Bau des Windows-Setups (NSIS-Plugin) | nach 30, 60, 120 s | Tag, Probelauf |
 | Artefakte, Caches, Checkout | Aktionen `actions/*` | nur eigene | Tag, Probelauf |
-| Docker Hub, Images der Tests | `compose`, `backend`, Paketquellen, `flatpak-remote` | `pull-image.sh`: 3 Wege (Anmeldung, anonym, Spiegel) | Tag, Probelauf |
+| Docker Hub, Images der Tests | `compose`, `e2e`, `backend`, Paketquellen, `flatpak-remote` | `pull-image.sh`: 3 Wege (Anmeldung, anonym, Spiegel) | Tag, Probelauf |
 | Docker Hub, Basis-Images und Datenbank | `build-images.sh`, `save-images.sh` | nach 30, 60 s, die Datenbank auch nach 120 s | Tag, Probelauf |
 | Registry der Images | `push-images.sh`, `check-registry-images.sh` | nach 30, 60, 120 s | Tag |
 | `docker login`, Images von `setup-qemu` und `setup-buildx` | `images`, `promote-images` | keine | Tag, die Images auch den Probelauf |
@@ -580,7 +581,7 @@ apt mit „404 Not Found“ oder „Mirror sync in progress“ von einem Server 
 Gleichstand: kein Fehler in Dispofold, den Job später neu starten. Ähnlich bei Docker Hub: Die Runner von GitHub
 bringen eine eigene Anmeldung bei Docker Hub mit, und lehnt Docker Hub sie ab („unauthorized: incorrect username or
 password“, „toomanyrequests“, „failed to fetch oauth token“), zieht `scripts/ci/pull-image.sh` die Images der Tests
-(Jobs `compose` und `backend`, die Container von `flatpak-remote`) gleich ohne Anmeldung und im dritten Versuch über den Spiegel
+(Jobs `compose`, `e2e` und `backend`, die Container von `flatpak-remote`) gleich ohne Anmeldung und im dritten Versuch über den Spiegel
 `mirror.gcr.io`. Endet der Job mit „Docker Hub refused the runner after 3 attempts; external, re-run later“, den Job
 später neu starten.
 
