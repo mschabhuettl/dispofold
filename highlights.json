@@ -1,4 +1,16 @@
 {
+  "0.83.0": {
+    "de": [
+      "Neue Prüfung: die Prüfungen laufen auch mit einer vorgestellten Uhr, wöchentlich und im CI; datumsabhängige Tests sind behoben.",
+      "Startet das Desktop-Programm auf Daten einer neueren Version, sagt ein Fenster warum und was zu tun ist.",
+      "Der Name einer Sicherung trägt die Weltzeit mit Z; der Suchzug für Bereiche ohne Höchstbesetzung behandelt sie wie solche mit Höchst gleich Mindest."
+    ],
+    "en": [
+      "New check: the checks also run with the clock set ahead, weekly and in CI; date-dependent tests are fixed.",
+      "When the desktop program starts on data of a newer version, a window says why and what to do.",
+      "The name of a backup carries universal time with a Z; the search move for areas without a maximum treats them like those with maximum equal to minimum."
+    ]
+  },
   "0.82.0": {
     "de": [
       "Das Programm startet nicht mehr auf Daten, die eine neuere Version gespeichert hat, und sagt warum.",

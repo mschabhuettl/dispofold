@@ -81,6 +81,9 @@
     <display_length compare="ge">960</display_length>
   </requires>
   <releases>
+    <release version="0.83.0" date="2027-01-01">
+      <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.83.0</url>
+    </release>
     <release version="0.82.0" date="2027-01-01">
       <url type="details">https://github.com/mschabhuettl/dispofold/releases/tag/v0.82.0</url>
     </release>

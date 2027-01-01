@@ -3,6 +3,40 @@
 Jede Version steht auch als Release auf GitHub, mit Images, Installationsdateien und Prüfsummen. Installation
 und Update: [docs/betrieb.md](docs/betrieb.md).
 
+## 0.83.0 (2027-01-01)
+
+Nur Belege und Fehler, kein neues Merkmal; das Datenformat bleibt eingefroren (Datensatz 2 bis 4, Sicherung 1 bis 3, Korrekturdatei 2).
+
+**Die Prüfungen mit vorgestellter Uhr.** Nach dem Tagesumbruch 2027-01-01 war ein Test rot, weil er einen festen Monat plante (0.82.0). Jetzt laufen alle Prüfungen mit den Uhren
+2027-02-15, 2027-07-01, 2028-02-29 und 2028-12-31 23:30 (Ortszeit, dazu UTC und Los Angeles): Unit- und Browserprüfungen, Hilfswerkzeuge, der Bildlauf (Desktop-Teil) und das
+Backend (voll bei 2028-12-31 23:30, sonst die 38 Klassen mit Datumsbezug). Funde: `check-backup.mjs` (am 1. Juli wird ein Text eine Zeile kürzer und ein Kasten endet bei 900,016 von 900 px:
+falscher Test, jetzt ganze Pixel), der Test der Vorschläge der Import-Erweiterung (ab dem 29.1.2027 hätte er eine Hälfte der Regel nicht mehr geprüft; der Tag wird übergeben, kleine Änderung an der Vorschlagsklasse, Verhalten
+gleich), `check-nextday.mjs` (ein Neuladen dauerte unter Last 9 bis 12 s bei 10 s Grenze, auch mit echter Uhr; jetzt 30 s), der Lauftest der Import-Erweiterung bei 2028-12-31 (libfaketime, nicht das Programm; im Workflow
+`NO_FAKE_STAT=1`). Ein Programmfehler kam nicht heraus. Neu: der Workflow `clock-ahead.yml` läuft montags und von Hand mit einer Uhr ein Jahr voraus und mit „31. Dezember 23:30 des laufenden Jahres“
+und zeigt alle Fehler (der Frontend-Teil lief auf GitHub grün). Nicht geprüft: das Backend auf PostgreSQL mit vorgestellter Uhr (der Docker-Daemon hat die echte Zeit), der Bildlauf mit Docker (Server-Teil),
+das Bauen der Doku unter libfaketime (hängt).
+
+**CI.** Die Jobs `frontend`, `repo-checks`, `demo-data` und `plugin-compare` brechen nicht mehr beim ersten Fehler ab, sondern zeigen alle fehlschlagenden Prüfungen (der Job bleibt rot). Neuer Job
+`e2e`: die Oberfläche gegen das echte Backend (Docker-Build, frische Datenbank, 39 Prüfungen, auf GitHub grün in 263 s), er hängt an `compose` und hält Veröffentlichungen mit zurück. Neu im
+Frontend-Job: `check-exports.mjs`.
+
+**Rückschritt-Schutz vollständig.** Startet das Desktop-Programm auf Daten einer neueren Version, zeigt es ein Fenster „kann diese Daten nicht öffnen: Eine neuere Version von Dispofold hat sie gespeichert. Gefunden:
+Stammdaten im Format 5 (bekannt bis 4)“ mit dem Ausweg (neuere Version oder Sicherung von vor dem Update); bisher stand der Grund nur im Protokoll (Fenster „konnte nicht gestartet werden“). Gesehen am
+echten Linux-Paket (Vorher/Nachher-Bild) und am Server-Image (Protokollzeile `startup.dataNewer`, Exit 1, Daten unverändert). Die Prüfung gilt jetzt auch für Regeln, Pläne, die geladene Korrekturdatei und die
+Einstellungen vorhandener Erweiterungen; das Wiederherstellen prüft dasselbe (`backup.newer`). Bewusst ausgenommen: Einstellungen unbekannter Erweiterungen und die Version in `appliedCorrections` (Gründe in
+`docs/betrieb.md`). Nicht geprüft: Windows und macOS. Bei einem gestaffelten Update wird eine neue Version, die die Daten verweigert, wie bisher zurückgerollt; die Meldung zeigt erst die vorige Version.
+
+**Suchzug „Bereich und Tag neu besetzt“ berichtigt, Nachtbedarf neu gemessen.** Der Suchzug behandelte ein Fenster ohne Höchstbesetzung anders als eines mit Höchst gleich Mindest, obwohl die Bewertung beide gleich
+zählt (`upper()`); er liest jetzt wie die Bewertung. Die mitgelieferten Beispielmonate haben keine Bereiche, in denen sich dadurch Pläne ändern würden. Neu gemessen (sechs Fälle mit je drei Startwerten und einer mit einem,
+eine Million Züge, 0 harte Verstöße): Sinkt der Bedarf in der Nacht, läuft der Suchzug jetzt in beiden Schreibweisen; in allen neun Paaren ohne Lücken sind Lücken und Überbesetzung dann gleich, die Aussage
+„Überbesetzung deutlich geringer“ aus 0.81.0 gilt dort also nicht. Der weiche Wert der genauen Form ist dort im Mittel 1 bis 7 % schlechter, klar über der Streuung nur in einem von vier Fällen; reichen die
+Personen nicht, ist der Unterschied bei den Lücken nicht entscheidbar. Steigt der Bedarf in der Nacht, ist die genaue Form in allen sechs Paaren besser (8 statt 40 bis 48 und 28 statt 108 bis 124 Stunden über
+der Höchstbesetzung); dort hat die alte Form aber kein Fenster mit Spielraum, der Suchzug läuft in ihr weiterhin nicht, und der Vorteil ist vermutlich ihm zuzuschreiben. Die genaue Form bleibt (in der vollen
+Ordnung ist sie in 18 von 18 Paaren mit Unterschied besser). Offen: warum die Pläne von `usage-history` in beiden Formen gleich sind; nicht mit ausgeschaltetem Suchzug gemessen.
+
+**Weiteres.** Der Name einer Sicherung trägt die Weltzeit mit Z (`Dispofold-Sicherung-2027-01-31-1645Z.dfsicherung`); alte Namen werden beim Aufräumen weiter erkannt. Das Vergleichswerkzeug der Import-Erweiterung
+nennt bei fehlenden Feldern die Seiten nicht mehr vertauscht. Die Bilder von Sicherung tragen den neuen Namen. Nicht geprüft: die Datumsangabe der Bilder hängt von der Uhr des Laufs ab.
+
 ## 0.82.0 (2027-01-01)
 
 Nur Belege und Fehler, kein neues Merkmal. Das Datenformat ist eingefroren: Datensatz 2 bis 4, Sicherung 1 bis 3, Korrekturdatei 2.
