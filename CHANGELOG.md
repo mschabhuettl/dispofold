@@ -13,7 +13,7 @@ Backend (voll bei 2028-12-31 23:30, sonst die 38 Klassen mit Datumsbezug). Funde
 falscher Test, jetzt ganze Pixel), der Test der Vorschläge der Import-Erweiterung (ab dem 29.1.2027 hätte er eine Hälfte der Regel nicht mehr geprüft; der Tag wird übergeben, kleine Änderung an der Vorschlagsklasse, Verhalten
 gleich), `check-nextday.mjs` (ein Neuladen dauerte unter Last 9 bis 12 s bei 10 s Grenze, auch mit echter Uhr; jetzt 30 s), der Lauftest der Import-Erweiterung bei 2028-12-31 (libfaketime, nicht das Programm; im Workflow
 `NO_FAKE_STAT=1`). Ein Programmfehler kam nicht heraus. Neu: der Workflow `clock-ahead.yml` läuft montags und von Hand mit einer Uhr ein Jahr voraus und mit „31. Dezember 23:30 des laufenden Jahres“
-und zeigt alle Fehler (der Frontend-Teil lief auf GitHub grün). Nicht geprüft: das Backend auf PostgreSQL mit vorgestellter Uhr (der Docker-Daemon hat die echte Zeit), der Bildlauf mit Docker (Server-Teil),
+und zeigt alle Fehler (auf GitHub ein Lauf von Hand: alle vier Aufträge grün, Backend und Frontend mit beiden Uhren). Nicht geprüft: das Backend auf PostgreSQL mit vorgestellter Uhr (der Docker-Daemon hat die echte Zeit), der Bildlauf mit Docker (Server-Teil),
 das Bauen der Doku unter libfaketime (hängt).
 
 **CI.** Die Jobs `frontend`, `repo-checks`, `demo-data` und `plugin-compare` brechen nicht mehr beim ersten Fehler ab, sondern zeigen alle fehlschlagenden Prüfungen (der Job bleibt rot). Neuer Job
