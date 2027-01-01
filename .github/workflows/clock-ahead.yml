@@ -1,0 +1,125 @@
+name: Clock ahead
+
+# The unit tests and browser checks of the frontend and the backend tests on H2 with a shifted clock (libfaketime),
+# once a week on the default branch: a year ahead, and the last half hour of this year (the backend tests go on past
+# midnight, each check of the frontend starts at 23:30 again). A test that plans a fixed month changes its result once
+# that month has begun, as the program rightly acts differently then; here it shows before the day comes. Every check
+# runs, also after a failed one. A red run is fixed in the test (the page's clock set to a fixed time, the day handed
+# in), or in the program if the program is wrong.
+# Everything is downloaded with the real clock first: with the shifted one the certificates of the servers have expired.
+# Not part of the checks of a branch or a merge.
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TZ: Europe/Vienna
+  # the monotonic clock goes along: without it a timed wait of the JVM ends at once and Chromium keeps the CPU busy
+  FAKETIME_DONT_FAKE_MONOTONIC: "0"
+  # the times of files stay real: shifted only when read, a time a test puts back would look changed
+  NO_FAKE_STAT: "1"
+
+jobs:
+  frontend:
+    name: frontend, ${{ matrix.clock }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        clock: [a year ahead, end of the year]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: libfaketime
+        run: |
+          scripts/ci/apt-sources.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq faketime
+      - name: Packages, Chromium and both builds, with the real clock
+        working-directory: frontend
+        run: |
+          npm ci
+          ../scripts/ci/retry.sh "30 60 120" npx playwright install --with-deps chromium
+          npm run build
+          node scripts/build.mjs --test-plugins --out dist-plugins
+      - name: Unit tests and every browser check, all of them also after a failure
+        working-directory: frontend
+        env:
+          CLOCK: ${{ matrix.clock }}
+        run: |
+          if [ "$CLOCK" = "end of the year" ]; then at="$(date +%Y)-12-31 23:30:00"; else at=$(date -d "1 year" "+%F %T"); fi
+          echo "::notice::clock: $at $TZ (again: faketime -f \"@$at\" node scripts/check-<name>.mjs)"
+          failed=()
+          run() { # <name> <command>...: with the clock at its start again
+            echo "::group::$1"
+            local code=0
+            timeout 900 faketime -f "@$at" "${@:2}" || code=$?
+            echo "::endgroup::"
+            echo "- $1: $([ "$code" = 0 ] && echo ok || echo "failed ($code)")" >> "$GITHUB_STEP_SUMMARY"
+            [ "$code" = 0 ] || { failed+=("$1"); echo "::error::$1 failed with exit code $code"; }
+          }
+          run "unit tests" npm test
+          run "guide of the import plugin" node scripts/check-guide.mjs ../plugins/sp5/docs
+          run "guide of the example extension" node scripts/check-guide.mjs ../plugins/beispiel/docs
+          for script in scripts/check-*.mjs; do
+            case "$script" in
+              # these two need a running server
+              */check-stale-windows.mjs | */check-e2e-resting-nextday.mjs) continue ;;
+            esac
+            run "$script" node "$script"
+          done
+          [ "${#failed[@]}" = 0 ] || { printf 'failed at %s:\n' "$at"; printf '  %s\n' "${failed[@]}"; exit 1; }
+
+  backend-h2:
+    name: backend-h2, ${{ matrix.clock }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90 # with the retries of Maven (scripts/ci/mvnw-retry.sh)
+    strategy:
+      fail-fast: false
+      matrix:
+        clock: [a year ahead, end of the year]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Cache of the Maven archive of the wrapper (checked against its sum on every run, scripts/fetch-maven.sh)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/dispofold-maven
+          key: maven-zip-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Maven of the wrapper (with retries)
+        run: scripts/fetch-maven.sh
+      - name: libfaketime
+        run: |
+          scripts/ci/apt-sources.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq faketime
+      - name: One test with the real clock fetches every artifact, then all tests offline with the shifted one
+        working-directory: backend
+        env:
+          CLOCK: ${{ matrix.clock }}
+        run: |
+          # as the job backend-h2 of ci.yml
+          h2=(-Dquarkus.datasource.db-kind=h2 -Dquarkus.datasource.devservices.enabled=false
+            "-Dquarkus.datasource.jdbc.url=jdbc:h2:mem:dispofold;DB_CLOSE_DELAY=-1;CIPHER=AES"
+            "-Dquarkus.datasource.password=filepw userpw" -Dquarkus.datasource.username=sa)
+          ../scripts/ci/mvnw-retry.sh -B test -Dtest=LoginTest "${h2[@]}"
+          if [ "$CLOCK" = "end of the year" ]; then at="$(date +%Y)-12-31 23:30:00"; else at=$(date -d "1 year" "+%F %T"); fi
+          echo "::notice::clock: $at $TZ"
+          faketime -m -f "@$at" ./mvnw -B -o test "${h2[@]}"

@@ -48,7 +48,8 @@ try {
   /** Opens a page anew, with the data as the server has them. */
   const open = async (hash, ready) => {
     await page.goto(`${base}/#/${hash}`);
-    await page.reload();
+    // the page it leaves may still be drawing a planned month: about 10 s on a busy machine
+    await page.reload({ timeout: 30000 });
     await page.locator(ready).first().waitFor();
   };
   const table = page.locator('[data-table="demand"]');
