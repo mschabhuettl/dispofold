@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Random;
 
+import app.dispofold.model.Dataset;
+import app.dispofold.model.DemandRule;
+import app.dispofold.planning.PlanningInput;
 import app.dispofold.planning.SolveOptions;
 
 import org.junit.jupiter.api.Test;
@@ -131,13 +134,48 @@ class RestaffMovesTest {
         assertThat(ids(second)).isEqualTo(ids(first)).isNotEqualTo(ids(roster()));
     }
 
+    /**
+     * A window without a maximum counts its minimum as one ({@link DemandSegment#upper}), so it is planned like the same
+     * window with the maximum written at the minimum: the same areas get the move and the same seed gives the same plan.
+     */
+    @Test
+    void aWindowWithoutAMaximumIsPlannedLikeOneWithTheMaximumAtTheMinimum() {
+        PlanningInput written = StaffingBenchmarkTest.withFixedDips(Fixtures.input(Fixtures.SMALL));
+        Roster explicit = roster(written);
+        Roster open = roster(withoutMaximumAtTheMinimum(written));
+        assertThat(open.getSegments()).noneMatch(s -> s.max() != null && s.max() == s.required());
+        // the score sees the same demand in both
+        assertThat(open.getSegments().stream().map(RestaffMovesTest::scored).toList())
+                .isEqualTo(explicit.getSegments().stream().map(RestaffMovesTest::scored).toList());
+        assertThat(new ScoreExplainer().explain(open).score()).isEqualTo(new ScoreExplainer().explain(explicit).score());
+
+        assertThat(RestaffMoves.mixedAreas(open)).isNotEmpty().isEqualTo(RestaffMoves.mixedAreas(explicit));
+        solve(explicit, 20_000, EnvironmentMode.NO_ASSERT);
+        solve(open, 20_000, EnvironmentMode.NO_ASSERT);
+        assertThat(ids(open)).isEqualTo(ids(explicit)).isNotEqualTo(ids(roster(written)));
+    }
+
+    private static List<Object> scored(DemandSegment s) {
+        return List.of(s.id(), s.start(), s.end(), s.required(), s.upper());
+    }
+
+    /** The same demand with no maximum where it is the minimum. */
+    private static PlanningInput withoutMaximumAtTheMinimum(PlanningInput input) {
+        Dataset d = input.dataset();
+        List<DemandRule> demand = d.demand().stream().map(r -> r.max() == null || r.max() != r.min() ? r
+                : new DemandRule(r.areaId(), r.days(), r.date(), r.from(), r.to(), r.min(), null)).toList();
+        return new PlanningInput(new Dataset(d.format(), d.version(), d.source(), d.areas(), d.shifts(), demand,
+                d.holidays(), d.absenceTypes(), d.people(), d.restrictions(), d.history(), d.periods()), input.period(),
+                input.rules(), input.assignments());
+    }
+
     private static MoveCounts solve(long moves, EnvironmentMode mode) {
         return solve(roster(), moves, mode);
     }
 
     private static MoveCounts solve(Roster roster, long moves, EnvironmentMode mode) {
         DefaultSolver<Roster> solver = (DefaultSolver<Roster>) SolverFactory.<Roster>create(SolverSetup.config(
-                new SolveOptions(1, 600, 0, moves), mode, true, true)).buildSolver();
+                new SolveOptions(1, 600, 0, moves), mode, true, RestaffMoves.applies(roster))).buildSolver();
         withGaps(roster);
         MoveCounts counts = new MoveCounts();
         roster.setMoveCounts(counts);
@@ -166,7 +204,11 @@ class RestaffMovesTest {
 
     /** The small month with fixed dips (see StaffingBenchmarkTest#withFixedDips), from the start plan. */
     private static Roster roster() {
-        Roster roster = new RosterBuilder(StaffingBenchmarkTest.withFixedDips(Fixtures.input(Fixtures.SMALL))).build();
+        return roster(StaffingBenchmarkTest.withFixedDips(Fixtures.input(Fixtures.SMALL)));
+    }
+
+    private static Roster roster(PlanningInput input) {
+        Roster roster = new RosterBuilder(input).build();
         InitialRoster.fill(roster);
         return roster;
     }
