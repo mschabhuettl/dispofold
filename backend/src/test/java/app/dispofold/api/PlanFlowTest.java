@@ -9,7 +9,6 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.HashMap;
@@ -80,8 +79,8 @@ class PlanFlowTest {
     }
 
     @AfterEach
-    void waitForSolver() {
-        await().atMost(Duration.ofSeconds(10)).until(() -> !facade.isSolving(MONTH) && !solving());
+    void endRuns() {
+        FakePlanningFacade.endRuns(plans);
         // the fake is shared with the other test classes
         FakePlanningFacade.analysisHardViolations = 0;
         FakePlanningFacade.failAnalysis = false;
@@ -93,6 +92,10 @@ class PlanFlowTest {
 
     boolean solving() {
         return given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("solving");
+    }
+
+    void awaitSolved() {
+        await("the end of the planning").atMost(FakePlanningFacade.STORED).until(() -> !solving());
     }
 
     Plan plan() throws Exception {
@@ -116,7 +119,7 @@ class PlanFlowTest {
         // reproducible by default: a move limit from the thoroughness of the rules, no stop on missing improvement
         assertThat(facade.lastOptions().moveLimit()).isEqualTo(BUDGET.moves());
         assertThat(facade.lastOptions().unimprovedSeconds()).isZero();
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
 
         Plan solved = plan();
         assertThat(solved.status()).isEqualTo(PlanStatus.SOLVED);
@@ -205,7 +208,8 @@ class PlanFlowTest {
         });
         assertThat(facade.lastOptions().seed()).isEqualTo(1);
         assertThat(facade.lastOptions().timeLimitSeconds()).isEqualTo(BUDGET.seconds());
-        await().atMost(Duration.ofSeconds(10)).until(() -> !facade.isSolving(MONTH.plusMonths(1)));
+        await("the end of the next month's planning").atMost(FakePlanningFacade.STORED)
+                .until(() -> !plans.isSolving(MONTH.plusMonths(1)));
         // the closed month's plan gives the next month's previous duties
         assertThat(facade.lastInput().period().previousDuties())
                 .contains(new PreviousDuty("P0002", MONTH.atDay(5), "DR-N"));
@@ -237,7 +241,7 @@ class PlanFlowTest {
                 .get("absences[0].replacedHours");
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         Plan planned = plan();
         // after the planning: a new absence on a day with a duty and one on a day without
         LocalDate duty = planned.assignments().stream().filter(a -> a.personId().equals("P0004") && a.shiftId() != null
@@ -272,7 +276,7 @@ class PlanFlowTest {
     void staleSolveAndChangedPreviousMonthAreShown() throws Exception {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false))
                 .body("previousMonthChanged", equalTo(false)).body("previousFromPlan", equalTo(false));
 
@@ -286,7 +290,7 @@ class PlanFlowTest {
                 .statusCode(202);
         assertThat(facade.lastOptions().moveLimit())
                 .isEqualTo(app.dispofold.planning.SolveBudget.of(app.dispofold.model.Thoroughness.THOROUGH).moves());
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         putRules(rules).statusCode(200);
 
         // the planning month changes after the solve: the plan is stale until it is solved again
@@ -297,7 +301,7 @@ class PlanFlowTest {
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(true));
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
 
         // an absence in the next month far from the boundary leaves the plan as it is; one next to it (free days
@@ -334,7 +338,7 @@ class PlanFlowTest {
                 .statusCode(202);
         assertThat(facade.lastInput().period().previousDuties())
                 .containsExactly(new PreviousDuty("P0002", MONTH.minusMonths(1).atEndOfMonth(), "DR-N"));
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         given().get("/api/plans/" + MONTH).then().body("previousMonthChanged", equalTo(false));
     }
 
@@ -342,7 +346,7 @@ class PlanFlowTest {
     void coldStartKeepsOnlyThePins() throws Exception {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         PlanAssignment pinned = new PlanAssignment("P0002", MONTH.atDay(5), "DR-N", false, true);
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(pinned))
                 .put("/api/plans/" + MONTH + "/cells").then().statusCode(200);
@@ -350,7 +354,7 @@ class PlanFlowTest {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
         assertThat(facade.lastInput().assignments()).hasSize(6 * 31);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
 
         given().contentType(ContentType.JSON).body("{\"coldStart\": true}").post("/api/plans/" + MONTH + "/solve")
                 .then().statusCode(202);
@@ -367,7 +371,7 @@ class PlanFlowTest {
         given().get("/api/plans/" + MONTH + "/export?format=csv").then().statusCode(409)
                 .body("code", equalTo("plan.solving"));
         given().post("/api/plans/" + MONTH + "/stop").then().statusCode(200);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         // The plan breaks hard rules: the export is marked.
         given().get("/api/plans/" + MONTH + "/export?format=csv").then().statusCode(200)
                 .header("Content-Disposition", containsString("mit-verstoessen"))
@@ -377,7 +381,7 @@ class PlanFlowTest {
     @Test
     void theExportCountsTheViolationsOfTheInputsAsTheyAreNow() {
         given().post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         given().get("/api/plans/" + MONTH + "/export?format=csv").then().statusCode(200)
                 .header("Content-Disposition", not(containsString("mit-verstoessen")));
         // the plan was saved without violations; an input changed since (an absence on a day with a duty) breaks a
@@ -420,7 +424,7 @@ class PlanFlowTest {
                 .put("/api/plans/" + previous + "/cells").then().statusCode(200);
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
 
         // the open previous month must be closed first
         given().post("/api/plans/" + MONTH + "/finalize").then().statusCode(409)
@@ -442,7 +446,7 @@ class PlanFlowTest {
     void aCellPinnedByAPlannerKeepsItsValueWhenTheFixedDutyChanges() throws Exception {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         // P0003 has a fixed duty on day 1; the planner pins another value there
         PlanAssignment own = new PlanAssignment("P0003", MONTH.atDay(1), null, false, true);
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(own))
@@ -473,7 +477,7 @@ class PlanFlowTest {
         assertThat(facade.lastOptions().timeLimitSeconds()).isEqualTo(7200);
         // still a move budget: no stop on missing improvement, so a run that ends by its moves is reproducible
         assertThat(facade.lastOptions().unimprovedSeconds()).isZero();
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         putRules(rules).statusCode(200);
         // an unknown level is refused
         putRules(rules.replaceFirst("\\}$", ",\"thoroughness\":\"ENDLESS\"}")).statusCode(400);
@@ -484,13 +488,13 @@ class PlanFlowTest {
         FakePlanningFacade.timeLimitReached = true;
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202).body("timeLimitReached", equalTo(false));
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         given().get("/api/plans/" + MONTH).then().body("timeLimitReached", equalTo(true));
 
         FakePlanningFacade.timeLimitReached = false;
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202).body("timeLimitReached", equalTo(false));
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         given().get("/api/plans/" + MONTH).then().body("timeLimitReached", equalTo(false));
     }
 
@@ -498,7 +502,7 @@ class PlanFlowTest {
     void aChangedDefaultWeightOrRulesVersionMakesThePlanStale() throws Exception {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
 
         // a new version with another default weight, the stored rules unchanged
@@ -526,7 +530,7 @@ class PlanFlowTest {
     void otherMonthsOfTheHabitsMakeThePlanStale() throws Exception {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
 
         String rules = given().get("/api/rules").then().extract().asString();
@@ -542,7 +546,7 @@ class PlanFlowTest {
     void showingTheDefaultMonthsOfTheHabitsDoesNotMakeThePlanStale() throws Exception {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
 
         // GET shows the effective value; sending it back unchanged stores nothing new
@@ -556,7 +560,7 @@ class PlanFlowTest {
     void savingTheDefaultShareOfAUsualLengthDoesNotMakeThePlanStale() throws Exception {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         given().get("/api/plans/" + MONTH).then().body("stale", equalTo(false));
 
         // the rules page sends the default share with every save: it is stored as no value, the plan stays current
@@ -576,7 +580,7 @@ class PlanFlowTest {
     void changedFixedDutiesReachThePlan() throws Exception {
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
 
         // the fixed duty of P0003 moves from day 1 to day 2
         String period = "{\"month\":null,\"absences\":[],\"wishes\":[],\"previousDuties\":[],"
@@ -605,12 +609,13 @@ class PlanFlowTest {
         given().contentType(ContentType.JSON).body(mapper.writeValueAsString(plan())).post("/api/plans/" + MONTH
                 + "/import").then().statusCode(409);
         // progress is persisted while solving (at most every 2 s)
-        await().atMost(Duration.ofSeconds(10)).until(() -> "0hard/-10medium/-5soft".equals(plan().score()));
+        await("the unfinished plan stored while solving").atMost(FakePlanningFacade.STORED)
+                .until(() -> "0hard/-10medium/-5soft".equals(plan().score()));
         given().get("/api/plans/" + MONTH).then().body("plan.status", equalTo("SOLVING"))
                 .body("hardViolations", equalTo(1));
 
         given().post("/api/plans/" + MONTH + "/stop").then().statusCode(200);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         assertThat(plan().status()).isEqualTo(PlanStatus.STOPPED);
         assertThat(plan().assignments()).hasSize(6 * 31);
     }
@@ -628,14 +633,14 @@ class PlanFlowTest {
         assertThat(plan().stopReason()).isEqualTo(StopReason.BY_HAND);
         // planned again: no reason, and none in the JSON
         given().post(base + "/solve").then().statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         assertThat(plan().status()).isEqualTo(PlanStatus.SOLVED);
         given().get(base).then().body("plan", not(hasKey("stopReason")));
         // stopped with "Stopp"; an edit keeps the reason, the export and its import too
         FakePlanningFacade.solveMillis = 60_000;
         given().post(base + "/solve").then().statusCode(202);
         given().post(base + "/stop").then().statusCode(200);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         assertThat(plan().stopReason()).isEqualTo(StopReason.STOP);
         put("P0002", 5, null, false, false);
         assertThat(plan().status()).isEqualTo(PlanStatus.STOPPED);
@@ -807,7 +812,7 @@ class PlanFlowTest {
         FakePlanningFacade.analysisHardViolations = 7;
         try {
             given().post("/api/plans/" + MONTH + "/solve").then().statusCode(202);
-            await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+            awaitSolved();
             // the plan kept is the start plan, and so is its count
             given().get("/api/plans/" + MONTH).then().body("plan.status", equalTo("FAILED"))
                     .body("stale", equalTo(false)).body("hardViolations", equalTo(7));

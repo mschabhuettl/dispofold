@@ -1,5 +1,8 @@
 package app.dispofold.api;
 
+import static org.awaitility.Awaitility.await;
+
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -37,6 +40,11 @@ import app.dispofold.planning.SolveProgress;
 public class FakePlanningFacade implements PlanningFacade {
 
     public static volatile long solveMillis = 100;
+    /**
+     * How long a test waits for what a run stores. A run ends with commits, and each waits until the disk has flushed
+     * it: milliseconds, but seconds while other programs write to the same disk. Only a run that hangs takes this long.
+     */
+    static final Duration STORED = Duration.ofSeconds(60);
     /** Hard violations of the final solution. */
     public static volatile int finalHardViolations = 0;
     /** The default weight of "wishes" and the version of the rules (a new version of the program changes them). */
@@ -58,6 +66,16 @@ public class FakePlanningFacade implements PlanningFacade {
     private final Map<YearMonth, Boolean> stopFlags = new ConcurrentHashMap<>();
     private volatile SolveOptions lastOptions;
     private volatile PlanningInput lastInput;
+
+    /**
+     * Ends the runs of all months, also one that a failed test did not stop, and waits until their plans are stored:
+     * the import before the next test is refused while any month is planned.
+     */
+    static void endRuns(PlanService plans) {
+        solveMillis = 0;
+        await("the end of every planning run").atMost(STORED).until(() -> !plans.solvingAny());
+        solveMillis = 100;
+    }
 
     SolveOptions lastOptions() {
         return lastOptions;
