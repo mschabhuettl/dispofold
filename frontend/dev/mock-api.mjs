@@ -477,8 +477,8 @@ export function createMockApi({ dataset: initial = null, month = '2026-12', desk
   const backupStatus = { 'backup.password': 400, 'backup.passwordInvalid': 400, 'backup.invalid': 400, 'backup.unreadable': 400,
     'backup.newer': 400, 'backup.valueTooLarge': 409, 'backup.busy': 409, 'backup.solving': 409, 'backup.uploadTimeout': 400,
     'backup.tooLarge': 413, 'backup.noSpace': 503, 'backup.noTempDir': 503, 'backup.noCreateRight': 503, 'backup.noWriteRight': 503, 'backup.writeFailed': 503, 'backup.rolledBack': 500, 'backup.autoFailed': 500, 'data.tooLarge': 422 };
-  const stamp = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}-`
-    + `${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+  // the time in the name of a backup as the server writes it: UTC, marked Z
+  const stamp = (d) => `${d.toISOString().slice(0, 16).replace('T', '-').replace(':', '')}Z`;
   function fullBackup(method, what, body, headers) {
     if (method !== 'POST' || (what && what !== 'check' && what !== 'restore')) return err(404, 'Unbekannter Pfad');
     if (backupError) {

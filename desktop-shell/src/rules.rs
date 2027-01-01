@@ -112,8 +112,8 @@ pub fn unique_path(dir: &Path, name: &str, exists: impl Fn(&Path) -> bool) -> Pa
 }
 
 /// German text for a code from the launcher or the window itself; None for an unknown code.
-/// Parameters are ids, versions, numbers and a package's update command (never names or paths) and are filled in as
-/// they come.
+/// Parameters are ids, versions, numbers, a package's update command and what the app found in newer data (never names
+/// or paths) and are filled in as they come.
 pub fn known_text(code: &str, params: &serde_json::Map<String, serde_json::Value>) -> Option<String> {
     let text = match code {
         "desktop.password.wrong" => "Das Passwort ist falsch.",
@@ -153,6 +153,9 @@ pub fn known_text(code: &str, params: &serde_json::Map<String, serde_json::Value
         "desktop.version.dataNewerPackage" => "Die Daten wurden zuletzt mit der neueren Version {lastStarted} \
             geöffnet. Version {version} kann sie nicht verwenden. Bitte mindestens Version {lastStarted} wieder \
             installieren: {command}. Die Daten bleiben unverändert.",
+        "desktop.version.formatNewer" => "Dispofold {version} kann diese Daten nicht öffnen: Eine neuere Version von \
+            Dispofold hat sie gespeichert.\n\nGefunden: {found}.\n\nDie Daten bleiben unverändert. Bitte die neuere \
+            Version installieren oder die Daten aus einer Sicherung von vor dem Update wiederherstellen.",
         "desktop.app.startFailed" => "Dispofold {version} konnte nicht gestartet werden. Protokoll: daten/logs/app-{version}.log \
             (und app-{version}.stderr.log)",
         "desktop.app.crashed" => "Dispofold {version} wurde unerwartet beendet (Code {code}). Protokoll: \
@@ -292,6 +295,15 @@ mod tests {
             "Die Daten wurden zuletzt mit der neueren Version 1.1.0 geöffnet. Version 1.0.0 kann sie nicht verwenden. \
              Bitte mindestens Version 1.1.0 wieder installieren: snap refresh dispofold (aus dem Snap Store), sonst die \
              neue Snap-Datei installieren. Die Daten bleiben unverändert."
+        );
+        // what the app found in the data and what it knows, as it names them
+        let newer: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_str(r#"{"version":"1.0.0","found":"Stammdaten im Format 5 (bekannt bis 4)"}"#).unwrap();
+        assert_eq!(
+            message("desktop.version.formatNewer", &newer),
+            "Dispofold 1.0.0 kann diese Daten nicht öffnen: Eine neuere Version von Dispofold hat sie gespeichert.\n\n\
+             Gefunden: Stammdaten im Format 5 (bekannt bis 4).\n\nDie Daten bleiben unverändert. Bitte die neuere \
+             Version installieren oder die Daten aus einer Sicherung von vor dem Update wiederherstellen."
         );
     }
 

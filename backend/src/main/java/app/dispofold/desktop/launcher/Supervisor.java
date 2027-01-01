@@ -181,6 +181,14 @@ final class Supervisor {
                             + " sind auf dem Stand vor dem Update. Protokoll: daten/logs/app-" + version + ".log (und app-" + version + ".stderr.log)");
                     continue;
                 }
+                String newer = child.newerData();
+                if (newer != null) {
+                    ui.fail("desktop.version.formatNewer", Map.of("version", version, "found", newer), "Dispofold "
+                            + version + " kann diese Daten nicht öffnen: Eine neuere Version von Dispofold hat sie"
+                            + " gespeichert (" + newer + "). Die Daten bleiben unverändert. Bitte die neuere Version"
+                            + " installieren oder die Daten aus einer Sicherung von vor dem Update wiederherstellen.");
+                    return 1;
+                }
                 ui.fail("desktop.app.startFailed", Map.of("version", version), "Dispofold konnte nicht gestartet"
                         + " werden (Version " + version + "). Protokoll: daten/logs/app-" + version + ".log (und app-" + version + ".stderr.log)");
                 return 1;

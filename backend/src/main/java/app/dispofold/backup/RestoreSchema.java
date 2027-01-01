@@ -154,27 +154,14 @@ public class RestoreSchema {
     }
 
     /**
-     * A later version may keep its schema and still write its documents in a form this program does not know: the
-     * weights of the rules, or the settings of a plugin this program has, of a higher version than it knows. Saving
-     * them here would lose what it does not know (backup.newer). The settings of a plugin it does not have stay as
-     * they are.
+     * A later version may keep its schema and still write its documents in a form this program does not know. Saving
+     * them here would lose what it does not know (backup.newer), and the next start would refuse them
+     * ({@link StoredVersionCheck}).
      */
     private void newerContent(Header header) throws SQLException, BackupException {
-        try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
-            try (ResultSet rs = s.executeQuery("select weights_version from " + SCHEMA + ".rules")) {
-                while (rs.next()) {
-                    if (rs.getInt(1) > app.dispofold.solver.ConstraintCatalog.WEIGHTS_VERSION) {
-                        throw BackupFile.newer(header.program());
-                    }
-                }
-            }
-            try (ResultSet rs = s.executeQuery("select id, settings_version from " + SCHEMA + ".plugin_state")) {
-                while (rs.next()) {
-                    java.util.OptionalInt known = plugins.settingsVersion(rs.getString(1));
-                    if (known.isPresent() && rs.getInt(2) > known.getAsInt()) {
-                        throw BackupFile.newer(header.program());
-                    }
-                }
+        try (Connection c = dataSource.getConnection()) {
+            if (!StoredVersionCheck.newer(c, SCHEMA, plugins).isEmpty()) {
+                throw BackupFile.newer(header.program());
             }
         }
     }

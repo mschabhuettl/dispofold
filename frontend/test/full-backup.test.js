@@ -33,7 +33,7 @@ test('durations in words without a percentage, file name and limit', () => {
   assert.equal(duration(12400), '12 s');
   assert.equal(duration(125000), '2 min 5 s');
   assert.equal(MAX_FILE, 1024 ** 3);
-  assert.equal(backupFileName(new Date(2027, 0, 5, 7, 3)), 'Dispofold-Sicherung-2027-01-05-0703.dfsicherung');
+  assert.equal(backupFileName(new Date('2027-01-05T07:03:00Z')), 'Dispofold-Sicherung-2027-01-05-0703Z.dfsicherung');
 });
 
 test('the rows per table of a checked backup, by table name', () => {

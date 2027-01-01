@@ -281,7 +281,9 @@ class RestoreTest {
         // five of the program, by name the other way round than by time, and one of another name, older than all
         java.util.List<Path> kept = new java.util.ArrayList<>();
         for (int i = 0; i < 5; i++) {
-            Path f = dir.resolve("Dispofold-Sicherung-2020-01-0" + (i + 1) + "-1200-vor-Wiederherstellen.dfsicherung");
+            // named as now (UTC, with Z) and as up to 0.82.0
+            Path f = dir.resolve("Dispofold-Sicherung-2020-01-0" + (i + 1) + "-1200" + (i % 2 == 0 ? "Z" : "")
+                    + "-vor-Wiederherstellen.dfsicherung");
             Files.writeString(f, "alt");
             Files.setLastModifiedTime(f, java.nio.file.attribute.FileTime
                     .from(Instant.parse("2020-02-01T00:00:00Z").minus(Duration.ofDays(i))));
@@ -658,7 +660,7 @@ class RestoreTest {
 
         String name = restore(file, PASSWORD).then().statusCode(200)
                 .body("autoBackup", matchesPattern(
-                        "Dispofold-Sicherung-\\d{4}-\\d{2}-\\d{2}-\\d{4}-vor-Wiederherstellen(-\\d+)?\\.dfsicherung"))
+                        "Dispofold-Sicherung-\\d{4}-\\d{2}-\\d{2}-\\d{4}Z-vor-Wiederherstellen(-\\d+)?\\.dfsicherung"))
                 .extract().path("autoBackup");
         Path kept = autoDir.get().resolve(name);
         try {
@@ -1456,6 +1458,26 @@ class RestoreTest {
         }
         assertThat(tables()).isEqualTo(before);
         check(unknownPlugin, PASSWORD).then().statusCode(200).body("verified", is(true));
+    }
+
+    /** What a start refuses (StoredVersionCheck) is not restored either: the next start would refuse it. */
+    @Test
+    void aBackupWithAPlanOrLoadedCorrectionsNewerThanThisProgramKnowsIsRefused() throws Exception {
+        sql("delete from plan where ym = '2031-07'");
+        sql("insert into plan (ym, doc) values ('2031-07', '{\"format\":\"dispofold/plan\",\"version\":2}')");
+        byte[] plan = backup();
+        sql("delete from plan where ym = '2031-07'");
+        sql("delete from loaded_corrections");
+        sql("insert into loaded_corrections (id, doc, loaded) values (1,"
+                + " '{\"format\":\"dispofold/corrections\",\"version\":3,\"people\":{}}', current_timestamp)");
+        byte[] corrections = backup();
+        sql("delete from loaded_corrections");
+        JsonNode before = tables();
+        for (byte[] file : java.util.List.of(plan, corrections)) {
+            check(file, PASSWORD).then().statusCode(400).body("code", equalTo("backup.newer"));
+            restore(file, PASSWORD).then().statusCode(400).body("code", equalTo("backup.newer"));
+        }
+        assertThat(tables()).isEqualTo(before);
     }
 
     @Test

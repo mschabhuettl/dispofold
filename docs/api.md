@@ -483,7 +483,7 @@ Nur für `planner`. Format der Datei: `docs/datenformat.md`, „Vollsicherung“
 
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| `POST` | `/api/backup` | Body `{ "password" }` (bis 16 KiB; das Passwort mindestens 12 Zeichen, höchstens 1024 Byte in UTF-8, gültiges Unicode): Datei-Download `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>.dfsicherung` (Zeitpunkt aus dem Kopf der Sicherung, Ortszeit des Programms; `Cache-Control: no-store`, `X-Accel-Buffering: no`) mit allen Daten, aus einem Stand der Datenbank (das Programm läuft weiter); das Passwort speichert Dispofold nirgends |
+| `POST` | `/api/backup` | Body `{ "password" }` (bis 16 KiB; das Passwort mindestens 12 Zeichen, höchstens 1024 Byte in UTF-8, gültiges Unicode): Datei-Download `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>Z.dfsicherung` (Zeitpunkt aus dem Kopf der Sicherung in UTC, bis 0.82.0 in der Ortszeit des Programms ohne `Z`; `Cache-Control: no-store`, `X-Accel-Buffering: no`) mit allen Daten, aus einem Stand der Datenbank (das Programm läuft weiter); das Passwort speichert Dispofold nirgends |
 | `POST` | `/api/backup/check` | prüft eine Sicherung und ändert an den Daten nichts. Body: die Datei (`application/octet-stream`, bis 1 GiB); Header `Dispofold-Password`: das Passwort als Base64 seiner UTF-8-Bytes (beides streng: anderes ist `backup.invalid`, mehr als 1024 Byte `backup.passwordLong`, kein UTF-8 `backup.passwordInvalid`). Das Hochladen darf höchstens 1024 Sekunden dauern (`400` `backup.uploadTimeout`, geprüft bei jedem gelesenen Stück und am Ende; nicht `408`, das Browser still noch einmal senden); ein Upload, der ganz stehen bleibt, endet schon am Lesezeitlimit des Servers (`quarkus.http.read-timeout`) ohne diese Antwort. Mit Passwort: `{ "format", "version", "created", "program", "schema", "edition", "verified": true, "tables": { "<Tabelle>": n }, "millis" }`, nachdem die Sicherung so gelesen wurde wie beim Wiederherstellen: Dafür schreibt die Prüfung in die Datenbank, in das Hilfsschema (siehe unten), das danach wieder entfernt wird; die echten Tabellen bleiben unberührt. Was die Prüfung besteht, hat dieselben Prüfungen bestanden wie das Wiederherstellen bis zum Ersetzen, außer der des Passworts auf Zeichen, die Unicode 15.0 nicht vergibt (siehe unten); scheitern kann dieses noch an dem, was erst dort geschieht (die Sicherung der bisherigen Daten, Platz und Speicher beim Kopieren). Bei einer großen Sicherung dauert das so lange wie das Wiederherstellen; `millis` nennt die Dauer. Wie das Wiederherstellen nur für Planerinnen und Planer. Ein leerer Header gilt als falsches Passwort (`backup.password`). Ohne den Header nur, ob dieses Programm die Datei lesen kann: `{ "format", "version", "verified": false }` (`version` aus der Datei) oder `backup.newer`, `backup.invalid` bzw. `backup.unreadable` (der Kopf lässt sich nicht entpacken oder passt nicht zu seiner Prüfsumme); nichts aus dem Kopf, solange kein Block geprüft ist |
 | `POST` | `/api/backup/restore` | ersetzt alle Daten durch die einer Sicherung. Body und Header wie bei `check`, das Passwort ist Pflicht (ohne: `backup.password`), ohne Mindestlänge wie bei `check`. Öffnet es die Datei und enthält es ein Zeichen, das Unicode 15.0 nicht vergibt (nur in einer Datei, die nicht Dispofold geschrieben hat), ist die Antwort `backup.passwordInvalid`, bevor sich etwas ändert (siehe docs/datenformat.md, „Passwort“). Antwort wie bei `check` (immer `verified: true`, mit `millis`), dazu `autoBackup`: der Name der Sicherung der ersetzten Daten oder `null` (siehe unten) |
 
@@ -507,9 +507,11 @@ Wiederherstellen:
   Neustart nötig ist: H2 bleibt nach einem vollen Datenträger bis dahin geschlossen). Die auf diesem Rechner
   gewählten Ordner der Erweiterungen bleiben. Das Hilfsschema wird nach jeder Prüfung und jedem Wiederherstellen
   entfernt; was sich dabei nicht entfernen lässt, steht im Protokoll und geht beim nächsten Start.
-- Eine Sicherung eines neueren Programms mit demselben Schema lehnt es ab (`backup.newer`), wenn ihre Gewichte der
-  Regeln oder die Einstellungen einer Erweiterung, die dieses Programm hat, eine höhere Version tragen, als es
-  kennt: Beim nächsten Speichern ginge verloren, was es nicht kennt. Die Programmversion allein ist kein Grund.
+- Eine Sicherung eines neueren Programms mit demselben Schema lehnt es ab (`backup.newer`), wenn ihre Stammdaten, der
+  letzte Import, die Gewichte der Regeln, ein Plan, die geladene Korrekturdatei oder die Einstellungen einer
+  Erweiterung, die dieses Programm hat, eine höhere Version tragen, als es kennt: Beim nächsten Speichern ginge
+  verloren, was es nicht kennt, und der nächste Start lehnte die Daten ab ([betrieb.md](betrieb.md#update)). Die
+  Programmversion allein ist kein Grund.
 - Alle wiederhergestellten Monate, Regeln und Stammdaten bekommen dieselbe neue Revision, 1 über allen bisher
   vergebenen, auch über denen vor einem früheren Wiederherstellen; was danach neu angelegt wird, beginnt darüber
   (siehe docs/datenformat.md: Revisionen zählen nur nach Gleichheit, „seit Import geändert“ bleibt erhalten). Läge
@@ -525,12 +527,12 @@ Wiederherstellen:
 - Pläne, die in der Sicherung gerade berechnet wurden, sind danach angehalten (wie nach einem Neustart).
 - Vorher werden die bisherigen Daten als Sicherung mit demselben Passwort in den Datenordner geschrieben
   (`dispofold.backup.auto-dir`, im Desktop-Programm `daten/vollsicherungen/`), Name
-  `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>-vor-Wiederherstellen.dfsicherung`. Der Server-Container hat keinen
+  `Dispofold-Sicherung-<JJJJ-MM-TT-HHMM>Z-vor-Wiederherstellen.dfsicherung`. Der Server-Container hat keinen
   beschreibbaren Datenordner: dort gibt es diese Sicherung nicht (`autoBackup: null`), die Oberfläche verlangt
   vorher den Download einer Sicherung. Nach einem gelungenen Wiederherstellen
   behält das Programm von diesen Sicherungen die eben angelegte und die vier zuletzt geänderten früheren (nach
   Änderungszeit) und löscht die übrigen. Dazu zählt jede gewöhnliche Datei,
-  deren Name dem Muster `Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen(-n).dfsicherung` folgt, auch eine,
+  deren Name dem Muster `Dispofold-Sicherung-JJJJ-MM-TT-HHMMZ-vor-Wiederherstellen(-n).dfsicherung` folgt (bis 0.82.0 ohne `Z`), auch eine,
   die jemand selbst so genannt hat; dieses Muster ist reserviert. Andere Dateien (etwa heruntergeladene Sicherungen
   ohne `-vor-Wiederherstellen`) und Verknüpfungen bleiben. Das Löschen geschieht so gut es geht: was sich nicht
   löschen lässt, bleibt liegen (dann auch mehr als 5) und steht im Protokoll. Scheitert das Wiederherstellen, bleiben

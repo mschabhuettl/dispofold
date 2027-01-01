@@ -301,6 +301,7 @@ dessen Parameter), `desktop.update.rolledBack` (`version`), `desktop.version.dam
 `desktop.launcher.error` (`type`), `desktop.lock.unsupported`,
 `desktop.translocated`, `desktop.dataFolder.unsafe`, `desktop.version.dataNewer` (`version`, `lastStarted`),
 `desktop.version.dataNewerPackage` (`version`, `lastStarted`, `command`: die erste Zeile von `PACKAGE_MANAGER`),
+`desktop.version.formatNewer` (`version`, `found`: was die App gefunden hat und bis wohin sie es kennt),
 `desktop.app.startFailed` (`version`), `desktop.app.crashed` (`version`, `code`).
 
 ### Passwort und Datenbank
@@ -332,7 +333,7 @@ Sichern, Wiederherstellen, den Test einer Wiederherstellung und den Umzug auf ei
 | Quelle | Ziel |
 |---|---|
 | App (Quarkus) | Die App schreibt selbst nach `daten/logs/app-<version>.log` (`quarkus.log.file.*`, vom Launcher in `ProcessRunner.logProperties` gesetzt; die Konsole ist aus). Rotation nach Größe: 10 MB, dazu 4 ältere Dateien (`.1` bis `.4`), nicht beim Start. Alles, was die JVM und `DesktopMain` vor dem Start von Quarkus an stderr schreiben (gescheiterter Start, Passwort, Passwortwechsel, Absturz), hängt der Launcher an `app-<version>.stderr.log`. Format wie im Server-Build (`quarkus.log.console.format`) |
-| App, Standardausgabe | nur die `ready`-Zeile für den Launcher; andere Zeilen verwirft er (`app stdout: line ignored` auf seiner stderr) |
+| App, Standardausgabe | nur die `ready`-Zeile für den Launcher, oder `{"type":"newerData","found"}`, wenn die App Daten einer neueren Version ablehnt (`StoredVersionCheck`, `found`: was sie gefunden hat, für die Meldung `desktop.version.formatNewer`); andere Zeilen verwirft er (`app stdout: line ignored` auf seiner stderr) |
 | Launcher (`--shell`) | stdout ist das Zeilenprotokoll, `System.out` ist auf stderr umgelenkt. Seine stderr erbt das Programmfenster |
 | Programmfenster | stderr mit dem Präfix `[window]`. Unter Windows ist das Release-Build eine GUI-Anwendung (`windows_subsystem = "windows"`) ohne Konsole, die Ausgabe geht verloren. Unter Linux und macOS sieht man sie beim Start im Terminal |
 | `--change-password` | Dialoge, ohne Bildschirm stderr und Konsole (`SystemUi`); die Meldungen stehen in `daten/logs/app-<version>.stderr.log` |

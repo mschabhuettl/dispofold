@@ -294,17 +294,31 @@ Datenbank starten. Schritt für Schritt:
 Eingaben, die nach der Sicherung gemacht wurden, fehlen danach.
 
 **Schutz beim Start (ab 0.82.0):** Findet das Backend beim Start Stammdaten oder einen letzten Import mit einer
-höheren Version des [Datenformats](datenformat.md), als es kennt, startet es nicht und ändert an den Daten nichts. Im
+höheren Version des [Datenformats](datenformat.md), als es kennt, startet es nicht und ändert an den Daten nichts. Ab
+0.83.0 gilt das für alles in der Datenbank, das eine eigene Version trägt (Tabelle unten). Im
 Protokoll steht `startup.dataNewer` mit der gefundenen Version und den Versionen, die dieses Programm kennt; der
 Container startet dabei immer wieder neu. Dann `TAG` wieder auf die neuere Version setzen, oder die Sicherung von vor
 dem Update einspielen (Schritte oben).
+
+| Gespeichert | Version | Höher als bekannt |
+|---|---|---|
+| Stammdaten, letzter Import | Datensatz, 2 bis 4 | kein Start (ab 0.82.0) |
+| Regeln | Stand der Gewichte | kein Start (ab 0.83.0): jedes Speichern schriebe den eigenen Stand darüber |
+| Pläne | 1 | kein Start (ab 0.83.0): jede Änderung am Plan schriebe Version 1 |
+| Einstellungen einer Erweiterung | Stand der Einstellungen | kein Start (ab 0.83.0), auch wenn sie ausgeschaltet ist. Die einer Erweiterung, die dieses Programm nicht hat, bleiben liegen und hindern nicht |
+| Geladene Korrekturdatei | 1 bis 2 | kein Start (ab 0.83.0): die Seiten, die sie lesen, scheiterten |
+| Angewendete Korrekturen im Stand des Imports | Korrekturdatei | startet: der Import übernimmt den Abschnitt ungeprüft von der Quelle, und Dispofold schreibt ihn nicht um |
+| Monate, Historie, Zähler der Ids | keine | über die Version der Datenbank (Flyway) abgedeckt |
+
+Eine Vollsicherung liegt nicht in der Datenbank: Ist sie neuer, lehnen Prüfen und Wiederherstellen sie mit
+`backup.newer` ab. Dasselbe gilt ab 0.83.0 für eine Sicherung, deren Inhalt der Start ablehnen würde.
 
 Der Schutz ersetzt die Sicherung nicht:
 
 - Versionen bis 0.81.0 haben ihn nicht. 0.80.0 startet auf Daten, die 0.81.0 mit Bedarf am Folgetag gespeichert hat,
   nimmt Änderungen der Stammdaten ungeprüft an und verliert dabei die Kennzeichnung `nextDay`. Ist das schon
   passiert, hilft nur eine Sicherung von vorher.
-- Er greift nur, wenn die Version des Datensatzes höher ist als bekannt. Hat die neuere Version auch die Tabellen der
+- Er greift nur, wenn eine dieser Versionen höher ist als bekannt. Hat die neuere Version auch die Tabellen der
   Datenbank geändert, bricht der Start schon davor ab (`Detected applied migration not resolved locally`); die Abhilfe
   ist dieselbe. Trifft beides nicht zu, startet die alte Version.
 
@@ -498,7 +512,7 @@ Passwort mit zerlegten Zeichen (etwa `e` und ein eigener Akzent) erstellt wurde,
 zusammengesetzten (`é`). Das Desktop-Programm sichert vor dem Wiederherstellen die bisherigen Daten mit demselben
 Passwort nach `daten/vollsicherungen/`. Nach einem gelungenen Wiederherstellen behält es dort von diesen
 Sicherungen die eben angelegte und die vier zuletzt geänderten früheren und löscht die übrigen. Dazu zählt jede Datei mit dem reservierten Namensmuster
-`Dispofold-Sicherung-JJJJ-MM-TT-HHMM-vor-Wiederherstellen(-n).dfsicherung`, auch eine selbst so genannte; andere
+`Dispofold-Sicherung-JJJJ-MM-TT-HHMMZ-vor-Wiederherstellen(-n).dfsicherung`, auch eine selbst so genannte und die bis 0.82.0 ohne `Z`; andere
 Dateien bleiben. Was sich nicht löschen lässt, bleibt liegen und steht im Protokoll; scheitert das Wiederherstellen, bleiben alle. Ist dafür kein Platz, lehnt es mit `backup.noSpace` ab, bevor sich etwas ändert. Enthält das Passwort einer Datei, die nicht Dispofold geschrieben hat, ein Zeichen, das Unicode 15.0 nicht
 vergibt, lehnt das Wiederherstellen ab (`backup.passwordInvalid`), bevor sich etwas ändert: Die Sicherung der
 bisherigen Daten wäre damit nicht dauerhaft lesbar. Prüfen lässt sich eine solche Datei.
@@ -846,8 +860,12 @@ Systeme.
   Kopie ersetzen, starten. Kam die neue Version mit einem neuen Setup, ZIP, Paket oder dmg, vorher auch die vorige
   Version davon wieder installieren, denn eine neuere mitgelieferte Version gewinnt. Eingaben seit der Kopie fehlen
   danach. Vor einem Update deshalb beide Ordner kopieren. Ab 0.82.0 startet das Programm nicht auf einer Datenbank,
-  deren Daten eine neuere Version in einem neueren Datenformat gespeichert hat; im Protokoll steht dann
-  `startup.dataNewer`. Dann die neuere Version starten oder die Kopie von vor dem Update einsetzen.
+  deren Daten eine neuere Version in einem neueren Datenformat gespeichert hat. Ab 0.83.0 sagt das ein Fenster
+  („Dispofold … kann diese Daten nicht öffnen“) und nennt das gefundene und das bekannte Format; 0.82.0 zeigt nur, dass
+  der Start gescheitert ist, und nennt das Protokoll, in dem `startup.dataNewer` steht. Die Daten bleiben unverändert. Dann die
+  neuere Version installieren oder die Kopie von vor dem Update einsetzen. Gibt es nur eine Vollsicherung
+  (`.dfsicherung`) von vorher: `daten` und `versionen` umbenennen, das Programm starten und sie in den neuen, leeren Daten
+  wiederherstellen.
 
 ### Sicherung und Wiederherstellung
 

@@ -86,9 +86,9 @@ def json_diff(a, b, path: str, found: list) -> None:
         for k in keys:
             name = f"{path}.{key_name(k, keys)}"
             if k not in a:
-                found.append(f"{name}: nur bei Dispofold")
-            elif k not in b:
                 found.append(f"{name}: nur bei sp5_export.py")
+            elif k not in b:
+                found.append(f"{name}: nur bei Dispofold")
             else:
                 json_diff(a[k], b[k], name, found)
     elif isinstance(a, list):

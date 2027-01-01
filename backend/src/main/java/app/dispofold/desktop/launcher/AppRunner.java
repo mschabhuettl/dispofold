@@ -27,6 +27,12 @@ interface AppRunner {
         /** The checked ready line ({@code port}, {@code pid}, {@code nonce}, {@code proof}) after awaitReady. */
         Map<String, Object> readyLine();
 
+        /**
+         * What of the data the ended app named as stored by a newer version and did not start on (German, for the
+         * message); null for any other end.
+         */
+        String newerData();
+
         /** Waits for the exit and returns the exit code. */
         int waitFor();
 

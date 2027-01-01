@@ -37,10 +37,9 @@ export function duration(millis) {
   return `${Math.floor(whole / 60)} min ${whole % 60} s`;
 }
 
-const two = (n) => String(n).padStart(2, '0');
-/** The file name of a new backup when the server names none: as the server's, at the time given. */
+/** The file name of a new backup when the server names none: as the server's (UTC, marked Z), at the time given. */
 export const backupFileName = (at = new Date()) =>
-  `Dispofold-Sicherung-${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}.dfsicherung`;
+  `Dispofold-Sicherung-${at.toISOString().slice(0, 16).replace('T', '-').replace(':', '')}Z.dfsicherung`;
 
 /** The rows per table of a checked backup as [table, rows], by table name. */
 export const tableRows = (result) => Object.entries(result?.tables ?? {}).sort(([a], [b]) => a.localeCompare(b));
