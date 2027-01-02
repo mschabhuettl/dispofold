@@ -25,8 +25,14 @@ CORRECTIONS = {
 print(f"""Dispofold {version}: Fremdkomponenten und ihre Lizenzen
 
 Erzeugt aus den Stücklisten (SBOM, CycloneDX) dieses Release, mit den Angaben der Hersteller in den Paketen. Mehrere
-Lizenzen stehen so da, wie das Paket sie nennt (meist zur Wahl). Nicht in dieser Liste: die Java-Laufzeit, die
-Rust-Crates des Programmfensters, Schriften, Icons und die Basis-Images; sie stehen in THIRD_PARTY.md.""")
+Lizenzen stehen so da, wie das Paket sie nennt (meist zur Wahl). Die Java-Bibliotheken sind die des Pakets für Linux
+x86_64; für andere Systeme kann die native Bibliothek von brotli4j eine andere sein. Nicht in dieser Liste: die
+Java-Laufzeit, die Rust-Crates des Programmfensters, Schriften, Icons, die Bibliotheken im AppImage und die
+Basis-Images; sie stehen in THIRD_PARTY.md.
+
+Nicht einzeln aufgeführt sind Teile, die in einer Bibliothek stecken: FastDoubleParser und Schubfach in jackson-core,
+SCRAM und stringprep in postgresql (ihre Lizenztexte liegen in der JAR-Datei unter META-INF), JCTools in netty-common
+(Apache-2.0, in der JAR-Datei nur als POM genannt).""")
 for title, file in zip(("Java-Bibliotheken", "npm-Pakete der Oberfläche"), files):
     bom = json.load(open(file, encoding="utf-8"))
     if bom["metadata"]["component"]["version"] != version or not bom["components"]:

@@ -65,10 +65,9 @@ kommerzielle Testversionen und dürfen nicht verwendet werden, ebenso die Stufen
 ## Java-Bibliotheken der Anwendung
 
 Neben den oben genannten liefert die Anwendung (Images, Desktop-Pakete, Update-Paket) rund 200 Java-Bibliotheken
-aus, die Quarkus, Timefold und Apache POI mitbringen. Die vollständige Liste mit den Lizenzangaben der Maven-POMs
-erzeugt `cd backend && ./mvnw -q org.codehaus.mojo:license-maven-plugin:2.4.0:add-third-party
--Dlicense.excludedScopes=test,provided,system` in `target/generated-sources/license/THIRD-PARTY.txt`. Stand
-0.13.0 stehen alle unter Apache 2.0 außer:
+aus, die Quarkus, Timefold und Apache POI mitbringen. Die vollständige Liste mit Versionen und Lizenzen wird je
+Release erzeugt (`scripts/release/sbom.sh`), siehe `Dispofold-<version>-third-party-licenses.txt` beim Release. Alle
+stehen unter Apache 2.0 außer den folgenden und den oben genannten (H2, PostgreSQL JDBC-Treiber):
 
 | Bibliothek | Version | Lizenz |
 |---|---|---|
