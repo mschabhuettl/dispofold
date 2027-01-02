@@ -453,7 +453,7 @@ Passwort lesbar, aber erst nach dem ersten geprüften Block verwendet; UTF-16, U
 
 - Genau diese Felder, jedes einmal (doppelte Namen machen die Datei ungültig), die Reihenfolge ist frei.
 - `version`, `iterations`, `blockSize` und die Zeilenzahlen sind ganze Zahlen ohne Nachkommastellen.
-- `version`: eine ganze Zahl ab 1 mit höchstens 1000 Ziffern; jede größer als 2 ist neuer (auch 2147483648 oder
+- `version`: eine ganze Zahl ab 1 mit höchstens 1000 Ziffern; jede größer als 3 ist neuer (auch 2147483648 oder
   eine noch längere), 0, negative Zahlen, Zahlen mit Nachkommastellen oder Exponent (`2.0`, `2e0`) oder mehr
   Ziffern und Text sind ungültig.
 - Zeilenzahlen: 0 bis 9 223 372 036 854 775 807 (vorzeichenbehaftet 64 Bit, nicht negativ).
@@ -469,7 +469,7 @@ Passwort lesbar, aber erst nach dem ersten geprüften Block verwendet; UTF-16, U
 - Gelesen wird nur mit 600 000 bis 2 000 000 Iterationen (geschrieben werden 600 000), Salz 16 Byte, Präfix 8 Byte,
   Prüfwert 32 Byte und Blockgröße 1 048 576. Base64 nach RFC 4648 mit Auffüllung (`=`); ohne sie ist der Wert
   ungültig. Salz und Präfix sind je Datei neu und zufällig.
-- Ist `version` größer als 2 oder `schema` neuer als die Datenbank des Programms, wird die Sicherung schon vor
+- Ist `version` größer als 3 oder `schema` neuer als die Datenbank des Programms, wird die Sicherung schon vor
   der Frage nach dem Passwort abgelehnt (`backup.newer`, mit `program`, falls es dem Muster oben entspricht, sonst
   `?`).
 - „Die rohen Bytes von `manifest.json`“ (unten) sind der entpackte Inhalt dieses Eintrags, so wie er in der Datei
