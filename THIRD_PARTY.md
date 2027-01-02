@@ -89,8 +89,15 @@ erzeugt `cd backend && ./mvnw -q org.codehaus.mojo:license-maven-plugin:2.4.0:ad
 
 Die Release-Archive und Registries enthalten fertige Images. Damit werden neben dem eigenen Code auch die
 Basis-Images weitergegeben: Eclipse Temurin JRE (Backend), nginx (Frontend) und PostgreSQL
-(Datenbank, nur im Archiv), jeweils mit den Paketen ihrer Linux-Distribution. Deren Lizenztexte liegen in den
-Images selbst (z. B. `/usr/share/doc`, `/usr/share/licenses`, `/opt/java/openjdk/legal`).
+(Datenbank, nur im Archiv), jeweils mit Paketen von Alpine Linux. Darunter sind Pakete unter GPL 2.0 (z. B. BusyBox
+und apk-tools) und unter GPL 3.0 oder später (z. B. GnuPG und coreutils im Backend, bash in der Datenbank).
+
+Die Lizenztexte dieser Pakete liegen nicht in den Images. Welches Paket unter welcher Lizenz steht, sagt in jedem
+Image die Paketdatenbank `/lib/apk/db/installed` (Felder `P` Paket, `V` Version, `L` Lizenz, `c` Commit der
+Bauanleitung); die Bauanleitungen mit den Adressen der Quelltexte und den Patches stehen in
+<https://gitlab.alpinelinux.org/alpine/aports>. Lizenztexte liegen nur für die Java-Laufzeit
+(`/opt/java/openjdk/legal` im Backend) und für nginx mit seinen Modulen (`/usr/share/licenses/nginx*/COPYRIGHT` im
+Frontend, diese Pakete kommen von nginx.org) bei.
 
 ## Rust-Crates des Programmfensters
 
