@@ -57,7 +57,8 @@ const saved = [];
 const external = [];
 const work = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'shots-'));
 
-const browser = await launchBrowser();
+// without the flag Chromium redraws only the parts that changed, and the edges next to them differ by a shade now and then
+const browser = await launchBrowser(['--disable-partial-raster']);
 
 /** A context that blocks requests to other hosts, answers every question of the page with OK and starts in the given month (null: as a
  * fresh browser does). */
@@ -227,10 +228,13 @@ async function serverPhase() {
 
   // Erste Schritte and Schnellstart 1: the login page, then with the message after a wrong password
   await fresh.goto(`${base}/login.html`);
+  // the page puts the focus there with its first frame: wait for it, else its ring may come back after quiet()
+  await fresh.locator('#j_username:focus').waitFor();
   await clip(fresh, 'anmelden', ['main.center-box']);
   await mark(fresh, [['#j_username', 1], ['#j_password', 2], ['button[type=submit]', 3]]);
   await shot(fresh, 'schnellstart-01-anmelden');
   await fresh.goto(`${base}/login.html?error=1`);
+  await fresh.locator('#j_username:focus').waitFor();
   await clip(fresh, 'anmelden-fehler', ['main.center-box']);
   await login(fresh, base, user, password);
 
@@ -557,6 +561,14 @@ async function serverPhase() {
   for (const dark of [false, true]) {
     await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' });
     await open(page, base, 'plan', 'table.roster');
+    // in the dark the text of a select stands a pixel higher or lower from run to run: laid out anew, always the same
+    if (dark) {
+      await page.evaluate(() => document.querySelectorAll('select').forEach((e) => {
+        e.style.display = 'none';
+        e.getBoundingClientRect();
+        e.style.display = '';
+      }));
+    }
     await shot(page, dark ? 'dienstplan-dunkel' : 'dienstplan');
   }
   await page.emulateMedia({ colorScheme: 'light' });
