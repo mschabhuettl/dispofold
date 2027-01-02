@@ -39,7 +39,7 @@ Dispofold steht unter `AGPL-3.0-only`. Die Lizenzen unten sind damit vereinbar:
 | Timefold Solver Community Edition | 2.8.0 | Apache 2.0 | Solver |
 | Apache POI | 5.4.1 | Apache 2.0 | Excel-Export |
 | H2 Database | über Quarkus | MPL 2.0 oder EPL 1.0 | verschlüsselte Datenbank der Desktop-Version |
-| Eclipse Temurin JDK 21 (über jlink, für Linux, Windows und macOS) | 21.0.13+9 | GPL 2.0 mit Classpath Exception | mitgelieferte Java-Laufzeit der Desktop-Version (`runtime/`); Lizenztexte im Ordner `legal/` der Laufzeit |
+| Eclipse Temurin JDK 21 (über jlink, für Linux, Windows und macOS) | 21.0.13+9 | GPL 2.0 mit Classpath Exception | mitgelieferte Java-Laufzeit der Desktop-Version (`runtime/`); Lizenztexte im Ordner `legal/` der Laufzeit. Ausnahme Flatpak: dort entsteht die Laufzeit aus dem OpenJDK 21 der Erweiterung `org.freedesktop.Sdk.Extension.openjdk21`, unter derselben Lizenz |
 | Tauri und die Rust-Crates des Programmfensters | siehe unten | siehe unten | Programmfenster der Desktop-Version (`desktop-shell/`) |
 | NSIS (Laufzeit des Windows-Setups mit den Plugins System, nsDialogs und StartMenu) | 3 | zlib-Lizenz; LZMA-Entpacker CPL 1.0 mit Ausnahme für das Linken | Windows-Setup |
 | nsis_tauri_utils | über Tauri | MIT oder Apache 2.0 | Windows-Setup |
