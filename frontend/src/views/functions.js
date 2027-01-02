@@ -114,8 +114,7 @@ export async function render(root, ctx) {
 
   /** The gaps of an area, one cell per day: each gap of the day on its own line. */
   function gapLines(c) {
-    // the space keeps the lines apart where they are read or spoken as one text
-    return c.gaps.map((g) => h('span.cell-code', {}, t('functions.gapLine', gapLine(g)), ' '));
+    return c.gaps.map((g) => h('span.cell-code', {}, t('functions.gapLine', gapLine(g))));
   }
 
   /** On screen at most GAP_LINES lines, the rest summarised: the sticky row stays low (the title names every gap). */
@@ -140,7 +139,8 @@ export async function render(root, ctx) {
       'aria-haspopup': open ? 'dialog' : null, 'aria-disabled': open ? null : 'true', tabindex: '-1',
       'data-cell': `gaps|${row.area.id}|${day.date}`, 'data-r': String(r), 'data-c': String(col),
       onclick: (e) => { if (open && editable()) openGap(e.currentTarget, row.area, c, day); } },
-    c.kind === 'gaps' ? shortGapLines(c) : '');
+    // the spaces keep the lines apart where they are read or spoken as one text
+    c.kind === 'gaps' ? shortGapLines(c).flatMap((line) => [line, ' ']) : '');
   }
 
   function positionRow(row, r, days) {
