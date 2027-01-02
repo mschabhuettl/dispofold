@@ -107,6 +107,20 @@ stehen unter Apache 2.0 außer den folgenden und den oben genannten (H2, Postgre
 | SLF4J API | 2.0.18 | MIT |
 | JBoss Transaction SPI | 8.0.0.Final | LGPL 2.1 oder später (das POM nennt "Public Domain"; maßgeblich sind die Köpfe der Quelldateien, eine davon, `ImportedTransaction`, nennt nur die Version 2.1) |
 
+## Quellcode
+
+Quelltexte der Bestandteile unter MPL, LGPL und GPL mit Classpath Exception, die Dispofold unverändert verwendet:
+
+- H2 Database: <https://github.com/h2database/h2database>
+- SmallRye JDK Classfile API Backport: <https://github.com/smallrye/jdk-classfile-backport>
+- JBoss Transaction SPI: <https://repo.maven.apache.org/maven2/org/jboss/jboss-transaction-spi/8.0.0.Final/>
+  (`-sources.jar`)
+- Eclipse Temurin 21.0.13+9: <https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13%2B9>
+  (`OpenJDK21U-jdk-sources_21.0.13_9.tar.gz`)
+- Crates unter MPL 2.0: `cssparser` und `cssparser-macros` <https://github.com/servo/rust-cssparser>, `selectors`
+  <https://github.com/servo/stylo>, `dtoa-short` <https://github.com/upsuper/dtoa-short>, `option-ext`
+  <https://github.com/soc/option-ext>
+
 ## Weitergabe als Images
 
 Die Release-Archive und Registries enthalten fertige Images. Damit werden neben dem eigenen Code auch die
