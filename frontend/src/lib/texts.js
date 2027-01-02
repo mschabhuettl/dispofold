@@ -1807,7 +1807,7 @@ export const TEXTS = {
   'settings.file.label': 'Update-Paket',
   'settings.file.install': 'Update einspielen',
   'settings.file.missing': 'Bitte eine Datei wählen',
-  'settings.file.confirm': 'Update aus „{name}“ einspielen? Dispofold startet danach neu.',
+  'settings.file.confirm': 'Update aus „{name}“ einspielen? Dispofold sichert vorher die Daten und startet danach neu.',
   'extensions.title': 'Erweiterungen',
   'extensions.none': 'Dieses Programm enthält keine Erweiterungen.',
   'extensions.version': 'Version {version}',
