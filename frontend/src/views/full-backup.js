@@ -4,7 +4,7 @@
 // thing at a time: while one runs the buttons wait. Progress is the time running, never a percentage (no step of the
 // server is known in advance). Planners only (the route); docs/api.md, "Vollsicherung".
 import { ApiError } from '../lib/api.js';
-import { DownloadError, downloadSaved, h, saveBlob } from '../lib/dom.js';
+import { DownloadError, downloadSaved, h, keyboardBack, saveBlob } from '../lib/dom.js';
 import { MAX_FILE, MIN_PASSWORD, createdText, duration, isPackageCopy, passwordProblem, restoreOutcome, sizeText, tableRows, tooLong } from '../lib/full-backup.js';
 import { t } from '../lib/texts.js';
 
@@ -38,6 +38,7 @@ export async function render(root, ctx) {
   /** Runs one action with the running time in status; the other buttons wait meanwhile. */
   async function run(status, runningText, action) {
     running = true;
+    const back = keyboardBack(buttons.find((b) => b === document.activeElement));
     buttons.forEach((b) => { b.disabled = true; });
     fields.forEach((f) => { f.disabled = true; });
     const started = Date.now();
@@ -56,6 +57,7 @@ export async function render(root, ctx) {
       running = false;
       buttons.forEach((b) => { b.disabled = Boolean(b.dataset.off); });
       fields.forEach((f) => { f.disabled = false; });
+      back();
     }
   }
   const button = (label, onclick, primary = false, id = null) => {

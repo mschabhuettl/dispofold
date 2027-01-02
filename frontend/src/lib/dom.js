@@ -63,6 +63,15 @@ export const fmt = {
   pct: (v) => (v == null ? '–' : `${Math.round(v * 100)} %`),
 };
 
+/**
+ * A button is switched off while its action runs, and a switched off button loses the keyboard. Called before, this
+ * returns what gives it back afterwards, once the button is on again and unless something else has the keyboard by then.
+ */
+export function keyboardBack(button) {
+  const had = button && document.activeElement === button;
+  return () => { if (had && !button.disabled && document.activeElement === document.body) button.focus(); };
+}
+
 /** Runs an async action, shows errors as toast. Returns the result or undefined on error. */
 export async function guarded(action, successMessage) {
   try {

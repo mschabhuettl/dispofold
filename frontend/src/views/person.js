@@ -111,6 +111,7 @@ function sourceSection(root, ctx, dataset, person) {
     ctx.invalidateDataset();
     root.replaceChildren();
     await render(root, ctx, [person.id]);
+    root.querySelector('#f-excluded')?.focus(); // the switch is a new one: the keyboard stays on it
   };
   const problems = h('div.form-problems', { 'aria-live': 'polite' });
   const box = h('input', { id: 'f-excluded', type: 'checkbox', checked: Boolean(person.excludedFrom), onchange: async () => {
@@ -398,7 +399,12 @@ function editor(root, ctx, initial, personId, rules) {
     const extra = h('div', {});
     const lineItem = (line) => h('li', { 'data-exception': line.target }, line.text, ' ',
       h('button.btn-link', { type: 'button', 'aria-label': t('masterdata.restriction.removeLabel', { text: line.text }),
-        onclick: () => { local = local.filter((r) => !line.rows.includes(r)); drawExceptions(); } }, t('masterdata.remove')));
+        onclick: () => {
+          local = local.filter((r) => !line.rows.includes(r));
+          drawExceptions();
+          // the button went with its line: the keyboard goes on at the area's choice, else where an exception is added
+          form.querySelector(line.areaId ? `#f-area-${CSS.escape(line.areaId)}` : '#f-target').focus();
+        } }, t('masterdata.remove')));
     const drawExceptions = () => {
       const areas = chosen();
       const lines = exceptionLines(local, key, shifts, CATEGORY_NAMES, areas);
@@ -450,7 +456,7 @@ function editor(root, ctx, initial, personId, rules) {
     mixEditor(dataset, values.shiftMix, rules?.nightDistribution, base != null && neverNightShifts(dataset, base, ctx.month, rules)),
     usualEditor(values.usualLengths ?? []), restrictionsBlock, familyEditor(values.familyRules ?? []),
     h('div.toolbar', { style: wide }, h('button.btn.btn-primary', { type: 'submit' }, t('common.save')),
-      h('button.btn.btn-secondary', { type: 'button', onclick: () => (key == null ? toList() : cancel()) }, t('common.cancel')),
+      h('button.btn.btn-secondary', { type: 'button', 'data-control': 'cancel', onclick: () => (key == null ? toList() : cancel()) }, t('common.cancel')),
       base && h('button.btn.btn-secondary', { type: 'button', onclick: remove }, t('people.remove'))),
     h('div.form-problems', { 'aria-live': 'polite', style: wide }));
     // the area shares and the exceptions follow the chosen areas
@@ -473,6 +479,7 @@ function editor(root, ctx, initial, personId, rules) {
       rebase();
     }
     draw();
+    form.querySelector('[data-control="cancel"]').focus(); // the form is a new one: the keyboard stays on its button
   }
 
   /** To the list, what is in the form is given up or gone. */
@@ -541,6 +548,8 @@ function editor(root, ctx, initial, personId, rules) {
     ctx.invalidateDataset();
     root.replaceChildren();
     await render(root, ctx, [key]);
+    // the page is a new one: the keyboard stays on the button
+    if (document.activeElement === document.body) root.querySelector('#person-form button[type=submit]')?.focus();
     return undefined;
   }
 

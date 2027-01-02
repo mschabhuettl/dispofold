@@ -1,7 +1,7 @@
 // Einstellungen → Updates. Everywhere: the version and whether to show what is new after an update. In the desktop
 // program also edition and data folder; update source, check on start, check now, install, update from a file.
 import { installAndRestart, mayInstall } from '../lib/desktop.js';
-import { append, ask, guarded, h } from '../lib/dom.js';
+import { append, ask, guarded, h, keyboardBack } from '../lib/dom.js';
 import { updateProblem } from '../lib/codes.js';
 import { info as help } from '../lib/info.js';
 import { browserStorage } from '../lib/planning-values.js';
@@ -73,8 +73,12 @@ export async function render(root, ctx) {
   const button = (label, fn, cls = 'btn-secondary') => {
     const b = h(`button.btn.${cls}`, { type: 'button' }, label);
     b.addEventListener('click', async () => {
+      const back = keyboardBack(b);
       b.disabled = true;
-      try { await fn(); } finally { b.disabled = false; }
+      try { await fn(); } finally {
+        b.disabled = false;
+        back();
+      }
     });
     return b;
   };

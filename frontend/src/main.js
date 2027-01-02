@@ -264,6 +264,8 @@ async function render() {
   cleanup = null;
   const own = Object.create(ctx);
   shown = own;
+  const at = document.activeElement;
+  if (main.contains(at)) keyboardFrom = at.closest('.page-tabs, .page-views')?.classList[0] ?? 'page';
   datasetCache.invalidate(); // master data may have changed elsewhere since the last view
   main.replaceChildren(h('p.muted', {}, t('common.loading')));
   document.title = t('app.title', { page: part ? `${route.label}: ${part.label}` : route.label });
@@ -286,11 +288,28 @@ async function render() {
     placeIntro();
     new MutationObserver(placeIntro).observe(container, { childList: true });
     main.replaceChildren(...tabs(route), container);
+    keyboardToPage();
     if (typeof result === 'function') cleanup = result;
   } catch (e) {
     if (token !== renderCount) return;
     main.replaceChildren(...tabs(route), h('h1', {}, route.label), h('p.alert.alert-error', { role: 'alert' }, e.message || String(e)));
+    keyboardToPage();
   }
+}
+
+let keyboardFrom = null; // what had the keyboard on the page that goes: 'page-tabs', 'page-views' or the page itself
+/**
+ * A link or button of the old page goes with it and leaves the keyboard nowhere: it goes on at the same tab, which is
+ * the current one now, or at the title of the new page. A view that puts it somewhere itself does so after this.
+ */
+function keyboardToPage() {
+  const from = keyboardFrom;
+  keyboardFrom = null;
+  if (!from || document.activeElement !== document.body) return;
+  const tab = main.querySelector(`.${from} a[aria-current="page"]`);
+  const title = main.querySelector('h1');
+  if (!tab && title) title.tabIndex = -1;
+  (tab ?? title)?.focus({ preventScroll: true });
 }
 
 /** Tabs of the pages in the group of the route (none for a group of one page), then the views of its tab. */

@@ -47,7 +47,12 @@ export async function render(root, ctx) {
   function draw() {
     const sorted = sortRows(rows, sortKey, ascending);
     const th = (key, label, num, help) => h('th', { class: num ? 'num' : '', scope: 'col', 'aria-sort': sortKey === key ? (ascending ? 'ascending' : 'descending') : 'none' },
-      h('button', { type: 'button', onclick: () => { ascending = sortKey === key ? !ascending : true; sortKey = key; draw(); } },
+      h('button', { type: 'button', 'data-sort': key, onclick: () => {
+        ascending = sortKey === key ? !ascending : true;
+        sortKey = key;
+        draw();
+        tableHost.querySelector(`[data-sort="${key}"]`).focus({ preventScroll: true }); // the keyboard stays on the header
+      } },
         label, sortKey === key ? (ascending ? ' ▲' : ' ▼') : ''), help && info(help, label));
     tableHost.replaceChildren(h('table.data', {},
       h('thead', {}, h('tr', {}, th('name', t('fairness.person'), false), metrics.map((m) => th(m.id, m.label, true, t(`help.figure.${m.id}`))))),
