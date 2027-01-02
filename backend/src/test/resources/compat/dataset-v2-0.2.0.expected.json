@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "nextDayRules": 0,
+  "restingShifts": [],
+  "lists": {
+    "areas": "3 d2b1a774c3d2e94efa33e1769d85b4574099f11d32064e79983f5e4410b84a27",
+    "shifts": "10 4b13bcf6a46aa51bea6a36468aec1da1530907e7b281e7d912f4925bf7d7ffb6",
+    "demand": "14 b4272370b77c2ea7ee0977348a12ca3a626f6d397350f51af795a7055e4d9c3a",
+    "holidays": "26 6ab838e770f2df1f4a483ad511b29137d0d9896cd6b8afea6816ccf6d9594b39",
+    "absenceTypes": "12 092efa3507f60d96a8c9e27d5413ea629d339bf12b261fcfe02e598c5469d253",
+    "people": "20 f38f74fd828aa5bca27dcfdb67ea322460bbf94c2323a4234b0c02a0e5776c4a",
+    "restrictions": "25 9a8a7793df001fcb86c65cf6b4bb8372a984e85e8b55816b07d22788ccd7c785",
+    "history": "228 0dc8ec8f7c1a1925a97888f60a6c3a6be6d6f689895ed167600e95e9a3c06600"
+  },
+  "periods": {
+    "2027-01": {
+      "absences": "51 3fc29a81643c308f284b0d401c015001b7dac1088fd8417820f25920570ac38d",
+      "wishes": "32 35f099a5b52ed11939085a9e8c3441012a1e597b3eca618634d35d1fc1b4ae83",
+      "fixed": "2 88a8d620c763ed034b74b70679ba4bae2bc6f886c515ce93e8f0e9bc4e6636a3",
+      "previousDuties": "79 f3571fc31c66cee5f0192ab38d80d0c139bf0808b5394085940f17577482a9fa"
+    },
+    "2027-02": {
+      "absences": "5 4519a4590131d64d4a4f37c78af09ea99dbdb014f6bb0011789efb663f1aeb8a",
+      "wishes": "1 54a371ffa5ff4194dd0635a82667cc7a66812385467fbe0dc1181e99643beb25",
+      "fixed": "0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "previousDuties": "0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}
