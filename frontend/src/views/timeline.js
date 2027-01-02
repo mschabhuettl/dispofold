@@ -97,8 +97,10 @@ export async function render(root, ctx, [linkArea, linkDate] = []) {
       const name = p ? personName(p) : d.personId;
       const note = d.previous ? t('timeline.note.previous') : d.pinned ? t('timeline.note.pinned') : '';
       rows.set(d.personId, Math.min(rows.get(d.personId) ?? Infinity, d.start));
-      events.push({ id: `${d.personId}|${d.date}`, resourceId: d.personId, name: s.code, start: d.start, end: d.end, ...eventColors(s.color),
-        tooltip: escapeHtml(t('timeline.tooltip', { name, code: s.code, shift: s.name, from: s.start.slice(0, 5), to: s.end.slice(0, 5), note })) });
+      const [from, to] = [s.start.slice(0, 5), s.end.slice(0, 5)];
+      events.push({ id: `${d.personId}|${d.date}`, resourceId: d.personId, name: escapeHtml(s.code), start: d.start, end: d.end, ...eventColors(s.color),
+        label: t('timeline.duty', { name, code: s.code, day: dayLabel(d.date), from, to }),
+        tooltip: escapeHtml(t('timeline.tooltip', { name, code: s.code, shift: s.name, from, to, note })) });
     }
     const resources = [...rows.entries()].sort((x, y) => x[1] - y[1]).map(([id]) => {
       const p = people.get(id);

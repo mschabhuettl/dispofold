@@ -15,15 +15,16 @@ Zwei Prüfungen laufen in einem Browser (Chromium) mit den Demodaten, ohne echte
   mit Strg+Z zurücknehmen, tauschen, eine Lücke ansehen, von einem Fund unter **Prüfen** zur Person, dazu Fairness,
   Eingaben, Stammdaten, das Formular einer Person, Dateien, Sicherung, Updates und Erweiterungen. An jeder Station, an
   der die Prüfung vorbeikommt, muss die Tastatur auf etwas Sichtbarem stehen, mit Rahmen und nicht unter einer Meldung.
+  In der Zeitachse muss der Name jedes Dienstes Person, Schicht, Tag und Uhrzeit nennen.
 
 ## Was nicht in Ordnung ist
 
 - **Zeitachse:** Die Ansicht kommt aus einer fremden Bibliothek. Ihr Raster hat Rollen, zu denen die Dienste darin nicht
-  passen; axe meldet das als kritisch (`aria-required-children`). Der Name eines Dienstes für Bildschirmleser nennt
-  Schicht, Beginn und Dauer, aber nicht die Person. Der Fund steht mit Begründung in der Liste der bekannten Funde, weil
-  das Raster nicht aus Dispofold kommt. Die Ansichten **Nach Personen** und **Funktionen** zeigen die Dienste ohne dieses
-  Raster. An den Hersteller der Bibliothek ist nichts gemeldet; ob das geschieht, entscheidet der Eigentümer von
-  Dispofold.
+  passen; axe meldet das als kritisch (`aria-required-children`). Der Fund steht mit Begründung in der Liste der bekannten
+  Funde, weil das Raster nicht aus Dispofold kommt. Der Name eines Dienstes für Bildschirmleser nennt Person, Schicht, Tag
+  und Uhrzeit, etwa „Müller Anna, Dienst A4, Sa 02.01., 22:00 bis 06:00“. Die Ansichten **Nach Personen** und
+  **Funktionen** zeigen die Dienste ohne dieses Raster. An den Hersteller der Bibliothek ist nichts gemeldet; ob das
+  geschieht, entscheidet der Eigentümer von Dispofold.
 - **Rückgängig mit Zeitgrenze:** Eine Meldung mit **Rückgängig** verschwindet nach zehn Sekunden, außer die Tastatur
   steht gerade auf ihrem Knopf. Im Dienstplan nimmt Strg+Z (macOS: Cmd+Z) die letzte Änderung auch danach zurück. Unter
   **Eingaben** gibt es das nicht: Dort entfernt man den Eintrag wieder oder trägt ihn neu ein.

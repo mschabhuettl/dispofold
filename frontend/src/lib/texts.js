@@ -1015,6 +1015,7 @@ export const TEXTS = {
   'timeline.after': '{day} liegt nach dem Monat. Für diesen Tag steht hier nur, was am {last} beginnt oder als Bedarf zu ihm gehört und bis dahin reicht.',
   'timeline.note.previous': ' (Vormonat)',
   'timeline.note.pinned': ' (fixiert)',
+  'timeline.duty': '{name}, Dienst {code}, {day}, {from} bis {to}',
   'timeline.tooltip': '{name}: {code} {shift}, {from}-{to}{note}',
   'timeline.gaps.caption': 'Lücken im Zeitraum',
   'timeline.gaps.from': 'Von',

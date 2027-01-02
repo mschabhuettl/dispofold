@@ -1,10 +1,10 @@
 // Playwright check of the work with the keyboard alone (no click, no focus set by the script): log in, plan, change a
 // duty, undo it with Ctrl+Z, swap, enter an absence, the dialogs and lists of the Dienstplan, the way from a finding of
 // Prüfen to the person and to the cell, sorting under Fairness, removing an entry of Eingaben, the forms of Stammdaten
-// and of a person, a file under Dateien, an extension switched on. At every stop of the keyboard: something has the
-// focus, it is in the window and not covered, not even in part by the message (toast), and its focus ring shows. Every
-// dialog and list has its role and a name, keeps the keyboard inside, closes with Escape and gives the keyboard back to
-// what opened it.
+// and of a person, a file under Dateien, an extension switched on. At every stop of the keyboard:
+// something has the focus, it is in the window and not covered, not even in part by the message (toast), and its focus
+// ring shows. Every dialog and list has its role and a name, keeps the keyboard inside, closes with Escape and gives the
+// keyboard back to what opened it. Every duty of the Zeitachse has a name with its person, shift, day and times.
 // Demo data of the dev server (mock API), fixed clock.
 //   npm run build && node scripts/check-a11y-keyboard.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
@@ -458,6 +458,31 @@ try {
   await page.keyboard.press('Enter');
   await page.locator('#backup-create-status [role="status"]:not(.backup-running)').waitFor();
   await on('#backup-create', 'the backup is made: the keyboard is back on its button');
+
+  // the Zeitachse: each duty is named after the person of its row, the shift on it, its day and the times of the shift
+  await page.goto(`${base}/#/zeitachse`);
+  for (const mode of ['day', 'week']) {
+    await page.locator('#tl-mode').selectOption(mode);
+    await page.locator('.timeline-host .b-sch-event-wrap').first().waitFor();
+    await settle();
+    const duties = await page.evaluate(async () => {
+      const { shifts } = await (await fetch('/api/dataset')).json();
+      const rows = [...document.querySelectorAll('.timeline-host .b-grid-row')].filter((r) => r.querySelector('.b-grid-cell:not(.b-time-axis-cell)'))
+        .map((r) => ({ person: r.textContent.trim(), box: r.getBoundingClientRect() }));
+      return [...document.querySelectorAll('.timeline-host .b-sch-event-wrap')].map((el) => {
+        const r = el.getBoundingClientRect();
+        const middle = r.top + r.height / 2;
+        const code = el.textContent.trim();
+        return { name: el.getAttribute('aria-label') ?? '', code, person: rows.find(({ box }) => box.top <= middle && middle < box.bottom)?.person,
+          times: shifts.filter((s) => s.code === code).map((s) => `${s.start.slice(0, 5)} bis ${s.end.slice(0, 5)}`) };
+      });
+    });
+    const wrong = duties.filter((d) => !d.person || !d.code
+      || !d.times.some((time) => d.name.startsWith(`${d.person}, Dienst ${d.code}, `) && / \d\d\.\d\d\., /.test(d.name) && d.name.endsWith(`, ${time}`)));
+    check(`Zeitachse, ${mode}: every duty is named with person, shift, day and times`, duties.length > 0 && !wrong.length,
+      `${duties.length} duties, ${wrong.length} wrong, such as "${(wrong[0] ?? duties[0])?.name}" in the row of ${(wrong[0] ?? duties[0])?.person}`);
+    check(`Zeitachse, ${mode}: no two duties have the same name`, new Set(duties.map((d) => d.name)).size === duties.length);
+  }
 
   // the desktop program: a look for updates
   await page.goto(`${await startServer({ MOCK_DESKTOP: '1', MOCK_PLUGINS: '1' })}/#/einstellungen`);
