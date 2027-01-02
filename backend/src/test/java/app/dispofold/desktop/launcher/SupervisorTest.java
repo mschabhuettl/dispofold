@@ -1,6 +1,7 @@
 package app.dispofold.desktop.launcher;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -511,6 +512,64 @@ class SupervisorTest {
             assertThat(backups.map(p -> p.getFileName().toString())).singleElement()
                     .satisfies(n -> assertThat(n).startsWith("vor-1.0.0-"));
         }
+    }
+
+    /** daten/sicherungen that takes no copy: read-only, or a file in its place where that does not stop the user (root). */
+    private void unwritableBackups() throws IOException {
+        Path backups = Files.createDirectories(folders.data().resolve("sicherungen"));
+        backups.toFile().setWritable(false, false);
+        if (Files.isWritable(backups)) {
+            Files.delete(backups);
+            Files.writeString(backups, "");
+        }
+    }
+
+    private void assertNoBackupNoStart(String version) throws IOException {
+        assertThat(ui.events).containsExactly("failed desktop.update.backupFailed");
+        assertThat(ui.params).containsExactly(Map.of("version", version));
+        assertThat(ui.messages).singleElement().satisfies(m -> assertThat(m).contains("Version " + version,
+                "keine Sicherung", "Die Daten sind unverändert", "daten/sicherungen").doesNotContain(tmp.toString()));
+        assertThat(runner.started).isEmpty();
+        assertThat(folders.db().resolve("dispofold.mv.db")).hasContent("data before update");
+    }
+
+    @Test
+    void anUpdateWithoutItsBackupIsNotInstalledAndSaysWhy() throws IOException {
+        VersionState before = state();
+        before.lastStarted = "1.0.0";
+        before.write(folders.stateFile());
+        unwritableBackups();
+        offer("1.1.0");
+        assertThat(supervisor.run("pw")).isEqualTo(1);
+        assertNoBackupNoStart("1.1.0");
+        assertThat(state().trial).isNull();
+        assertThat(state().current).isNull();
+        // the next start opens the version from before the update
+        runner.steps.add(new Step(true, 0, () -> { }));
+        assertThat(supervisor.run("pw")).isZero();
+        assertThat(runner.started).containsExactly("1.0.0");
+    }
+
+    @Test
+    void aVersionOfANewInstallerDoesNotStartWithoutTheBackupAndSaysWhy() throws IOException {
+        VersionState before = state();
+        before.lastStarted = "0.9.0";
+        before.write(folders.stateFile());
+        unwritableBackups();
+        assertThat(supervisor.run("pw")).isEqualTo(1);
+        assertNoBackupNoStart("1.0.0");
+        assertThat(state().lastStarted).isEqualTo("0.9.0");
+    }
+
+    @Test
+    void aBackupThatStopsHalfwayIsNotLeftBehind() throws IOException {
+        // stops after the folder of the copy exists, as on a full disk
+        Path unreadable = Files.writeString(folders.db().resolve("dispofold.salt"), "salt");
+        unreadable.toFile().setReadable(false, false);
+        assumeFalse(Files.isReadable(unreadable), "this user reads every file");
+        assertThat(supervisor.run("pw")).isEqualTo(1);
+        assertNoBackupNoStart("1.0.0");
+        assertThat(folders.data().resolve("sicherungen")).isEmptyDirectory();
     }
 
     @Test

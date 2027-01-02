@@ -62,6 +62,16 @@ final class Supervisor {
     record Choice(Version version, Path dir, boolean trial) {
     }
 
+    /** The copy of the database before the first start of {@code version} failed; the database is untouched. */
+    private static final class BackupFailed extends IOException {
+        final Version version;
+
+        BackupFailed(Version version, IOException cause) {
+            super(cause);
+            this.version = version;
+        }
+    }
+
     Supervisor(Folders folders, BundleVerifier verifier, AppRunner runner, Ui ui, Duration readyTimeout,
             String secret) {
         this(folders, verifier, runner, ui, readyTimeout, secret, DEFAULT_KEEP_BACKUPS);
@@ -99,6 +109,20 @@ final class Supervisor {
 
     /** Runs until the app ends for good; returns the launcher's exit code. */
     int run(String password) throws IOException {
+        try {
+            return startLoop(password);
+        } catch (BackupFailed e) {
+            System.err.println("daten/sicherungen: " + e.getCause());
+            ui.fail("desktop.update.backupFailed", Map.of("version", e.version.toString()), "Dispofold konnte vor dem"
+                    + " ersten Start der Version " + e.version + " keine Sicherung der Daten anlegen und hat diese"
+                    + " Version deshalb nicht gestartet. Die Daten sind unverändert. Bitte prüfen, ob der Ordner"
+                    + " daten/sicherungen beschreibbar ist und auf dem Laufwerk noch Platz frei ist, und Dispofold neu"
+                    + " starten. Läuft dann noch die bisherige Version, das Update erneut einspielen.");
+            return 1;
+        }
+    }
+
+    private int startLoop(String password) throws IOException {
         while (!quitting) {
             if (!managed) {
                 stageIncoming();
@@ -462,12 +486,19 @@ final class Supervisor {
     }
 
     /** Copies {@code daten/db} to {@code daten/sicherungen/vor-<version>-<time>/}; null if there is no database. */
-    private String backupDatabase(Version v) throws IOException {
+    private String backupDatabase(Version v) throws BackupFailed {
         if (!Files.isDirectory(folders.db())) {
             return null;
         }
         String name = "vor-" + v + "-" + LocalDateTime.now().format(STAMP);
-        copyTree(folders.db(), folders.data().resolve("sicherungen").resolve(name));
+        Path copy = folders.data().resolve("sicherungen").resolve(name);
+        try {
+            copyTree(folders.db(), copy);
+        } catch (IOException e) {
+            // half a copy must not pass for a backup
+            deleteBestEffort(copy);
+            throw new BackupFailed(v, e);
+        }
         return name;
     }
 

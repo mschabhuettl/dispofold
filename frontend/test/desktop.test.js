@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installAndRestart, mayInstall, programStillRuns, quitHasEnded, waitForRestart } from '../src/lib/desktop.js';
 import { ApiError } from '../src/lib/api.js';
+import { t } from '../src/lib/texts.js';
 
 /** Fake clock and health answers: each poll advances the clock by one second. */
 function setup(answers) {
@@ -84,6 +85,11 @@ test('installing an update asks first only while a month is being planned', asyn
   assert.equal(await mayInstall(api([{ month: '2027-01', status: 'SOLVING' }]), () => true), true);
   // the months cannot be read: no question, the install goes on as before
   assert.equal(await mayInstall({ months: async () => { throw new Error('down'); } }, ask), true);
+});
+
+test('update from a file: the question says that the data are saved first', () => {
+  assert.equal(t('settings.file.confirm', { name: 'x-update.zip' }),
+    'Update aus „x-update.zip“ einspielen? Dispofold sichert vorher die Daten und startet danach neu.');
 });
 
 test('quit: the program is gone when no answer comes or the request was lost on the way (it ends while it answers)', () => {
