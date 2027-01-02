@@ -886,7 +886,8 @@ Systeme.
   `daten/sicherungen/vor-<version>-<zeit>/`. Gelingt das nicht, startet die neue Version nicht, die Daten bleiben
   unverändert, und eine Meldung nennt den Ordner („Dispofold konnte vor dem ersten Start der Version … keine Sicherung der
   Daten anlegen“): Schreibrecht und freien Platz prüfen und neu starten; kam das Update aus dem Programm oder aus einer
-  Datei, läuft dann die bisherige Version, und das Update ist erneut einzuspielen. Nach einem gescheiterten Update liegt die Datenbank des Fehlstarts
+  Datei, läuft dann die bisherige Version, und das Update ist erneut einzuspielen. Die Meldung gibt es ab dem Setup, ZIP,
+  Paket oder dmg von 0.84.0; ältere zeigen dafür „ein unerwarteter Fehler“ (etwa `AccessDeniedException`). Nach einem gescheiterten Update liegt die Datenbank des Fehlstarts
   unter `daten/sicherungen/fehlgeschlagen-<version>-<zeit>/`. Von jeder Art bleiben die neuesten 5. Eine andere Zahl
   stellt der Programmstart mit `--keep-backups <n>` ein (zum Beispiel `dispofold --keep-backups 10`, unter
   Windows in der Verknüpfung). Es gibt keine regelmäßige automatische Sicherung.
