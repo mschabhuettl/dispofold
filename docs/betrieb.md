@@ -866,20 +866,27 @@ Systeme.
   die vorige lehnt die Daten ab. `versionen` nur zusammen mit dieser Kopie umbenennen, nie mit den jetzigen Daten.
 - **`daten` nie ohne `versionen` in eine ältere Version mitnehmen:** In `versionen/state.json` steht, welche Version die Daten
   zuletzt geöffnet hat, und eine ältere startet darauf nicht („Die Daten wurden zuletzt mit der neueren Version … geöffnet“).
-  Fehlt der Ordner, fehlt dieser Schutz. Ab 0.82.0 startet das Programm nicht auf einer Datenbank,
+  Kommt nur `daten` mit, sieht die ältere Version nicht, dass eine neuere die Daten schon geöffnet hat, und öffnet sie ohne
+  Warnung. Nur einen Teil davon fängt ein zweiter Schutz ab: Ab 0.82.0 startet das Programm nicht auf einer Datenbank,
   deren Daten eine neuere Version in einem neueren Datenformat gespeichert hat. Ab 0.83.0 sagt das ein Fenster
   („Dispofold … kann diese Daten nicht öffnen“) und nennt das gefundene und das bekannte Format; 0.82.0 zeigt nur, dass
   der Start gescheitert ist, und nennt das Protokoll, in dem `startup.dataNewer` steht. Die Daten bleiben unverändert. Dann die
   neuere Version installieren oder die Kopie von vor dem Update einsetzen. 0.80.0 dagegen startet ohne den Ordner auf Daten mit
-  Bedarf am Folgetag und verliert die Kennzeichnung beim nächsten Speichern der Stammdaten; die Daten von vor diesem Start
-  liegen dann in `daten/sicherungen/vor-0.80.0-<zeit>/`. Gibt es nur eine Vollsicherung
+  Bedarf am Folgetag und verliert die Kennzeichnung beim nächsten Speichern der Stammdaten. Ist das passiert: Vor diesem Start
+  hat die ältere Version die Datenbank unverändert nach `daten/sicherungen/vor-<version>-<zeit>/` kopiert (`<version>` ist
+  hier die ältere, also `vor-0.80.0-<zeit>`). Programm beenden, die neuere Version wieder installieren, `daten/db`
+  umbenennen, diesen Ordner als `daten/db` hineinkopieren und starten; Eingaben seit dem Start der älteren Version fehlen
+  danach. Gibt es nur eine Vollsicherung
   (`.dfsicherung`) von vorher: `daten` und `versionen` umbenennen, das Programm starten und sie in den neuen, leeren Daten
   wiederherstellen.
 
 ### Sicherung und Wiederherstellung
 
 - **Automatisch:** Nur vor dem ersten Start einer neuen Version kopiert das Programm die Datenbank nach
-  `daten/sicherungen/vor-<version>-<zeit>/`. Nach einem gescheiterten Update liegt die Datenbank des Fehlstarts
+  `daten/sicherungen/vor-<version>-<zeit>/`. Gelingt das nicht, startet die neue Version nicht, die Daten bleiben
+  unverändert, und eine Meldung nennt den Ordner („Dispofold konnte vor dem ersten Start der Version … keine Sicherung der
+  Daten anlegen“): Schreibrecht und freien Platz prüfen und neu starten; kam das Update aus dem Programm oder aus einer
+  Datei, läuft dann die bisherige Version, und das Update ist erneut einzuspielen. Nach einem gescheiterten Update liegt die Datenbank des Fehlstarts
   unter `daten/sicherungen/fehlgeschlagen-<version>-<zeit>/`. Von jeder Art bleiben die neuesten 5. Eine andere Zahl
   stellt der Programmstart mit `--keep-backups <n>` ein (zum Beispiel `dispofold --keep-backups 10`, unter
   Windows in der Verknüpfung). Es gibt keine regelmäßige automatische Sicherung.
