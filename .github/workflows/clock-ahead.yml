@@ -1,8 +1,8 @@
 name: Clock ahead
 
-# The unit tests and browser checks of the frontend and the backend tests on H2 with a shifted clock (libfaketime),
-# once a week on the default branch: a year ahead, and the last half hour of this year (the backend tests go on past
-# midnight, each check of the frontend starts at 23:30 again). A test that plans a fixed month changes its result once
+# The unit tests and browser checks of the frontend, the backend tests on H2 and the build of the documentation site with
+# a shifted clock (libfaketime), once a week on the default branch: a year ahead, and the last half hour of this year
+# (the backend tests go on past midnight, each check of the frontend starts at 23:30 again). A test that plans a fixed month changes its result once
 # that month has begun, as the program rightly acts differently then; here it shows before the day comes. Every check
 # runs, also after a failed one. A red run is fixed in the test (the page's clock set to a fixed time, the day handed
 # in), or in the program if the program is wrong.
@@ -80,6 +80,41 @@ jobs:
             run "$script" node "$script"
           done
           [ "${#failed[@]}" = 0 ] || { printf 'failed at %s:\n' "$at"; printf '  %s\n' "${failed[@]}"; exit 1; }
+
+  docs:
+    name: docs, ${{ matrix.clock }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        clock: [a year ahead, end of the year]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: libfaketime
+        run: |
+          scripts/ci/apt-sources.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq faketime
+      - name: Zensical, with the real clock
+        run: pip install -r tools/docs/requirements.txt
+      - name: The site with the real clock and with the shifted one, the same files
+        env:
+          CLOCK: ${{ matrix.clock }}
+          # not the monotonic clock here: Zensical waits for a point of time on it, which it hands to the kernel
+          # directly, past libfaketime; shifted, that point lies decades ahead and the build never ends
+          FAKETIME_DONT_FAKE_MONOTONIC: "1"
+        run: |
+          if [ "$CLOCK" = "end of the year" ]; then at="$(date +%Y)-12-31 23:30:00"; else at=$(date -d "1 year" "+%F %T"); fi
+          echo "::notice::clock: $at $TZ"
+          python tools/docs/build.py "$RUNNER_TEMP/site"
+          timeout 300 faketime -f "@$at" python tools/docs/build.py "$RUNNER_TEMP/site-shifted"
+          diff -r "$RUNNER_TEMP/site" "$RUNNER_TEMP/site-shifted"
 
   backend-h2:
     name: backend-h2, ${{ matrix.clock }}
