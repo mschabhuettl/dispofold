@@ -64,8 +64,8 @@ approved by the owner individually.
   downloads can be checked with `sha256sum -c`.
 - Third-party components bundled with the program are listed in
   [THIRD_PARTY.md](https://github.com/mschabhuettl/dispofold/blob/main/THIRD_PARTY.md). From 0.84.0 on, a release
-  also carries CycloneDX parts lists (SBOM) of its Java libraries and of the npm packages of the interface, and a
-  text file with their licences.
+  also carries CycloneDX parts lists (SBOM) of its Java libraries (as in the Linux x86_64 package) and of the npm
+  packages of the interface, and a text file with their licences.
 
 ## Privacy
 
