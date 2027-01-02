@@ -1,4 +1,16 @@
 {
+  "0.84.0": {
+    "de": [
+      "Tastaturbedienung und Barrierefreiheit: Zellen liegen beim Tabben nicht mehr unter festen Zeilen, der Fokus bleibt nach dem Planen und beim Seitenwechsel, gehaltenes Enter drückt nur einmal, Meldungen verdecken keine fokussierte Schaltfläche.",
+      "Das Update aus einer Datei sagt, dass die Daten vorher gesichert werden; scheitert die Sicherung, gibt es eine klare Meldung statt eines unerwarteten Fehlers.",
+      "Jedes Release enthält Stücklisten (SBOM) und eine Lizenzliste; alte Sicherungen aller Formatstufen werden in jeder CI-Prüfung gelesen."
+    ],
+    "en": [
+      "Keyboard use and accessibility: cells are no longer hidden under fixed rows when tabbing, focus stays after planning and page changes, a held Enter presses only once, messages no longer cover a focused button.",
+      "Updating from a file says the data are saved first; if saving fails there is a clear message instead of an unexpected error.",
+      "Every release carries parts lists (SBOM) and a licence list; old backups of every format generation are read in every CI run."
+    ]
+  },
   "0.83.0": {
     "de": [
       "Neue Prüfung: die Prüfungen laufen auch mit einer vorgestellten Uhr, wöchentlich und im CI; datumsabhängige Tests sind behoben.",

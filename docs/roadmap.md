@@ -172,13 +172,16 @@ One or two lines per version; the details are in the
   extension; dataset version 4 and backup version 3 only with such a window.
 - **0.82.0** Proofs and fixes, no new feature: the start refuses data of a newer version, the screens run end to end against
   the real backend, new pictures of the guide, the night demand form measured.
+- **0.84.0** Keyboard use and accessibility (automatic check with axe and a keyboard walkthrough), a clear message when the copy
+  before an update fails, parts lists (SBOM) and a licence list with each release, a test that every old backup stays readable.
 - **0.83.0** Proofs and fixes: the checks run with a clock set ahead (weekly and in CI), the desktop program says why it does
   not start on newer data, an end-to-end CI job against the real backend, the search move treats areas without a maximum
   like those with maximum equal to minimum.
 
-## Next release (0.84.0)
+## Next release (0.85.0)
 
-Nothing is planned for it yet; the milestone 0.84.0 collects what goes in.
+Nothing is planned for it yet; the milestone 0.85.0 collects what goes in. Considered: a stamp in the data folder so that a launcher
+refuses newer data even when the folder `versionen` is missing.
 
 ## 1.0
 
