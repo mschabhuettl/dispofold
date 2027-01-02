@@ -398,6 +398,10 @@ table.functions tbody.stuck tr.gap-row > * { top: calc(var(--head-h, 0px) + var(
 table.roster tr.sticky-gaps > th.person, table.functions tbody.stuck tr.gap-row > th.person { left: 0; z-index: 3; }
 table.roster tr.sticky-gaps > td.weekend, table.functions tbody.stuck tr.gap-row > td.weekend { background: var(--weekend); }
 table.roster tr.sticky-gaps > td.holiday, table.functions tbody.stuck tr.gap-row > td.holiday { background: var(--holiday); }
+/* the keyboard moves to a cell or a name: scrolled out from under the sticky rows and the sticky column */
+table.roster .cell-btn { scroll-margin-left: var(--person-w, 0); }
+table.roster tr:not(.gap-row) :is(.cell-btn, th.person a) { scroll-margin-top: calc(var(--head-h, 0px) + var(--gap-h, 0px)); }
+table.functions tr:not(.gap-row) .cell-btn { scroll-margin-top: calc(var(--head-h, 0px) + var(--group-h, 0px) + var(--gap-h, 0px)); }
 .gap-btn { font: inherit; font-weight: 600; background: none; border: 0; padding: .2rem .5rem; cursor: pointer; text-decoration: underline; }
 .cell-btn.gap-btn { color: var(--danger); }
 .cell-btn.gap-btn[aria-disabled="true"] { text-decoration: none; }

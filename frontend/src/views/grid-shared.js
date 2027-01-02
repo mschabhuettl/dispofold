@@ -173,7 +173,8 @@ export function legendBox(legend, popover) {
 
 /**
  * Rows that stick below the day header need its height, and below a group row that one's too: kept as the CSS
- * variables --head-h and --group-h of the table, also when the layout changes (the view is attached after the first
+ * variables --head-h and --group-h of the table, with --gap-h (the highest gap row) and --person-w (the sticky column)
+ * for the room a focused cell keeps from them, also when the layout changes (the view is attached after the first
  * draw, fonts load later). onMeasure runs after each measurement. watch(table) after every redraw, stop() at the end.
  */
 export function stickyHeights(onMeasure = () => {}) {
@@ -183,6 +184,8 @@ export function stickyHeights(onMeasure = () => {}) {
     table.style.setProperty('--head-h', `${table.tHead.getBoundingClientRect().height}px`);
     const group = table.querySelector('tbody tr.group');
     if (group) table.style.setProperty('--group-h', `${group.getBoundingClientRect().height}px`);
+    table.style.setProperty('--gap-h', `${Math.max(0, ...[...table.querySelectorAll('tr.gap-row')].map((r) => r.getBoundingClientRect().height))}px`);
+    table.style.setProperty('--person-w', `${table.tHead.querySelector('th.person').getBoundingClientRect().width}px`);
     onMeasure();
   });
   return {
