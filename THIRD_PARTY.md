@@ -74,7 +74,7 @@ Rechtsberatung):
 | PostgreSQL JDBC-Treiber | über Quarkus | BSD-2-Clause | Datenbankzugriff |
 | PostgreSQL (Docker-Image `postgres:17-alpine`) | 17 | PostgreSQL License | Datenbank |
 | nginx (Docker-Image `nginxinc/nginx-unprivileged:1.30-alpine`) | 1.30 | BSD-2-Clause | Auslieferung der Oberfläche, Weiterleitung an das Backend |
-| Alpine Linux (Basis aller Images) | 3.24 | verschiedene freie Lizenzen der Pakete | Betriebssystem in den Images |
+| Alpine Linux (Basis aller Images) | siehe Images | verschiedene freie Lizenzen der Pakete | Betriebssystem in den Images |
 | Eclipse Temurin (Docker-Images) | 21 | GPL 2.0 mit Classpath Exception | Java-Laufzeit |
 | Apache httpd (Docker-Image `httpd:2.4-alpine`, nur `htpasswd`) | 2.4 | Apache 2.0 | nur `scripts/make-env.sh` für Test-Stacks, nicht ausgeliefert |
 | pytest, ruff | siehe `tools/demodata/requirements-dev.txt` | MIT | nur Tests und Lint des Demodaten-Generators |
@@ -102,7 +102,7 @@ stehen unter Apache 2.0 außer den folgenden und den oben genannten (H2, Postgre
 | curvesapi (über Apache POI) | 1.08 | BSD-3-Clause |
 | CRaC API (`org.crac`) | 1.5.0 | BSD-2-Clause |
 | HdrHistogram | 2.2.2 | BSD-2-Clause oder CC0 |
-| GraalVM SDK (`nativeimage`, `word`) | 25.0.4.1 | Universal Permissive License 1.0 |
+| GraalVM SDK (`nativeimage`, `word`) | 25.0.4.1 | UPL 1.0 (Universal Permissive License) |
 | Reactive Streams | 1.0.4 | MIT-0 |
 | SLF4J API | 2.0.18 | MIT |
 | JBoss Transaction SPI | 8.0.0.Final | LGPL 2.1 oder später (das POM nennt "Public Domain"; maßgeblich sind die Köpfe der Quelldateien, eine davon, `ImportedTransaction`, nennt nur die Version 2.1) |
@@ -120,6 +120,7 @@ Quelltexte der Bestandteile unter MPL, LGPL und GPL mit Classpath Exception, die
 - Crates unter MPL 2.0: `cssparser` und `cssparser-macros` <https://github.com/servo/rust-cssparser>, `selectors`
   <https://github.com/servo/stylo>, `dtoa-short` <https://github.com/upsuper/dtoa-short>, `option-ext`
   <https://github.com/soc/option-ext>
+- Jakarta-Schnittstellen und Eclipse Parsson: Die Adresse des Repositorys steht im POM der jeweiligen Bibliothek.
 
 ## Weitergabe als Images
 
