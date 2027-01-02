@@ -4,7 +4,7 @@ import { datasetCache as createDatasetCache } from './lib/dataset-cache.js';
 import { withEffectiveRestrictions } from './lib/area-states.js';
 import { addMonths, monthLabel } from './lib/dates.js';
 import { installAndRestart, mayInstall, programStillRuns, quitHasEnded, frontEndMode, showPage } from './lib/desktop.js';
-import { ask, downloadFailedText, guarded, h, toast } from './lib/dom.js';
+import { ask, clearOfKeyboard, downloadFailedText, guarded, h, toast } from './lib/dom.js';
 import { EXTRA_PAGES, guideHref, SECTIONS } from './lib/guide.js';
 import { logOut } from './lib/logout.js';
 import { dismissMenuNotice, menuNotice } from './lib/menu-notice.js';
@@ -445,6 +445,10 @@ async function start() {
 
   // Enter held down presses a button or link once: the keyboard stays on it, and each repeat would save, load or sort again
   document.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter' && e.target.closest('button, a, summary')) e.preventDefault(); });
+
+  // the toast gives way to what has the keyboard, which moves with the focus, the scrolling and the size of the page
+  for (const type of ['focusin', 'scroll', 'resize']) window.addEventListener(type, clearOfKeyboard, true);
+  new ResizeObserver(clearOfKeyboard).observe(main);
 
   const months = (await guarded(() => api.months())) ?? [];
   monthInput.addEventListener('change', () => setMonth(monthInput.value));

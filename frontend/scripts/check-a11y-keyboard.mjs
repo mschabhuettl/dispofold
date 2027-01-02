@@ -1,9 +1,10 @@
 // Playwright check of the work with the keyboard alone (no click, no focus set by the script): log in, plan, change a
 // duty, undo it with Ctrl+Z, swap, enter an absence, the dialogs and lists of the Dienstplan, the way from a finding of
 // Prüfen to the person and to the cell, sorting under Fairness, removing an entry of Eingaben, the forms of Stammdaten
-// and of a person, a file under Dateien. At every stop of the keyboard: something has the focus, it is in the window
-// and not covered, and its focus ring shows. Every dialog and list has its role and a name, keeps the keyboard inside,
-// closes with Escape and gives the keyboard back to what opened it.
+// and of a person, a file under Dateien, an extension switched on. At every stop of the keyboard: something has the
+// focus, it is in the window and not covered, not even in part by the message (toast), and its focus ring shows. Every
+// dialog and list has its role and a name, keeps the keyboard inside, closes with Escape and gives the keyboard back to
+// what opened it.
 // Demo data of the dev server (mock API), fixed clock.
 //   npm run build && node scripts/check-a11y-keyboard.mjs     (Chromium via `npx playwright install chromium`)
 import { spawn } from 'node:child_process';
@@ -58,7 +59,13 @@ const focused = () => page.evaluate(() => {
   const [x, y] = [r.left + Math.min(r.width, innerWidth) / 2, r.top + Math.min(r.height, innerHeight) / 2];
   const inWindow = r.width > 0 && r.height > 0 && x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight;
   const hit = inWindow && document.elementFromPoint(x, y);
+  const toast = document.getElementById('toast');
+  const m = toast?.getBoundingClientRect();
+  // a dialog lies over the message; the page as a whole is larger than it
+  const underToast = m?.width > 0 && !el.closest('#toast, dialog') && !el.matches('main')
+    && m.left < r.right && r.left < m.right && m.top < r.bottom && r.top < m.bottom;
   const problem = !el.matches('main, [role="dialog"]') && !ring ? 'no focus ring' : !inWindow ? 'outside the window'
+    : underToast ? `under the message "${toast.textContent.slice(0, 30)}"`
     : !hit || !(shown.contains(hit) || hit.contains(shown) || hit.closest('label')?.contains(shown)) ? `covered by ${hit?.tagName}.${hit?.className}` : '';
   return { name, problem, lost: false };
 });
@@ -200,12 +207,13 @@ try {
   const after = await cellCode(key);
   check('a duty is changed with the keyboard', after !== before, `${before} -> ${after}`);
   await on(here, 'the keyboard is on the changed cell');
-  // it can be taken back once the page has read the new figures: a key before that does nothing
+  // without the message and its Rückgängig; once the page has read the new figures: a key before that does nothing
+  await page.locator('#toast').waitFor({ state: 'hidden' });
   for (let i = 0; i < 10 && await cellCode(key) === after; i++) {
     await page.keyboard.press('Control+z');
     await page.waitForTimeout(1000);
   }
-  check('Ctrl+Z takes it back', await cellCode(key) === before, await cellCode(key));
+  check('Ctrl+Z takes it back after the message has gone', await cellCode(key) === before, await cellCode(key));
   await on(here, 'the keyboard is still on the cell');
 
   // an absence, a swap: both stopped with Escape
@@ -301,7 +309,6 @@ try {
   await reach('.popover .candidates button', { name: 'who steps in' });
   await page.keyboard.press('Enter');
   await on('#main h1', 'someone steps in: the keyboard is on the title');
-  await page.locator('#toast').waitFor({ state: 'hidden' }); // it lies over the buttons at the lower edge for a while
 
   // Fairness: the table sorted; Eingaben: an entry removed
   await reach('.page-tabs a[href="#/fairness"]', { key: 'Shift+Tab', most: 300, name: 'the tab Fairness' });
@@ -330,8 +337,47 @@ try {
   check('an entry is removed', await page.locator(absences).count() === entries - 1);
   await on(`${absences}:nth-child(2)`, 'removed: the keyboard is on the row now in its place');
 
+  // the message with Rückgängig goes after 10 s, but not while the keyboard is on its button
+  await reach('.toast-action', { key: 'Shift+Tab', most: 300, name: 'Rückgängig' });
+  await page.waitForTimeout(11000);
+  await on('.toast-action', 'the message waits for the keyboard');
+  await page.keyboard.press('Enter');
+  await until(async () => await page.locator(absences).count() === entries);
+  check('Rückgängig brings the entry back', await page.locator(absences).count() === entries);
+  await on('main', 'the message is gone with its button: the keyboard is on the page');
+
+  // an error stays until it is closed: the keyboard goes past it, through the page, then on at phone width
+  await reach('#inputs-filter', { name: 'the choice of the person' });
+  await page.keyboard.press('ArrowDown'); // the forms are there for one person
+  await reach('section[aria-labelledby="h-absences"] .inputs-form > button', { name: 'Hinzufügen' });
+  await page.keyboard.press('Enter');
+  await page.locator('#toast.error').waitFor();
+  await reach('#inputs-filter', { key: 'Shift+Tab', name: 'the choice of the person again' });
+  await page.keyboard.press('Home'); // everyone: the page is long
+  for (const width of [1360, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await settle();
+    let under = 0;
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(50); // the page has scrolled to it
+      await visible(`past the message, ${width} px wide`);
+      // its usual place: 1.5rem from the lower edge
+      under += await page.evaluate(() => {
+        const [m, r] = [document.getElementById('toast'), document.activeElement].map((el) => el.getBoundingClientRect());
+        const bottom = innerHeight - 24;
+        return m.width > 0 && m.left < r.right && r.left < m.right && bottom - m.height < r.bottom && r.top < bottom;
+      });
+    }
+    check(`${width} px wide: the message stays, and the keyboard comes to its usual place`, under >= 3, `${under} of 40 stops`);
+  }
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await reach('.toast-close', { key: 'Shift+Tab', most: 300, name: 'the cross of the message' });
+  await page.keyboard.press('Enter');
+  check('the message is closed', await page.locator('#toast').isHidden());
+  await on('main', 'closed: the keyboard is on the page');
+
   // a wish changed: the form above takes it
-  await page.locator('#toast').waitFor({ state: 'hidden' }); // with Rückgängig it stays for 10 s
   await reach('[aria-label^="Eintrag "][aria-label$=" ändern"]', { most: 300, name: 'Ändern of a wish' });
   await page.keyboard.press('Enter');
   await on('form input', 'Ändern of a wish: the keyboard is in the form');
@@ -405,7 +451,7 @@ try {
   await on('#backup-create', 'the backup is made: the keyboard is back on its button');
 
   // the desktop program: a look for updates
-  await page.goto(`${await startServer({ MOCK_DESKTOP: '1' })}/#/einstellungen`);
+  await page.goto(`${await startServer({ MOCK_DESKTOP: '1', MOCK_PLUGINS: '1' })}/#/einstellungen`);
   await page.locator('#update-source').waitFor();
   await settle();
   const look = async () => page.evaluate(() => document.activeElement.textContent === 'Jetzt suchen');
@@ -415,6 +461,21 @@ try {
   await settle();
   await until(look);
   check('looked for updates: the keyboard is back on the button', await look(), (await focused()).name);
+
+  // an extension switched on and off: the program starts anew each time
+  await reach('.page-tabs a[href="#/erweiterungen"]', { key: 'Shift+Tab', name: 'the tab Erweiterungen' });
+  await page.keyboard.press('Enter');
+  await page.locator('section.extension').first().waitFor();
+  for (const state of ['on', 'off']) {
+    await reach('section.extension .check input', { name: 'the switch of an extension' });
+    const id = await page.evaluate(() => document.activeElement.id);
+    await page.keyboard.press('Space');
+    await page.locator('dialog.question').waitFor();
+    await Promise.all([page.waitForEvent('load'), page.keyboard.press('Enter')]);
+    await page.locator(`#${id}`).waitFor();
+    await on(`#${id}`, `an extension is switched ${state}: the keyboard is on the same switch`);
+    check(`the switch is ${state}`, await page.locator(`#${id}`).isChecked() === (state === 'on'));
+  }
 } finally {
   await browser.close();
   for (const s of servers) s.kill();

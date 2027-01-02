@@ -227,6 +227,7 @@ label { font-weight: 600; }
   position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 50; max-width: 28rem;
   background: var(--text); color: var(--surface); padding: .7rem 1rem; border-radius: 6px; box-shadow: var(--shadow);
 }
+.toast-top { top: 1.5rem; bottom: auto; }
 .toast.error { background: var(--danger); color: var(--on-primary); display: flex; gap: .8rem; align-items: flex-start; }
 .toast-close { font: inherit; font-size: 1.2rem; line-height: 1; background: none; border: 0; color: inherit; cursor: pointer; padding: 0 .1rem; }
 .toast-close:focus-visible { outline-color: currentColor; }

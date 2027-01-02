@@ -41,6 +41,7 @@ nav:
   - Flatpak: flatpak.md
   - Snap: snap.md
   - Datenformat: datenformat.md
+  - Barrierefreiheit: barrierefreiheit.md
   - Pläne, Fehler und Wünsche: mitmachen.md
   - Entwicklung:
       - API: api.md

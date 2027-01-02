@@ -72,8 +72,13 @@ Bildern.
 
 Meldungen erscheinen unten rechts: Erfolgsmeldungen („Planung beendet“) verschwinden nach einigen Sekunden, eine
 mit **Rückgängig** (etwa „Hinzugefügt und gespeichert.“) nach zehn Sekunden, Fehlermeldungen bleiben, bis man sie
-schließt. Was eine Meldung bedeutet, steht unter
+schließt. Im **Dienstplan** nimmt Strg+Z die letzte Änderung auch danach noch zurück; unter **Eingaben** entfernt man den
+Eintrag dann wieder oder trägt ihn neu ein. Läge eine Meldung über dem, was mit der Tastatur gewählt ist, erscheint sie
+oben rechts. Was eine Meldung bedeutet, steht unter
 [Häufige Fragen und Fehlerbehebung](fragen.md).
+
+Was für die Bedienung mit der Tastatur und mit Bildschirmlesern geprüft ist und was nicht, steht in
+[barrierefreiheit.md](../barrierefreiheit.md).
 
 Das **?** oben rechts in der Kopfzeile öffnet die Anleitung zur aktuellen Seite. Die Links „Mehr dazu in der Anleitung“
 führen ebenfalls zum passenden Abschnitt der eingebauten Anleitung genau dieser Version. Sie geht auch ohne Internet: am

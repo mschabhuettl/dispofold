@@ -4,6 +4,8 @@ import { ask, guarded, h } from '../lib/dom.js';
 import { info } from '../lib/info.js';
 import { t } from '../lib/texts.js';
 
+const SWITCHED = 'extension-switched'; // the switch to go back to after the restart of the program
+
 /** plugins: the front ends built into this program (lib/plugins.js); reload: shows the program with the change. */
 export function view(plugins, reload) {
   return {
@@ -28,7 +30,10 @@ export function view(plugins, reload) {
           const res = await guarded(() => ctx.api.setExtension(x.id, on), on ? t('extensions.switchedOn', { name: x.name }) : t('extensions.switchedOff', { name: x.name }));
           toggle.disabled = false;
           if (res === undefined) toggle.checked = !on;
-          else reload();
+          else {
+            sessionStorage.setItem(SWITCHED, id);
+            reload();
+          }
         });
         const settings = x.enabled && byId.get(x.id)?.settings;
         const own = settings ? h('div.extension-settings', {}) : null;
@@ -41,6 +46,10 @@ export function view(plugins, reload) {
           own);
       };
       root.append(h('div.settings', {}, listed.map(box)));
+      // the program has started anew after a switch: the keyboard goes on there, once the page is in place
+      const switched = sessionStorage.getItem(SWITCHED);
+      sessionStorage.removeItem(SWITCHED);
+      if (switched) setTimeout(() => document.getElementById(switched)?.focus());
     },
   };
 }
