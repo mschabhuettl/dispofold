@@ -4,7 +4,6 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import java.time.Duration;
 import java.time.YearMonth;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -46,6 +45,7 @@ class NeighbourMonthsTest {
     @AfterEach
     void cleanUp() throws Exception {
         HookedStore.afterPlanRead = null;
+        FakePlanningFacade.endRuns(plans);
         // other tests import these months again
         for (YearMonth m : java.util.List.of(MONTH, PREVIOUS)) {
             if (plans.isClosed(m)) {
@@ -70,7 +70,7 @@ class NeighbourMonthsTest {
                 .put("/api/plans/" + PREVIOUS + "/cells").then().statusCode(200);
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10))
+        await("the end of the planning").atMost(FakePlanningFacade.STORED)
                 .until(() -> !given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("solving"));
         given().post("/api/plans/" + PREVIOUS + "/finalize").then().statusCode(200);
 
@@ -98,7 +98,7 @@ class NeighbourMonthsTest {
         } catch (RuntimeException refused) {
             // refused because PREVIOUS is open by then: the order holds
         }
-        reopening[0].get(10, TimeUnit.SECONDS);
+        reopening[0].get(FakePlanningFacade.STORED.toSeconds(), TimeUnit.SECONDS);
 
         boolean previousClosed = plans.plan(PREVIOUS).status() == PlanStatus.CLOSED;
         boolean monthClosed = plans.plan(MONTH).status() == PlanStatus.CLOSED;

@@ -7,7 +7,6 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -45,6 +44,9 @@ class PlanAbsenceTest {
     FakePlanningFacade facade;
 
     @Inject
+    PlanService plans;
+
+    @Inject
     javax.sql.DataSource dataSource;
 
     @BeforeEach
@@ -59,17 +61,21 @@ class PlanAbsenceTest {
                 .post("/api/import/dataset?replace=true").then().statusCode(200);
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
     }
 
     @AfterEach
-    void waitForSolver() {
+    void endRuns() {
         FakePlanningFacade.failAnalysis = false;
-        await().atMost(Duration.ofSeconds(10)).until(() -> !facade.isSolving(MONTH) && !solving());
+        FakePlanningFacade.endRuns(plans);
     }
 
     boolean solving() {
         return given().get("/api/plans/" + MONTH).then().extract().<Boolean> path("solving");
+    }
+
+    void awaitSolved() {
+        await("the end of the planning").atMost(FakePlanningFacade.STORED).until(() -> !solving());
     }
 
     Plan plan() {
@@ -488,7 +494,7 @@ class PlanAbsenceTest {
         JsonPath saved = putPeriod(period);
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         assertThat(stale()).isFalse();
 
         // remove the first wish, then put it back as the undo does: at the end
@@ -531,7 +537,7 @@ class PlanAbsenceTest {
         FakePlanningFacade.fail = true;
         given().contentType(ContentType.JSON).body("{\"gapsOnly\": true}").post("/api/plans/" + MONTH + "/solve")
                 .then().statusCode(202);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         assertThat(plan().status()).isEqualTo(app.dispofold.model.PlanStatus.FAILED);
         assertThat(plan().assignments()).isEqualTo(start);
     }
@@ -591,13 +597,14 @@ class PlanAbsenceTest {
 
     @Test
     void notWhileSolving() {
-        FakePlanningFacade.solveMillis = 60_000;
+        FakePlanningFacade.solveMillis = FakePlanningFacade.UNTIL_STOPPED;
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
         LocalDate day = MONTH.atDay(10);
         given().contentType(ContentType.JSON).body(absence("P0002", day, day, revision(), false))
                 .post("/api/plans/" + MONTH + "/absence").then().statusCode(409).body("code", equalTo("plan.solving"));
         given().post("/api/plans/" + MONTH + "/stop").then().statusCode(200);
+        awaitSolved();
     }
 
     @Test
@@ -632,7 +639,7 @@ class PlanAbsenceTest {
         assertThat(facade.lastOptions().gapsOnly()).isTrue();
         // the stored plan is the start, as for "Verbessern"
         assertThat(facade.lastInput().assignments()).hasSize(6 * 31);
-        await().atMost(Duration.ofSeconds(10)).until(() -> !solving());
+        awaitSolved();
         given().contentType(ContentType.JSON).body("{}").post("/api/plans/" + MONTH + "/solve").then()
                 .statusCode(202);
         assertThat(facade.lastOptions().gapsOnly()).isFalse();
