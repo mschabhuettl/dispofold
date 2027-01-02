@@ -28,8 +28,8 @@ Dispofold steht unter `AGPL-3.0-only`. Die Lizenzen unten sind damit vereinbar:
 
 | Komponente | Version | Lizenz | Verwendung |
 |---|---|---|---|
-| Bryntum Scheduler Community (`@bryntum/scheduler-community`, `@bryntum/core-community`, `@bryntum/grid-community`, `@bryntum/engine-community`) | 8.0.0 | MIT | Zeitachse je Bereich; die Lizenz wird als `vendor/bryntum/LICENSE.txt` mit ausgeliefert |
-| Font Awesome Free (Teil von `@bryntum/core-community`) | 6.7.2 | Icons CC BY 4.0, Schrift SIL OFL 1.1, Code MIT | Icons der Zeitachse |
+| Bryntum Scheduler Community (`@bryntum/scheduler-community`, `@bryntum/core-community`, `@bryntum/grid-community`, `@bryntum/engine-community`) | 8.0.0 | MIT | Zeitachse je Bereich; ausgeliefert mit der Lizenz (`vendor/bryntum/LICENSE.txt`) und Bryntums Liste der darin verwendeten fremden Teile (`vendor/bryntum/licenses.md`) |
+| Font Awesome Free (Teil von `@bryntum/core-community`) | 6.7.2 | Icons CC BY 4.0, Schrift SIL OFL 1.1, Code MIT | Icons der Zeitachse; der Lizenztext der Schrift liegt als `vendor/fontawesome/OFL.txt` bei |
 | esbuild | 0.25.10 | MIT | Frontend-Build |
 | axe-core | 4.14.1 | MPL 2.0 | nur die Prüfung der Barrierefreiheit in der Entwicklung, nicht ausgeliefert |
 | marked | 18.1.2 | MIT | Frontend-Build: die eingebaute Anleitung aus `docs/anleitung/` und die Seite „Alle Änderungen“ (der Code selbst wird nicht ausgeliefert) |
