@@ -3,6 +3,9 @@
 Für Dispofold selbst gilt `LICENSE`. Die folgenden Fremdkomponenten behalten ihre eigenen Lizenzen. Diese Datei liegt
 auch in den Images (`/app/THIRD_PARTY.md`, `/usr/share/nginx/html/THIRD_PARTY.md`) und in den Desktop-Paketen.
 
+Lizenzen stehen hier ausgeschrieben (EPL 1.0, MPL 2.0). Die Tabelle der Rust-Crates und die je Release erzeugte Liste
+übernehmen die Schreibweise der Pakete (`EPL-1.0` oder `EPL 1.0`); gemeint ist dieselbe Lizenz.
+
 ## Vereinbarkeit mit der AGPL-3.0
 
 Dispofold steht unter `AGPL-3.0-only`. Die Lizenzen unten sind damit vereinbar (eine technische Einschätzung, keine
