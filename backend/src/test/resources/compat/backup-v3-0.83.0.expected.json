@@ -1,0 +1,69 @@
+{
+  "version": 4,
+  "nextDayRules": 1,
+  "restingShifts": [
+    "TV-S"
+  ],
+  "lists": {
+    "areas": "3 d2b1a774c3d2e94efa33e1769d85b4574099f11d32064e79983f5e4410b84a27",
+    "shifts": "10 9cd4e8f4aceba3a1e27cfcd737f90d0e4459503c27628aab0b93d15ee34ec868",
+    "demand": "15 9e24027eec6ac166f4ec356a71c7ed1a4e58ffcec02596de6af6ebfd1113103b",
+    "holidays": "26 6ab838e770f2df1f4a483ad511b29137d0d9896cd6b8afea6816ccf6d9594b39",
+    "absenceTypes": "12 1710def3a6bc10a28db334ad885281cbcd2e41ebbc39aa948f2f20098a9d7596",
+    "people": "20 f38f74fd828aa5bca27dcfdb67ea322460bbf94c2323a4234b0c02a0e5776c4a",
+    "restrictions": "25 9a8a7793df001fcb86c65cf6b4bb8372a984e85e8b55816b07d22788ccd7c785",
+    "history": "228 c3416be9444a2965eee34a3e92ed7a98947f7a6af104842acff5737a258ec1df"
+  },
+  "periods": {
+    "2027-01": {
+      "absences": "51 3fc29a81643c308f284b0d401c015001b7dac1088fd8417820f25920570ac38d",
+      "wishes": "32 35f099a5b52ed11939085a9e8c3441012a1e597b3eca618634d35d1fc1b4ae83",
+      "fixed": "2 88a8d620c763ed034b74b70679ba4bae2bc6f886c515ce93e8f0e9bc4e6636a3",
+      "previousDuties": "79 f3571fc31c66cee5f0192ab38d80d0c139bf0808b5394085940f17577482a9fa"
+    },
+    "2027-02": {
+      "absences": "5 4519a4590131d64d4a4f37c78af09ea99dbdb014f6bb0011789efb663f1aeb8a",
+      "wishes": "1 54a371ffa5ff4194dd0635a82667cc7a66812385467fbe0dc1181e99643beb25",
+      "fixed": "0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "previousDuties": "0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "changedSinceImport": true,
+  "rules": {
+    "minDailyRestHours": "11.0",
+    "minWeeklyRestHours": "42.0",
+    "maxDutyHours": "12.0",
+    "maxWeekHours": "60.0",
+    "maxAverageWeekHours": "46.16",
+    "minBlock": "2.0",
+    "maxBlock": "5.0",
+    "maxWishesPerPerson": "6.0",
+    "holidayWorkEarnsCompRest": "true",
+    "nightStart": "22:00",
+    "nightEnd": "06:00",
+    "nightMinHours": "2.0",
+    "accountCarryShare": "0.25",
+    "historyMonths": "3.0",
+    "timeZone": "Europe/Vienna",
+    "averagingWeeks": "52.0",
+    "maxOverTargetPercent": "10.0",
+    "minFreeSundays": "2.0",
+    "nightDistribution": "HABIT",
+    "habitMonths": "4.0"
+  },
+  "wishesWeight": 77,
+  "corrections": "{P0002={weeklyHours=30.0},P0003={weeklyHours=30.0}}",
+  "closedMonth": "20 3e1ff51230c0d28732d8acce29fd62bc2b53a62f8c7a0b2d0a1aff54356ff1cc",
+  "plans": {
+    "2027-01": {
+      "status": "CLOSED",
+      "score": "0hard/-5040000008070medium/-1494775soft",
+      "assignments": "620 387ce42e340e428fb9f57078f6edb2cf864433111471b8dfb12a1254956fb863"
+    },
+    "2027-02": {
+      "status": "SOLVED",
+      "score": "0hard/-4800000007260medium/-755345soft",
+      "assignments": "560 1e1290f9ec1b4d7132eb96f297366cc6efbe145e4c1b066a6a6d2d7712768fb1"
+    }
+  }
+}
