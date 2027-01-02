@@ -859,11 +859,20 @@ Systeme.
   nächsten Abschnitt): Programm beenden, beide Ordner durch die
   Kopie ersetzen, starten. Kam die neue Version mit einem neuen Setup, ZIP, Paket oder dmg, vorher auch die vorige
   Version davon wieder installieren, denn eine neuere mitgelieferte Version gewinnt. Eingaben seit der Kopie fehlen
-  danach. Vor einem Update deshalb beide Ordner kopieren. Ab 0.82.0 startet das Programm nicht auf einer Datenbank,
+  danach. Vor einem Update deshalb beide Ordner kopieren. Ohne eigene Kopie geht es mit der automatischen: Programm
+  beenden, `daten/db` umbenennen, den Ordner `daten/sicherungen/vor-<version>-<zeit>/` als `daten/db` hineinkopieren
+  (`<version>` ist die erste Version nach der, zu der es zurückgehen soll) und `versionen` umbenennen; dann die vorige Version
+  installieren, wenn sie es nicht mehr ist, und starten. Bleibt `versionen` liegen, startet die neue Version wieder, oder
+  die vorige lehnt die Daten ab. `versionen` nur zusammen mit dieser Kopie umbenennen, nie mit den jetzigen Daten.
+- **`daten` nie ohne `versionen` in eine ältere Version mitnehmen:** In `versionen/state.json` steht, welche Version die Daten
+  zuletzt geöffnet hat, und eine ältere startet darauf nicht („Die Daten wurden zuletzt mit der neueren Version … geöffnet“).
+  Fehlt der Ordner, fehlt dieser Schutz. Ab 0.82.0 startet das Programm nicht auf einer Datenbank,
   deren Daten eine neuere Version in einem neueren Datenformat gespeichert hat. Ab 0.83.0 sagt das ein Fenster
   („Dispofold … kann diese Daten nicht öffnen“) und nennt das gefundene und das bekannte Format; 0.82.0 zeigt nur, dass
   der Start gescheitert ist, und nennt das Protokoll, in dem `startup.dataNewer` steht. Die Daten bleiben unverändert. Dann die
-  neuere Version installieren oder die Kopie von vor dem Update einsetzen. Gibt es nur eine Vollsicherung
+  neuere Version installieren oder die Kopie von vor dem Update einsetzen. 0.80.0 dagegen startet ohne den Ordner auf Daten mit
+  Bedarf am Folgetag und verliert die Kennzeichnung beim nächsten Speichern der Stammdaten; die Daten von vor diesem Start
+  liegen dann in `daten/sicherungen/vor-0.80.0-<zeit>/`. Gibt es nur eine Vollsicherung
   (`.dfsicherung`) von vorher: `daten` und `versionen` umbenennen, das Programm starten und sie in den neuen, leeren Daten
   wiederherstellen.
 
