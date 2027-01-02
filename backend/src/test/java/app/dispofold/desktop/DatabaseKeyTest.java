@@ -103,7 +103,9 @@ class DatabaseKeyTest {
     void passwordChangeReencrypts() throws Exception {
         createWithRow();
         String oldSalt = Files.readString(db().resolve(DatabaseKey.SALT_FILE));
+        Files.writeString(db().resolve("dispofold.version"), "0.85.0\n"); // the launcher's stamp
         DatabaseKey.change(db(), PASSWORD, NEW_PASSWORD);
+        assertThat(db().resolve("dispofold.version")).hasContent("0.85.0");
         assertThat(row(DatabaseKey.open(db(), NEW_PASSWORD))).isEqualTo(42);
         assertThat(Files.readString(db().resolve(DatabaseKey.SALT_FILE))).isNotEqualTo(oldSalt);
         assertThatThrownBy(() -> DatabaseKey.open(db(), PASSWORD)).satisfies(t -> assertThat(code(t)).isEqualTo(4));

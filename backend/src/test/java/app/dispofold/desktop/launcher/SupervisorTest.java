@@ -344,6 +344,152 @@ class SupervisorTest {
         assertThat(Files.readString(folders.db().resolve("dispofold.mv.db"))).isEqualTo("data before update");
     }
 
+    private Path stamp() {
+        return folders.db().resolve("dispofold.version");
+    }
+
+    /** The data folder came without {@code versionen/}: only the stamp next to the database names a version. */
+    private void copiedWithStamp(String stamp) throws IOException {
+        Files.writeString(stamp(), stamp);
+        assertThat(folders.versions()).doesNotExist();
+    }
+
+    private void assertRefusedUnchanged(String code) throws IOException {
+        assertThat(supervisor.run("pw")).isEqualTo(1);
+        assertThat(runner.started).isEmpty();
+        assertThat(ui.events).containsExactly("failed " + code);
+        assertThat(ui.params).singleElement()
+                .satisfies(p -> assertThat(p).containsEntry("version", "1.0.0").containsEntry("lastStarted", "1.1.0"));
+        assertThat(folders.db().resolve("dispofold.mv.db")).hasContent("data before update");
+        assertThat(stamp()).hasContent("1.1.0");
+        assertThat(folders.data().resolve("sicherungen")).doesNotExist();
+    }
+
+    @Test
+    void olderLauncherMeetsNewerStamp() throws IOException {
+        copiedWithStamp("1.1.0\n");
+        assertRefusedUnchanged("desktop.version.dataNewer");
+        assertThat(folders.stateFile()).doesNotExist();
+    }
+
+    @Test
+    void olderLauncherOfAPackageMeetsNewerStampAndNamesTheUpdateCommand() throws IOException {
+        supervisor.managed = true;
+        supervisor.packageCommand = "snap refresh dispofold";
+        copiedWithStamp("1.1.0\n");
+        assertRefusedUnchanged("desktop.version.dataNewerPackage");
+        assertThat(folders.stateFile()).doesNotExist();
+    }
+
+    @Test
+    void theHigherOfStateAndStampDecides() throws IOException {
+        // newer data put into the folder of an installation that last ran 1.0.0
+        VersionState state = state();
+        state.lastStarted = "1.0.0";
+        state.write(folders.stateFile());
+        Files.writeString(stamp(), "1.1.0\n");
+        assertRefusedUnchanged("desktop.version.dataNewer");
+        // and the other way round: a launcher without the stamp ran 1.1.0 on data stamped by 1.0.0
+        state.lastStarted = "1.1.0";
+        state.write(folders.stateFile());
+        Files.writeString(stamp(), "1.0.0\n");
+        assertThat(supervisor.run("pw")).isEqualTo(1);
+        assertThat(runner.started).isEmpty();
+        assertThat(ui.events).containsExactly("failed desktop.version.dataNewer", "failed desktop.version.dataNewer");
+    }
+
+    @Test
+    void dataWithAnEqualOrOlderOrNoStampStartAndCarryTheVersionThatRan() throws IOException {
+        for (String before : new String[] { "1.0.0\n", "0.9.0\n", null }) {
+            if (before == null) {
+                Files.delete(stamp()); // data of a release that wrote none
+            } else {
+                Files.writeString(stamp(), before);
+            }
+            // not before the app is ready
+            runner.steps.add(new Step(true, 0, () -> {
+                if (before == null) {
+                    assertThat(stamp()).doesNotExist();
+                } else {
+                    assertThat(stamp()).hasContent(before);
+                }
+            }, () -> assertThat(stamp()).hasContent("1.0.0")));
+            assertThat(supervisor.run("pw")).isZero();
+            assertThat(stamp()).hasContent("1.0.0");
+        }
+        assertThat(runner.started).containsExactly("1.0.0", "1.0.0", "1.0.0");
+    }
+
+    @Test
+    void aDamagedStampCountsAsNone() throws IOException {
+        for (byte[] damaged : new byte[][] { {}, "1.1".getBytes(), "99.0.0 x".getBytes(), { (byte) 0xff, 0, 1 } }) {
+            Files.write(stamp(), damaged);
+            runner.steps.add(new Step(true, 0, () -> { }));
+            assertThat(supervisor.run("pw")).isZero();
+            assertThat(stamp()).hasContent("1.0.0");
+        }
+        assertThat(ui.codes).isEmpty();
+    }
+
+    @Test
+    void aStampThatCanBeNeitherReadNorWrittenStopsNoStart() throws IOException {
+        Files.createDirectories(stamp().resolve("x"));
+        runner.steps.add(new Step(true, 0, () -> { }));
+        assertThat(supervisor.run("pw")).isZero();
+        assertThat(ui.events).containsExactly("starting 1.0.0", "ready 40001");
+        assertThat(state().lastStarted).isEqualTo("1.0.0");
+    }
+
+    @Test
+    void aStartThatDoesNotBecomeReadyLeavesTheStampAsItWas() throws IOException {
+        Files.writeString(stamp(), "0.9.0\n");
+        runner.steps.add(new Step(false, AppRunner.EXIT_WRONG_PASSWORD, () -> { }));
+        ui.passwords.add("right");
+        runner.steps.add(new Step(false, 1, () -> { }));
+        assertThat(supervisor.run("wrong")).isEqualTo(1);
+        assertThat(runner.started).containsExactly("1.0.0", "1.0.0");
+        assertThat(stamp()).hasContent("0.9.0");
+    }
+
+    @Test
+    void aFailedUpdateLeavesNoStampOfItsVersionAndThePreviousOneStartsAgain() throws IOException {
+        Files.writeString(stamp(), "1.0.0\n");
+        offer("1.1.0");
+        runner.steps.add(new Step(false, 1, () -> { }));
+        runner.steps.add(new Step(true, 0, () -> assertThat(stamp()).hasContent("1.0.0")));
+        assertThat(supervisor.run("pw")).isZero();
+        assertThat(runner.started).containsExactly("1.1.0", "1.0.0");
+        // the database of the failed start was never served by 1.1.0 either
+        assertThat(copy("fehlgeschlagen-1.1.0-").resolve("dispofold.version")).hasContent("1.0.0");
+        // and without versionen/ the previous version still accepts the data
+        BundleVerifier.deleteTree(folders.versions());
+        runner.steps.add(new Step(true, 0, () -> { }));
+        assertThat(supervisor.run("pw")).isZero();
+    }
+
+    private Path copy(String prefix) throws IOException {
+        try (var copies = Files.list(folders.data().resolve("sicherungen"))) {
+            return copies.filter(p -> p.getFileName().toString().startsWith(prefix)).findFirst().orElseThrow();
+        }
+    }
+
+    @Test
+    void theCopyFromBeforeAnUpdateCarriesItsOwnStampAndStartsWithThePreviousVersion() throws IOException {
+        runner.steps.add(new Step(true, AppRunner.EXIT_RESTART, () -> offer("1.1.0")));
+        runner.steps.add(new Step(true, 0, () -> { }));
+        assertThat(supervisor.run("pw")).isZero();
+        assertThat(stamp()).hasContent("1.1.0");
+        // back by hand as in betrieb.md: versionen/ away, daten/db replaced by the copy
+        BundleVerifier.deleteTree(folders.versions());
+        assertThat(supervisor.run("pw")).isEqualTo(1);
+        BundleVerifier.deleteTree(folders.db());
+        Files.move(copy("vor-1.1.0-"), folders.db());
+        assertThat(stamp()).hasContent("1.0.0");
+        runner.steps.add(new Step(true, 0, () -> { }));
+        assertThat(supervisor.run("pw")).isZero();
+        assertThat(runner.started).containsExactly("1.0.0", "1.1.0", "1.0.0");
+    }
+
     @Test
     void undeletableOldVersionDoesNotStopTheNewOne() throws IOException {
         // 1.1.0, then 1.2.0, then 1.3.0: committing 1.3.0 removes 1.1.0, which is locked (Windows file lock).
