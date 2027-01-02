@@ -24,9 +24,10 @@ export function candidateList({ api, month, gap, dataset, onSet }) {
     try {
       const rows = candidateRows(await api.candidates(month, gap), people, shifts);
       content = rows.length
+        // the spaces keep the parts apart where they are read or spoken as one text (the layout drops them)
         ? [h('p.muted.candidates-hint', {}, t('candidates.hint')), h('ul', {}, rows.map((r) => h('li', {}, h('button', { type: 'button', 'aria-label': r.label, onclick: () => pick(r) },
-          h('span.cell-code', r.color ? { class: 'tinted', style: tintStyle(r.color) } : { class: 'outlined' }, r.code),
-          h('span.candidate-name', {}, r.name), h('span.muted', {}, r.day), h('span.muted', {}, r.hours),
+          h('span.cell-code', r.color ? { class: 'tinted', style: tintStyle(r.color) } : { class: 'outlined' }, r.code), ' ',
+          h('span.candidate-name', {}, r.name), ' ', h('span.muted', {}, r.day), ' ', h('span.muted', {}, r.hours), ' ',
           r.onRequest && h('span.badge.badge-warn', {}, t('candidates.onRequest'))))))]
         : h('p.muted', {}, t('candidates.none'));
     } catch (e) {

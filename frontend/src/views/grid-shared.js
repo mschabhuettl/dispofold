@@ -9,6 +9,12 @@ import { t } from '../lib/texts.js';
 
 export const dayClass = (d) => [d.weekend && 'weekend', d.holiday && 'holiday'].filter(Boolean).join(' ');
 
+/**
+ * The name of a cell for screen readers and voice control: what its tooltip says, with the text shown in it, which a
+ * spoken command names.
+ */
+export const cellName = (title, shown) => (shown ? t('grid.cellName', { title, text: shown }) : title);
+
 /** Column header of a day: weekday, day of month and, on a holiday, its name. */
 export function dayHeader(d) {
   return h('th', { scope: 'col', class: dayClass(d), title: d.holiday ?? '' },

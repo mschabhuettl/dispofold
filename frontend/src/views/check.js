@@ -153,7 +153,7 @@ function chips(ctx, dataset, list, popover) {
         : rows.length
           ? h('ul', {}, rows.map(({ person, hit }) => h('li', {},
             h('button', { type: 'button', onclick: () => ctx.navigate(`person/${encodeURIComponent(person.id)}`) },
-              h('span.candidate-name', {}, personName(person)), h('span', {}, hit.date ? dayLabel(hit.date) : t('roster.chipMonth')),
+              h('span.candidate-name', {}, personName(person)), ' ', h('span', {}, hit.date ? dayLabel(hit.date) : t('roster.chipMonth')), ' ',
               h('span.hit-text.muted', {}, hitText(hit, areaName, shiftCodes(dataset), ctx.month))),
             hit.date && h('a.cell-link', { href: cellHref(person.id, hit.date),
               'aria-label': t('wishOverview.showLabel', { name: personName(person), day: dayLabel(hit.date) }) }, t('wishOverview.show')))))

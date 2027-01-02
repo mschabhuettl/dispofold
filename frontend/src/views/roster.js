@@ -19,7 +19,7 @@ import { swapProblem } from '../lib/swap.js';
 import { t } from '../lib/texts.js';
 import { createUndo } from '../lib/undo.js';
 import { gapsWithCandidates } from './candidate-list.js';
-import { cellChoice, createPopover, dayClass, dayHeader, legendBox, lightThemeWhilePrinting, rovingGrid, stickyHeights } from './grid-shared.js';
+import { cellChoice, cellName, createPopover, dayClass, dayHeader, legendBox, lightThemeWhilePrinting, rovingGrid, stickyHeights } from './grid-shared.js';
 import { printItem } from './plan-output.js';
 import { emptyStart } from './empty-start.js';
 import { openWishOverview } from './wish-overview.js';
@@ -393,7 +393,7 @@ export async function render(root, ctx, params = []) {
     const cls = `cell-btn cell-${cell.kind}${cell.pinned ? ' cell-pinned' : ''}${cell.conflict || cell.intoProtected ? ' cell-hard' : ''}${cell.onRequest ? ' cell-on-request' : ''}${swapFrom?.key === key ? ' cell-swap-source' : ''}`;
     // always focusable for arrow navigation; read-only cells do nothing on Enter or click
     const open = editable();
-    return h('button', { type: 'button', class: cls, title, 'aria-label': title, 'aria-haspopup': open ? 'dialog' : null,
+    return h('button', { type: 'button', class: cls, title, 'aria-label': cellName(title, cell.code), 'aria-haspopup': open ? 'dialog' : null,
       'aria-disabled': open ? null : 'true', tabindex: '-1', 'data-cell': key, 'data-r': String(r), 'data-c': String(c),
       onclick: (e) => {
         if (!editable()) return;
@@ -921,7 +921,7 @@ function askAbsence(name, from, monthEnd, types) {
 }
 
 function legend(dataset, canEdit) {
-  return h('div.legend', { 'aria-label': t('roster.legend') },
+  return h('div.legend', { role: 'group', 'aria-label': t('roster.legend') },
     h('span', {}, h('span.swatch.weekend', {}), t('roster.legend.weekend')),
     h('span', {}, h('span.swatch.holiday', {}), t('roster.legend.holiday')),
     h('span', {}, h('span.cell-code.pinned', {}, 'A1'), ' ', t('roster.legend.pinned')),
