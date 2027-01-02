@@ -1,7 +1,7 @@
 // Playwright check of the work with the keyboard alone (no click, no focus set by the script): log in, plan, change a
 // duty, undo it with Ctrl+Z, swap, enter an absence, the dialogs and lists of the Dienstplan, the way from a finding of
 // Prüfen to the person and to the cell, sorting under Fairness, removing an entry of Eingaben, the forms of Stammdaten
-// and of a person, a file under Dateien, an extension switched on. At every stop of the keyboard:
+// and of a person, a file under Dateien, an extension switched on, and one that cannot be. At every stop of the keyboard:
 // something has the focus, it is in the window and not covered, not even in part by the message (toast), and its focus
 // ring shows. Every dialog and list has its role and a name, keeps the keyboard inside, closes with Escape and gives the
 // keyboard back to what opened it. Every duty of the Zeitachse has a name with its person, shift, day and times.
@@ -500,6 +500,21 @@ try {
   await reach('.page-tabs a[href="#/erweiterungen"]', { key: 'Shift+Tab', name: 'the tab Erweiterungen' });
   await page.keyboard.press('Enter');
   await page.locator('section.extension').first().waitFor();
+  // the server refuses, after a moment in which the switch is off limits: the keyboard stays with it
+  await page.route('**/api/extensions/*', async (route) => {
+    await page.waitForTimeout(300);
+    await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Das ging nicht' }) });
+  });
+  await reach('section.extension .check input', { name: 'the switch of an extension' });
+  const notSwitched = await page.evaluate(() => document.activeElement.id);
+  await page.keyboard.press('Space');
+  await page.locator('dialog.question').waitFor();
+  await page.keyboard.press('Enter');
+  await page.locator('#toast', { hasText: 'Das ging nicht' }).waitFor();
+  await settle();
+  check('an extension cannot be switched on: the keyboard is on the same switch', await is(`#${notSwitched}`) && !(await focused()).problem, (await focused()).name);
+  check('the switch is still off', !await page.locator(`#${notSwitched}`).isChecked());
+  await page.unroute('**/api/extensions/*');
   for (const state of ['on', 'off']) {
     await reach('section.extension .check input', { name: 'the switch of an extension' });
     const id = await page.evaluate(() => document.activeElement.id);
