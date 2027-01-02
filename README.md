@@ -84,6 +84,7 @@ liegen als Markdown in `docs/`.
 | Erweiterungen | [docs/plugins.md](docs/plugins.md): Erweiterungen (Plugins) entwickeln, ihre Erweiterungspunkte und Regeln |
 | Planungsregeln | [docs/regeln.md](docs/regeln.md) |
 | Datenformat | [docs/datenformat.md](docs/datenformat.md) |
+| Barrierefreiheit | [docs/barrierefreiheit.md](docs/barrierefreiheit.md): was geprüft wird und was nicht in Ordnung ist |
 | Codesignatur | [Code signing policy](docs/code-signing-policy.md) |
 | Pläne und Mitmachen | [docs/roadmap.md](docs/roadmap.md): Roadmap (englisch); [docs/mitmachen.md](docs/mitmachen.md): Fehler melden und Wünsche; [CONTRIBUTING.md](CONTRIBUTING.md): Issues und Pull Requests |
 
