@@ -83,7 +83,7 @@ erzeugt `cd backend && ./mvnw -q org.codehaus.mojo:license-maven-plugin:2.4.0:ad
 | GraalVM SDK (`nativeimage`, `word`) | 25.0.4.1 | Universal Permissive License 1.0 |
 | Reactive Streams | 1.0.4 | MIT-0 |
 | SLF4J API | 2.0.18 | MIT |
-| JBoss Transaction SPI | 8.0.0.Final | Apache 2.0 (das POM nennt "Public Domain", das Repository des Projekts Apache 2.0) |
+| JBoss Transaction SPI | 8.0.0.Final | LGPL 2.1 oder später (das POM nennt "Public Domain"; maßgeblich sind die Köpfe der Quelldateien, eine davon, `ImportedTransaction`, nennt nur die Version 2.1) |
 
 ## Weitergabe als Images
 

@@ -253,7 +253,7 @@ Der Release-Workflow macht dann:
      Dazu die Stücklisten (SBOM, CycloneDX JSON) `Dispofold-<version>-sbom-backend.cdx.json` (die Java-Bibliotheken,
      die das Programm unter Linux x86_64 mitbringt; die native Bibliothek von brotli4j ist je System eine andere) und `Dispofold-<version>-sbom-frontend.cdx.json` (die npm-Pakete der Oberfläche) und
      aus beiden `Dispofold-<version>-third-party-licenses.txt` mit Name, Version und Lizenz
-     (`scripts/release/sbom.sh`). Die Java-Laufzeit, die Rust-Crates, Schriften, Icons und Basis-Images stehen nur in
+     (`scripts/release/sbom.sh`; nennt ein Paket eine falsche Lizenz, steht die richtige dort in `CORRECTIONS`). Die Java-Laufzeit, die Rust-Crates, Schriften, Icons und Basis-Images stehen nur in
      `THIRD_PARTY.md`. Die Prüfsummen stehen in `dispofold-<version>-linux-SHA256SUMS.txt`.
    - **Paketquellen** (Jobs `package-repo`, `package-repo-check` und `package-repo-test`, nach Linux und arm64):
      siehe [Paketquellen](#paketquellen).
