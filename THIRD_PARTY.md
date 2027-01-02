@@ -47,7 +47,7 @@ Dispofold steht unter `AGPL-3.0-only`. Die Lizenzen unten sind damit vereinbar:
 | Microsoft Visual C++ Runtime und Universal C Runtime (`vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll`, `ucrtbase.dll`, `api-ms-win-*.dll`) | mit Temurin 21.0.13+9 | weitergebbare Systembibliotheken nach den Lizenzbedingungen von Microsoft | Teil der Java-Laufzeit für Windows (`runtime\bin`), von Microsoft signiert |
 | Microsoft Visual-C++-Laufzeit (statisch) und Windows SDK (über `cargo-xwin`) | CRT 14.44.17.14, SDK 10.0.26100 | Lizenzbedingungen von Microsoft | Visual-C++-Laufzeit statisch in `dispofold.exe` gelinkt (`static_vcruntime`); die Universal C Runtime nimmt es aus Windows; das SDK liefert beim Bauen nur Importbibliotheken |
 | Flyway | über Quarkus | Apache 2.0 | Datenbankmigrationen |
-| Brotli4j mit der nativen Brotli-Bibliothek für Linux (`libbrotli.so` im JAR) | 1.23.0 | Apache 2.0, Brotli selbst MIT | über Quarkus; liegt in allen Desktop-Paketen, wird nur unter Linux geladen |
+| Brotli4j mit der nativen Brotli-Bibliothek (im JAR `native-<System>`) | 1.23.0 | Apache 2.0, Brotli selbst MIT | über Quarkus; je System eine eigene native Bibliothek (Linux x86_64, Linux aarch64, macOS aarch64); unter Windows liegt die für Linux bei und wird nicht geladen |
 | PostgreSQL JDBC-Treiber | über Quarkus | BSD-2-Clause | Datenbankzugriff |
 | PostgreSQL (Docker-Image `postgres:17-alpine`) | 17 | PostgreSQL License | Datenbank |
 | nginx (Docker-Image `nginxinc/nginx-unprivileged:1.30-alpine`) | 1.30 | BSD-2-Clause | Auslieferung der Oberfläche, Weiterleitung an das Backend |
