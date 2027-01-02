@@ -218,7 +218,7 @@ Beim Start und während der Arbeit:
 | Kein Zugriff: Bitte Dispofold über das Programm öffnen. | die Seite wurde nicht über das Programm geöffnet, etwa aus einem Lesezeichen | Dispofold über das Programm starten |
 | Dispofold … wurde unerwartet beendet (Code …). / Dispofold … konnte nicht gestartet werden. | ein Fehler im Hintergrunddienst | neu starten; kommt es wieder, die IT mit dem Protokoll fragen (siehe [betrieb.md](../betrieb.md#protokolle-des-desktop-programms)) |
 | Die Programmdateien von Dispofold sind unvollständig. … / Programmfenster und Hintergrunddienst von Dispofold passen nicht zusammen. … | die Installation ist beschädigt | Dispofold neu installieren; die Daten bleiben |
-| Die Daten wurden zuletzt mit der neueren Version … geöffnet. Version … kann sie nicht verwenden. … | eine ältere Version wurde auf neueren Daten gestartet | die neuere Version installieren |
+| Die Daten wurden zuletzt mit der neueren Version … geöffnet. Version … kann sie nicht verwenden. … | eine ältere Version wurde auf neueren Daten gestartet, siehe unten bei Updates | die neuere Version installieren |
 | Gespeichert: … im Ordner … | ein Export wurde gespeichert | die Datei liegt im Ordner Downloads |
 
 Updates:
@@ -235,3 +235,5 @@ Updates:
 | Version … ist nicht neuer als die installierte Version … | das Paket ist alt | nichts; eine ältere Version lässt sich so nicht einspielen |
 | Ein Update wurde abgelehnt, weil es die Prüfung nicht bestanden hat (Grund: …). Dispofold arbeitet mit der bisherigen Version weiter. | beim Start nach einem Update | das Paket neu besorgen |
 | Die Version … ist nicht gestartet. Dispofold arbeitet wieder mit der vorherigen Version. | die neue Version ist beim Probestart gescheitert und wurde zurückgenommen | weiterarbeiten; das Update später noch einmal versuchen oder die IT fragen |
+| Dispofold konnte vor dem ersten Start der Version … keine Sicherung der Daten anlegen und hat diese Version deshalb nicht gestartet. Die Daten sind unverändert. … | im Ordner `daten/sicherungen` darf nicht geschrieben werden, oder das Laufwerk ist voll | Platz schaffen oder die IT fragen, dann Dispofold neu starten; läuft noch die bisherige Version, das Update erneut einspielen |
+| Die Daten wurden zuletzt mit der neueren Version … geöffnet. Version … kann sie nicht verwenden. … | auf diesem Rechner ist eine ältere Version installiert als die, die die Daten zuletzt geöffnet hat, etwa nach dem Kopieren der Daten von einem anderen Rechner | mindestens die genannte neuere Version installieren; die Daten bleiben unverändert |

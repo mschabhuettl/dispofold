@@ -125,6 +125,14 @@ record Folders(Path data, Path versions, Path bundled) {
         return data.resolve("db");
     }
 
+    /**
+     * The last version that became ready on this database, next to it: a copy of the data without {@code versionen/}
+     * still names it, and every backup of the folder carries its own.
+     */
+    Path stampFile() {
+        return db().resolve("dispofold.version");
+    }
+
     Path incoming() {
         return versions.resolve("eingang");
     }

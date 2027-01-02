@@ -90,7 +90,8 @@ noch **Was ist neu?**, im Programm am eigenen Rechner auch das Folgende.
    (etwa „Die Update-Quelle ist nicht erreichbar.“).
 5. **Update aus Datei einspielen** ist für Rechner ohne Internetzugang: ein signiertes Update-Paket
    (`dispofold-…-update.zip`) wählen, **Update einspielen**, die Rückfrage bestätigen. Dispofold startet danach
-   neu.
+   neu. Vor dem ersten Start der neuen Version legt es auch hier von selbst eine Sicherung der Daten an; gelingt das
+   nicht, startet die neue Version nicht, und eine Meldung sagt, was zu prüfen ist.
 
 Ganz unten steht unter **Dieses Programm**, welche Ausgabe von Dispofold läuft (installiert, portabel, aus dem
 Microsoft Store, über eine Paketverwaltung, Flatpak oder AppImage) und in welchem Ordner ihre Daten liegen. Zwei

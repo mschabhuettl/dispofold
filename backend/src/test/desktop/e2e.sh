@@ -240,6 +240,7 @@ check "rolled back to 0.9.1" wait_ready 0.9.1
 check "0.9.2 marked bad" test "$(jq -r '.bad | join(",")' "$BASE/versionen/state.json")" = 0.9.2
 check "state.json current 0.9.1, no trial" test "$(jq -r '.current + " " + (.trial // "none")' "$BASE/versionen/state.json")" = "0.9.1 none"
 check "data kept after rollback" test "$(people)" = 150
+check "the version next to the database is 0.9.1, not the failed 0.9.2" test "$(cat "$BASE/daten/db/dispofold.version")" = 0.9.1
 check "launcher sent the rollback as a warning" test "$(shell '[.lines[] | select(.code == "desktop.update.rolledBack")] | .[0].params.version')" = 0.9.2
 check "starting lines for 0.9.2 and 0.9.1" test "$(shell '[.lines[] | select(.type == "starting") | .version] | join(",")')" = "0.9.1,0.9.2,0.9.1"
 quit_window
@@ -269,6 +270,15 @@ start_launcher "$NEW_PASSWORD"
 check "new password starts 0.9.1" wait_ready 0.9.1
 check "data kept after the password change" test "$(people)" = 150
 quit_window
+
+echo "== data of 0.9.1 without versionen/ in 0.9.0"
+sums() { (cd "$WORK/copied/daten/db" && sha256sum -- *); }
+mkdir "$WORK/copied" && cp -r "$BASE/daten" "$WORK/copied/daten"
+before=$(sums)
+java "$DRIVER" "$WORK/copied.json" "$NEW_PASSWORD" java -jar "$WORK/launcher.jar" --shell --program-dir "$WORK/program" \
+  --data "$WORK/copied" --app "$WORK/program" >>"$WORK/launcher.log" 2>&1 && code=0 || code=$?
+check "0.9.0 refuses them with desktop.version.dataNewer" test "$(jq -r '[.lines[] | select(.type == "failed") | .code + " " + .params.version + " " + .params.lastStarted] | join(",")' "$WORK/copied.json")" = "desktop.version.dataNewer 0.9.0 0.9.1"
+check "the database folder is unchanged" test "$(sums)" = "$before"
 
 echo "== launcher messages"
 sed 's/^/      /' "$WORK/launcher.log"

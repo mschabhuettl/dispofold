@@ -173,6 +173,7 @@ Im Basisordner:
 ```
 daten/
   db/dispofold.mv.db       verschlüsselte Datenbank
+  db/dispofold.version     die Version, die auf dieser Datenbank zuletzt bereit wurde (ab 0.85.0), eine Zeile "x.y.z"
   einstellungen.json       Update-Einstellungen { "update": { "source": "...", "checkOnStart": true } }
   instanz.json             laufende Instanz ohne Geheimnis: { "host", "pid", "version", "started" }
   dispofold.lock           Sperre: nur ein Launcher pro Datenordner
@@ -468,11 +469,27 @@ mit, gewinnt diese.
   `daten/db` nach `daten/sicherungen/vor-<v>-<zeit>/`. Das gilt auch für die Version eines neuen Installers. Bei
   einer Probeversion ist diese Sicherung schon beim Ablegen entstanden. Scheitert sie, startet die neue Version nicht
   (`desktop.update.backupFailed`), auch beim nächsten Mal nicht, solange die Ursache besteht.
-- **Ältere Version:** Eine Version, die älter ist als `lastStarted`, startet nicht. Das kann passieren, wenn
+- **Ältere Version:** Eine Version, die älter ist als `lastStarted` oder als die Version in
+  `daten/db/dispofold.version` (die höhere zählt), startet nicht. Das kann passieren, wenn
   `current` beschädigt ist und nur eine ältere übrig bleibt. Dann erscheint eine Meldung, man soll mindestens
   `lastStarted` neu installieren. Die Daten bleiben unverändert, eine ältere Version läuft also nie auf einem
   neueren Schema. In einem Paket mit `PACKAGE_MANAGER` (etwa nach `snap revert`) nennt die Meldung dessen Befehl
   (`desktop.version.dataNewerPackage`).
+
+`daten/db/dispofold.version` (ab 0.85.0) schützt Daten, die ohne `versionen/` in eine ältere Version kommen:
+
+- Der Launcher schreibt die Datei nach jedem Start, sobald die App bereit ist, nie vorher. Ein gescheiterter Start,
+  auch der einer Probeversion, hinterlässt also nicht seine Version. Ob vor dem ersten Start einer Version eine
+  Kopie entsteht, bestimmt weiter nur `lastStarted`.
+- Sie liegt in `daten/db` und nicht in `daten`, damit jede Kopie unter `daten/sicherungen/` ihre eigene trägt: Wer eine
+  Kopie von vor dem Update zurücklegt, wird nicht wegen der neueren Version abgewiesen. Ein Passwortwechsel nimmt sie mit.
+- Fehlt sie (Daten bis 0.84.0), zählt nur `lastStarted`. Ist sie unlesbar, gilt dasselbe, und der Launcher schreibt eine
+  Zeile auf die Standardfehlerausgabe: Ein Abweisen würde wegen weniger beschädigter Byte von unversehrten Daten
+  aussperren. Lässt sie sich nicht schreiben, läuft die App trotzdem.
+- Sie gehört dem Launcher, nicht zum Datenformat: Datensatz, Korrekturdatei und Vollsicherung (`.dfsicherung`) enthalten
+  sie nicht.
+- Launcher bis 0.84.0 schreiben und lesen sie nicht, auch wenn sie nach einem Update aus dem Programm eine neuere
+  App starten: Ein solches Update ersetzt die App, nicht den Launcher.
 
 `state.json` und `einstellungen.json` werden atomar geschrieben: temporäre Datei, `fsync`, dann Umbenennen. Ist
 `state.json` trotzdem unlesbar, legt der Launcher sie als `state.json.beschaedigt` beiseite und meldet das. Er

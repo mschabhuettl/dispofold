@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
@@ -131,22 +132,23 @@ final class Supervisor {
             String version = choice.version().toString();
             if (!choice.trial()) {
                 VersionState state = state();
-                if (state.lastStarted != null && Version.parse(state.lastStarted).isNewerThan(choice.version())
+                String lastStarted = newer(state.lastStarted, readStamp());
+                if (lastStarted != null && Version.parse(lastStarted).isNewerThan(choice.version())
                         && packageCommand != null) {
                     // for example after snap revert: the package manager brings the newer version back
                     ui.fail("desktop.version.dataNewerPackage", Map.of("version", version,
-                            "lastStarted", state.lastStarted, "command", packageCommand),
+                            "lastStarted", lastStarted, "command", packageCommand),
                             "Dispofold kann Version " + version + " nicht starten: Die Daten wurden zuletzt mit der"
-                            + " neueren Version " + state.lastStarted + " verwendet. Bitte mindestens Version "
-                            + state.lastStarted + " wieder installieren: " + packageCommand + ". Die Daten"
+                            + " neueren Version " + lastStarted + " verwendet. Bitte mindestens Version "
+                            + lastStarted + " wieder installieren: " + packageCommand + ". Die Daten"
                             + " bleiben unverändert.");
                     return 1;
                 }
-                if (state.lastStarted != null && Version.parse(state.lastStarted).isNewerThan(choice.version())) {
-                    ui.fail("desktop.version.dataNewer", Map.of("version", version, "lastStarted", state.lastStarted),
+                if (lastStarted != null && Version.parse(lastStarted).isNewerThan(choice.version())) {
+                    ui.fail("desktop.version.dataNewer", Map.of("version", version, "lastStarted", lastStarted),
                             "Dispofold kann Version " + version + " nicht starten: Die Daten wurden zuletzt"
-                            + " mit der neueren Version " + state.lastStarted + " verwendet. Bitte Dispofold"
-                            + " (mindestens Version " + state.lastStarted + ") neu installieren. Die Daten bleiben"
+                            + " mit der neueren Version " + lastStarted + " verwendet. Bitte Dispofold"
+                            + " (mindestens Version " + lastStarted + ") neu installieren. Die Daten bleiben"
                             + " unverändert.");
                     return 1;
                 }
@@ -170,6 +172,7 @@ final class Supervisor {
                     VersionState started = state();
                     started.lastStarted = version;
                     started.write(folders.stateFile());
+                    writeStamp(version);
                     announce(choice.version());
                     ui.ready(child.readyLine());
                     int code = child.waitFor();
@@ -541,6 +544,42 @@ final class Supervisor {
                     Files.copy(p, target, StandardCopyOption.COPY_ATTRIBUTES);
                 }
             }
+        }
+    }
+
+    /** The higher of two versions; null counts as none. */
+    private static String newer(String a, String b) {
+        if (a == null || b == null) {
+            return a == null ? b : a;
+        }
+        return Version.parse(b).isNewerThan(Version.parse(a)) ? b : a;
+    }
+
+    /**
+     * The version in {@code daten/db/dispofold.version}, null without the file (data of a release up to 0.84.0). A
+     * damaged one counts as none: refusing would lock the user out of intact data because of a few bytes.
+     */
+    private String readStamp() {
+        try {
+            String stamp = Files.readString(folders.stampFile(), StandardCharsets.UTF_8).strip();
+            if (Version.isValid(stamp)) {
+                return stamp;
+            }
+        } catch (NoSuchFileException e) {
+            return null;
+        } catch (IOException e) {
+            // Reported below.
+        }
+        System.err.println("daten/db/dispofold.version is unreadable and is ignored");
+        return null;
+    }
+
+    /** Only after the app became ready. Without the stamp the data are protected as before, so a failure stops nothing. */
+    private void writeStamp(String version) {
+        try {
+            AtomicFiles.write(folders.stampFile(), (version + "\n").getBytes(StandardCharsets.UTF_8), false);
+        } catch (IOException e) {
+            System.err.println("daten/db/dispofold.version could not be written: " + e);
         }
     }
 
