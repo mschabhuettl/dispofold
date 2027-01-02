@@ -117,7 +117,12 @@ Gitea hält nur eine Kopie des Codes (`main` und Tags per Push) und führt keine
   (`macos-15`, Apple Silicon). Ein dmg für Intel-Macs bräuchte einen zweiten Job auf `macos-15-intel` mit der
   Intel-JDK (in `build-runtime.sh` schon hinterlegt) und ein eigenes dmg; das gibt es derzeit nicht.
 - **Linux arm64:** auf dem gehosteten Runner `ubuntu-24.04-arm` (deb, rpm, mit der aarch64-Laufzeit).
-- **Prüflauf vor einem Release:** **Actions**, **ARM packages and images**, **Run workflow**. Baut dmg und arm64-Pakete,
+- **Prüflauf, Pflicht vor jedem Release:** **Actions**, **ARM packages and images** (`desktop-packages.yml`), **Run
+  workflow** auf dem Stand, der das Tag bekommt; er muss grün sein. Die CI baut und startet das Programm für macOS
+  nicht. Ein grüner [Probelauf](#probelauf) desselben Stands enthält die Jobs `macos` und `linux-arm64` mit dem
+  Selbsttest (als `desktop-arm`) und ersetzt den Prüflauf dafür, nicht für die Image-Jobs `images-arm64` und
+  `release-images`. Auch der Tag-Lauf führt den Selbsttest aus und veröffentlicht ohne ihn nichts, nur gibt es das Tag
+  dann schon. Der Prüflauf baut dmg und arm64-Pakete,
   installiert sie, startet jeweils den Selbsttest des Programms (Fenster, Laufzeit, Backend: Demodaten, Planen,
   Export) und legt Ergebnis und Bildschirmfotos als Artefakte ab; dazu den Docker-Stack nativ auf arm64 mit dem
   Smoke-Test und die Image-Schritte des Releases für beide Plattformen, dazu die Schritte für die Registry

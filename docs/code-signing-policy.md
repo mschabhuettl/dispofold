@@ -10,9 +10,16 @@ declined the first application in November 2026 because the project is still you
 new application is planned once the project is better known. [docs/betrieb.md](betrieb.md#unsignierte-programme)
 describes what to do about the warnings of Windows and macOS.
 
-Until then, verify a download against the checksums published with each release: every release has a file
-`dispofold-<version>-windows-SHA256SUMS.txt` (and one each for Linux, Linux arm64, macOS, the images and, since
-0.58.0, the signed `.rpm` files and the apt lists). On Windows,
+The macOS app is signed ad hoc only (no certificate) and is not notarized by Apple, so macOS warns at the first
+start that it cannot check the app. To open it, up to macOS 14, Control-click the app in the Finder and choose
+**Open**; from macOS 15 on, start it once, then choose **Open Anyway** in System Settings, Privacy & Security.
+Notarization needs a Developer ID certificate, which needs a paid membership in the
+[Apple Developer Program](https://developer.apple.com/programs/whats-included/) (99 USD per year, as of January
+2027). The project has none; whether to get one is the owner's decision.
+
+Until the Windows binaries are signed, verify a download against the checksums published with each release: every
+release has a file `dispofold-<version>-windows-SHA256SUMS.txt` (and one each for Linux, Linux arm64, macOS, the
+images and, since 0.58.0, the signed `.rpm` files and the apt lists). On Windows,
 compare the output of `Get-FileHash -Algorithm SHA256 .\Dispofold-<version>-windows-setup.exe` with the line for
 that file; on Linux and macOS, run `sha256sum -c --ignore-missing dispofold-<version>-windows-SHA256SUMS.txt` in
 the download folder.
