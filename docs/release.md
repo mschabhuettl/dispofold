@@ -245,6 +245,11 @@ Der Release-Workflow macht dann:
      `package-repo` weiter und geben die SHA-256 von deb und rpm als Ausgabe des Jobs an; `package-repo` signiert
      die rpm und lädt sie mit einer eigenen Prüfsummendatei (`dispofold-<version>-rpm-SHA256SUMS.txt`) hoch. Ohne
      Paketquellen bleiben sie unsigniert in der Prüfsummendatei des Bau-Jobs.
+     Dazu die Stücklisten (SBOM, CycloneDX JSON) `Dispofold-<version>-sbom-backend.cdx.json` (die Java-Bibliotheken,
+     die das Programm mitbringt) und `Dispofold-<version>-sbom-frontend.cdx.json` (die npm-Pakete der Oberfläche) und
+     aus beiden `Dispofold-<version>-third-party-licenses.txt` mit Name, Version und Lizenz
+     (`scripts/release/sbom.sh`). Die Java-Laufzeit, die Rust-Crates, Schriften, Icons und Basis-Images stehen nur in
+     `THIRD_PARTY.md`. Die Prüfsummen stehen in `dispofold-<version>-linux-SHA256SUMS.txt`.
    - **Paketquellen** (Jobs `package-repo`, `package-repo-check` und `package-repo-test`, nach Linux und arm64):
      siehe [Paketquellen](#paketquellen).
    - **Windows:** Setup und portables ZIP, auf dem Linux-Runner gebaut. Ist SignPath eingerichtet, werden sie
