@@ -1571,6 +1571,7 @@ jobs:
             if [ "$3" = true ]; then
               jq 'del(.lastStarted)' "$base/data/versionen/state.json" > "$base/state.json"
               mv "$base/state.json" "$base/data/versionen/state.json"
+              rm -f "$base/data/daten/db/dispofold.version" # the same version next to the database (from 0.85.0 on)
             fi
             echo "--- $2, second run: this build opens them"
             export DISPOFOLD_SELFTEST_OPEN_EXISTING="$base/old/result.json"

@@ -855,6 +855,9 @@ jobs:
             $s = Get-Content -Raw $state | ConvertFrom-Json
             $s.PSObject.Properties.Remove('lastStarted')
             [IO.File]::WriteAllText($state, ($s | ConvertTo-Json))
+            # the same version next to the database (from 0.85.0 on)
+            $stamp = "$base\data\daten\db\dispofold.version"
+            if (Test-Path $stamp) { Remove-Item $stamp }
             "--- $name, second run: this build opens them" | Out-Host
             $env:DISPOFOLD_SELFTEST_OPEN_EXISTING = "$base\old\result.json"
             try { SelfTest $new "$base\new" "$base\data" } finally { Remove-Item Env:DISPOFOLD_SELFTEST_OPEN_EXISTING }
