@@ -201,6 +201,37 @@ jobs:
           "-Dquarkus.datasource.jdbc.url=jdbc:h2:mem:dispofold;DB_CLOSE_DELAY=-1;CIPHER=AES"
           "-Dquarkus.datasource.password=filepw userpw" -Dquarkus.datasource.username=sa
 
+  compat:
+    # Red here: an old backup or dataset is no longer readable (the full suites run the same tests; this job names it).
+    # The files were written by the old releases themselves, see backend/src/test/resources/compat/README.md.
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 45 # with the retries of Maven (scripts/ci/mvnw-retry.sh)
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Cache of the Maven archive of the wrapper (checked against its sum on every run, scripts/fetch-maven.sh)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/dispofold-maven
+          key: maven-zip-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Maven of the wrapper (with retries)
+        run: scripts/fetch-maven.sh
+      - name: Every old backup stays readable (red - an old backup or dataset is no longer readable)
+        working-directory: backend
+        run: >
+          ../scripts/ci/mvnw-retry.sh -B test -Dtest=OldReleaseFilesTest
+          -Dquarkus.datasource.db-kind=h2 -Dquarkus.datasource.devservices.enabled=false
+          "-Dquarkus.datasource.jdbc.url=jdbc:h2:mem:dispofold;DB_CLOSE_DELAY=-1;CIPHER=AES"
+          "-Dquarkus.datasource.password=filepw userpw" -Dquarkus.datasource.username=sa
+
   solver-benchmark:
     permissions:
       contents: read
