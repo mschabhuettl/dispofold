@@ -1,7 +1,7 @@
 // Playwright check of the work with the keyboard alone (no click, no focus set by the script): log in, plan, change a
 // duty, undo it with Ctrl+Z, swap, enter an absence, the dialogs and lists of the Dienstplan, the way from a finding of
 // Prüfen to the person and to the cell, sorting under Fairness, removing an entry of Eingaben, the forms of Stammdaten
-// and of a person, a file under Dateien. At every stop of the keyboard: something has the
+// and of a person, a file under Dateien, an extension switched on. At every stop of the keyboard: something has the
 // focus, it is in the window and not covered, not even in part by the message (toast), and its focus ring shows. Every
 // dialog and list has its role and a name, keeps the keyboard inside, closes with Escape and gives the keyboard back to
 // what opened it.
@@ -451,7 +451,7 @@ try {
   await on('#backup-create', 'the backup is made: the keyboard is back on its button');
 
   // the desktop program: a look for updates
-  await page.goto(`${await startServer({ MOCK_DESKTOP: '1' })}/#/einstellungen`);
+  await page.goto(`${await startServer({ MOCK_DESKTOP: '1', MOCK_PLUGINS: '1' })}/#/einstellungen`);
   await page.locator('#update-source').waitFor();
   await settle();
   const look = async () => page.evaluate(() => document.activeElement.textContent === 'Jetzt suchen');
@@ -461,6 +461,21 @@ try {
   await settle();
   await until(look);
   check('looked for updates: the keyboard is back on the button', await look(), (await focused()).name);
+
+  // an extension switched on and off: the program starts anew each time
+  await reach('.page-tabs a[href="#/erweiterungen"]', { key: 'Shift+Tab', name: 'the tab Erweiterungen' });
+  await page.keyboard.press('Enter');
+  await page.locator('section.extension').first().waitFor();
+  for (const state of ['on', 'off']) {
+    await reach('section.extension .check input', { name: 'the switch of an extension' });
+    const id = await page.evaluate(() => document.activeElement.id);
+    await page.keyboard.press('Space');
+    await page.locator('dialog.question').waitFor();
+    await Promise.all([page.waitForEvent('load'), page.keyboard.press('Enter')]);
+    await page.locator(`#${id}`).waitFor();
+    await on(`#${id}`, `an extension is switched ${state}: the keyboard is on the same switch`);
+    check(`the switch is ${state}`, await page.locator(`#${id}`).isChecked() === (state === 'on'));
+  }
 } finally {
   await browser.close();
   for (const s of servers) s.kill();
