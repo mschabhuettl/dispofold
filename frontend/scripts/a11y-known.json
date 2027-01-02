@@ -1,0 +1,9 @@
+[
+  {
+    "rule": "aria-required-children",
+    "view": "Zeitachse",
+    "element": "^(\\.b-grid-panel-body|#b-scheduler-\\d+-normalSubgrid)$",
+    "reason": "The grid of the timeline library puts its duties as buttons straight into an element with role grid; the markup is the library's own and not set here.",
+    "fix": "Report it to the maker of the library and take the version that puts the duties into row and gridcell."
+  }
+]

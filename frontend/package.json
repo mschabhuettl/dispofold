@@ -31,6 +31,7 @@
     "check:help": "node scripts/build.mjs && node scripts/check-help.mjs",
     "check:phone": "node scripts/build.mjs && node scripts/check-phone.mjs",
     "check:beginner": "node scripts/build.mjs && node scripts/check-beginner.mjs",
+    "check:a11y": "node scripts/build.mjs && node scripts/check-a11y.mjs && node scripts/check-a11y-keyboard.mjs",
     "check:plugins": "node scripts/build.mjs && node scripts/build.mjs --test-plugins --out dist-plugins && node scripts/check-plugins.mjs",
     "check:plugin-pages": "node scripts/build.mjs && node scripts/check-plugin-pages.mjs"
   },
@@ -39,6 +40,7 @@
     "@bryntum/scheduler-community": "8.0.0"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "esbuild": "0.25.10",
     "marked": "18.1.2",
     "playwright": "1.65.0"
