@@ -14,13 +14,19 @@ import { launchBrowser } from './browser.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const month = '2027-01';
-const port = await new Promise((resolve) => {
-  const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); });
-});
-const server = spawn(process.execPath, [join(root, 'scripts', 'dev-server.mjs'), String(port)], { stdio: ['ignore', 'pipe', 'inherit'],
-  env: { ...process.env, MOCK_FIXTURE: 'small-dataset-2027-01.synthetic.json' } });
-await new Promise((resolve) => server.stdout.on('data', (d) => { if (String(d).includes('dev server on')) resolve(); }));
-const base = `http://localhost:${port}`;
+const servers = [];
+/** A dev server of its own with these settings; its address. */
+async function startServer(env = {}) {
+  const port = await new Promise((resolve) => {
+    const free = createServer().listen(0, () => { const { port: p } = free.address(); free.close(() => resolve(p)); });
+  });
+  const server = spawn(process.execPath, [join(root, 'scripts', 'dev-server.mjs'), String(port)], { stdio: ['ignore', 'pipe', 'inherit'],
+    env: { ...process.env, MOCK_FIXTURE: 'small-dataset-2027-01.synthetic.json', ...env } });
+  servers.push(server);
+  await new Promise((resolve) => server.stdout.on('data', (d) => { if (String(d).includes('dev server on')) resolve(); }));
+  return `http://localhost:${port}`;
+}
+const base = await startServer();
 
 let failed = false;
 const check = (name, ok, detail = '') => {
@@ -324,8 +330,16 @@ try {
   check('an entry is removed', await page.locator(absences).count() === entries - 1);
   await on(`${absences}:nth-child(2)`, 'removed: the keyboard is on the row now in its place');
 
+  // a wish changed: the form above takes it
+  await page.locator('#toast').waitFor({ state: 'hidden' }); // with Rückgängig it stays for 10 s
+  await reach('[aria-label^="Eintrag "][aria-label$=" ändern"]', { most: 300, name: 'Ändern of a wish' });
+  await page.keyboard.press('Enter');
+  await on('form input', 'Ändern of a wish: the keyboard is in the form');
+
   // a form of Stammdaten
   await reach('#nav a[data-group="masterdata"]', { key: 'Shift+Tab', most: 300, name: 'the menu entry Stammdaten' });
+  await page.keyboard.press('Enter');
+  await page.locator('dialog.question').waitFor(); // the wish is not saved
   await page.keyboard.press('Enter');
   await page.locator('[data-table="areas"]').waitFor();
   await settle();
@@ -353,14 +367,14 @@ try {
   await page.keyboard.press('Enter');
   await page.locator('#toast', { hasText: 'Gespeichert' }).waitFor();
   await settle();
-  await on('#person-form button[type="submit"]', 'saved: the keyboard stays on the button');
-  await reach('#f-excluded', { key: 'Shift+Tab', name: 'the switch of the source' });
+  await on('#main h1', 'saved: the keyboard is on the title');
+  await reach('#f-excluded', { name: 'the switch of the source' });
   await page.keyboard.press('Space');
   await page.locator('dialog.question').waitFor();
   await page.keyboard.press('Enter');
   await page.locator('#toast', { hasText: 'nicht mehr' }).waitFor();
   await settle();
-  await on('#f-excluded', 'switched: the keyboard is on the switch');
+  await on('#main h1', 'switched: the keyboard is on the title');
 
   // a button that is off while it works
   await reach('#nav a[data-group="settings"]', { key: 'Shift+Tab', name: 'the menu entry Einstellungen' });
@@ -377,9 +391,33 @@ try {
   await page.keyboard.press('Enter');
   await page.locator('section[aria-labelledby="h-corrections"] .alert').waitFor();
   await on(corrections, 'the file is made: the keyboard is back on its button');
+
+  // the full backup: made, the keyboard back on its button
+  await reach('.page-views a[href="#/fachleute/sicherung"]', { key: 'Shift+Tab', name: 'the part Sicherung' });
+  await page.keyboard.press('Enter');
+  await reach('#backup-password', { name: 'the password of the backup' });
+  await page.keyboard.type('ein langes Kennwort');
+  await reach('#backup-password-repeat', { name: 'the password again' });
+  await page.keyboard.type('ein langes Kennwort');
+  await reach('#backup-create', { name: 'Sicherung erstellen' });
+  await page.keyboard.press('Enter');
+  await page.locator('#backup-create-status [role="status"]:not(.backup-running)').waitFor();
+  await on('#backup-create', 'the backup is made: the keyboard is back on its button');
+
+  // the desktop program: a look for updates
+  await page.goto(`${await startServer({ MOCK_DESKTOP: '1' })}/#/einstellungen`);
+  await page.locator('#update-source').waitFor();
+  await settle();
+  const look = async () => page.evaluate(() => document.activeElement.textContent === 'Jetzt suchen');
+  for (let i = 0; i < 40 && !await look(); i++) await page.keyboard.press('Tab');
+  check('Jetzt suchen is reached', await look(), (await focused()).name);
+  await page.keyboard.press('Enter');
+  await settle();
+  await until(look);
+  check('looked for updates: the keyboard is back on the button', await look(), (await focused()).name);
 } finally {
   await browser.close();
-  server.kill();
+  for (const s of servers) s.kill();
 }
 if (failed) process.exit(1);
 console.log('everything done with the keyboard alone');

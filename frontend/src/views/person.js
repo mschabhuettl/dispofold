@@ -102,6 +102,14 @@ function habitSection(dataset, person, month, count, percent) {
   notes.unusual && h('p.muted', {}, notes.unusual));
 }
 
+/** The page was drawn anew after saving: the keyboard goes on at its title, as the page is at its top again. */
+function keyboardToTitle(root) {
+  const title = root.querySelector('h1');
+  if (!title || document.activeElement !== document.body) return;
+  title.tabIndex = -1;
+  title.focus();
+}
+
 /**
  * "Aus dem Quellsystem nicht mehr übernehmen": saved at once (with the revision the page was read on); the server sets
  * the first day the person is not planned. A conflict reloads the page with the newer version.
@@ -111,8 +119,7 @@ function sourceSection(root, ctx, dataset, person) {
     ctx.invalidateDataset();
     root.replaceChildren();
     await render(root, ctx, [person.id]);
-    // the switch is a new one: the keyboard stays on it
-    if (document.activeElement === document.body) root.querySelector('#f-excluded')?.focus();
+    keyboardToTitle(root);
   };
   const problems = h('div.form-problems', { 'aria-live': 'polite' });
   const box = h('input', { id: 'f-excluded', type: 'checkbox', checked: Boolean(person.excludedFrom), onchange: async () => {
@@ -552,8 +559,7 @@ function editor(root, ctx, initial, personId, rules) {
     ctx.invalidateDataset();
     root.replaceChildren();
     await render(root, ctx, [key]);
-    // the page is a new one: the keyboard stays on the button
-    if (document.activeElement === document.body) root.querySelector('#person-form button[type=submit]')?.focus();
+    keyboardToTitle(root);
     return undefined;
   }
 
