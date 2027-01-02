@@ -419,6 +419,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           overwrite: true
+      - name: Parts lists (SBOM) of the program and the interface, and their licences
+        run: scripts/release/sbom.sh "$VERSION" release-assets
       - name: The packages for linux-upload (the SHA-256 of their list into the job output)
         id: assets
         run: |
@@ -596,6 +598,8 @@ jobs:
           for f in release-assets/*; do
             case "${f#release-assets/}" in
               Dispofold-"$VERSION"-linux-amd64.deb | Dispofold-"$VERSION"-linux-x86_64.rpm) ;;
+              Dispofold-"$VERSION"-sbom-backend.cdx.json | Dispofold-"$VERSION"-sbom-frontend.cdx.json) ;;
+              Dispofold-"$VERSION"-third-party-licenses.txt) ;;
               *) echo "not a file of desktop-linux: $f"; exit 1 ;;
             esac
           done

@@ -34,7 +34,12 @@ function Sql($sql) {
   if ($LASTEXITCODE -ne 0 -or $text -match '(?m)^(Error|Exception)') { throw "database, $sql (exit code ${LASTEXITCODE}): $text" }
   $text
 }
-function Head { Sql 'select substring(doc, 1, 45) as head from dataset' }
+# the version in the stored master data, out of the table the shell of H2 prints (column name, row, count)
+function StoredVersion {
+  $text = Sql 'select substring(doc, 1, 45) as head from dataset'
+  if ($text -notmatch '"version":(\d+),') { throw "no version in the stored master data: $text" }
+  $Matches[1]
+}
 function Dump($name) { # the whole database as SQL; returns its SHA-256
   $file = (Join-Path $Out $name).Replace('\', '/')
   Sql "script simple to '$file'" | Out-Null
@@ -42,11 +47,14 @@ function Dump($name) { # the whole database as SQL; returns its SHA-256
 }
 function Refusals { @(Get-ChildItem (Join-Path $Data 'daten' 'logs') -Filter 'app-*.log' | Select-String -SimpleMatch 'startup.dataNewer') }
 
-"stored before: $(Head)"
+$version = StoredVersion
+"stored before: version $version"
+# the version follows the content (Dataset.java): 2 without a resting shift and without demand for the day after, 3 or 4 with them
+if ($version -notin '2', '3', '4') { throw "the stored master data are in format $version, not in one this program knows" }
 Sql "update dataset set doc = insert(doc, locate('version', doc) + 9, 1, '5')"
-$head = Head
-"stored now: $head"
-if ($head -notmatch '"version":5,') { throw 'the stored master data are not in format 5' }
+$version = StoredVersion
+"stored now: version $version"
+if ($version -ne '5') { throw "the stored master data are in format $version, not 5" }
 $before = Dump 'before.sql'
 $refusals = (Refusals).Count
 
@@ -62,7 +70,7 @@ $log = Refusals | Select-Object -Skip $refusals
 'last lines of the logs:'
 Get-ChildItem (Join-Path $Data 'daten' 'logs') -Filter 'app-*.log' | ForEach-Object { "--- $($_.Name)"; Get-Content $_.FullName -Tail 40 }
 $after = Dump 'after.sql'
-"database before $before, after $after; stored: $(Head)"
+"database before $before, after $after; stored: version $(StoredVersion)"
 
 $steps = ($result ? ($result | ConvertFrom-Json) : $null).steps
 $detail = ($steps | Where-Object name -eq 'launcher').detail

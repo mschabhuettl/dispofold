@@ -156,8 +156,11 @@ bevor das dmg entsteht: eine Signatur ohne Zertifikat und ohne Apple-Konto über
 `Info.plist` und alle Ressourcen. Die Programme und Bibliotheken der Java-Laufzeit behalten die Signaturen ihres
 Herstellers. Ohne diese Signatur trägt nur die Programmdatei die Signatur des Linkers, und macOS nennt ein
 heruntergeladenes Programm auf Apple Silicon „beschädigt“, ohne Weg zum Öffnen (so bei den dmg bis einschließlich
-0.58.0). Beglaubigt (notarisiert) ist das Programm nicht, macOS warnt deshalb beim ersten Start (siehe
-[Unsignierte Programme](betrieb.md#unsignierte-programme)). Der Paketbau für macOS (`desktop-packages.yml`, im Release
+0.58.0). Beglaubigt (notarisiert) ist das Programm nicht, macOS warnt deshalb beim ersten Start; was man dann sieht
+und wie man das Programm öffnet, steht unter [Unsignierte Programme](betrieb.md#unsignierte-programme). Die
+Beglaubigung verlangt ein Developer-ID-Zertifikat und damit die Mitgliedschaft im
+[Apple Developer Program](https://developer.apple.com/programs/whats-included/) (99 US-Dollar im Jahr, Stand Jänner
+2027). Ob das Projekt sie abschließt, entscheidet der Eigentümer; bisher gibt es sie nicht. Der Paketbau für macOS (`desktop-packages.yml`, im Release
 und von Hand) prüft die App aus dem dmg vor und nach dem Selbsttest mit `codesign --verify --deep --strict` und
 verlangt ein versiegeltes Bundle.
 

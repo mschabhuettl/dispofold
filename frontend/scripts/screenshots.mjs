@@ -42,6 +42,9 @@ const password = process.env.APP_PASSWORD ?? '';
 const viewerUser = process.env.VIEWER_USER ?? 'leser';
 const viewerPassword = process.env.VIEWER_PASSWORD ?? '';
 const month = process.env.MONTH ?? '2027-01';
+// the clock of every page: the month before, as a planner would do it, so that the empty start offers the month and the
+// pictures (the print date among them) do not change with the day of the run
+const CLOCK = new Date('2026-12-15T12:00:00+01:00');
 // what the guide names but the run did not show: reported at the end, the run fails
 const mismatches = [];
 // the sick note of the worked example as the guide names it (beispiel.md step 8), if the plan allows
@@ -54,7 +57,8 @@ const saved = [];
 const external = [];
 const work = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'shots-'));
 
-const browser = await launchBrowser();
+// without the flag Chromium redraws only the parts that changed, and the edges next to them differ by a shade now and then
+const browser = await launchBrowser(['--disable-partial-raster']);
 
 /** A context that blocks requests to other hosts, answers every question of the page with OK and starts in the given month (null: as a
  * fresh browser does). */
@@ -68,6 +72,7 @@ async function newPage(origin, startIn = month) {
   });
   if (startIn) await context.addInitScript((m) => sessionStorage.setItem('month', m), startIn);
   const page = await context.newPage();
+  await page.clock.setFixedTime(CLOCK);
   page.on('pageerror', (e) => console.error('page error:', e.message));
   page.on('dialog', (d) => d.accept());
   return page;
@@ -223,10 +228,13 @@ async function serverPhase() {
 
   // Erste Schritte and Schnellstart 1: the login page, then with the message after a wrong password
   await fresh.goto(`${base}/login.html`);
+  // the page puts the focus there with its first frame: wait for it, else its ring may come back after quiet()
+  await fresh.locator('#j_username:focus').waitFor();
   await clip(fresh, 'anmelden', ['main.center-box']);
   await mark(fresh, [['#j_username', 1], ['#j_password', 2], ['button[type=submit]', 3]]);
   await shot(fresh, 'schnellstart-01-anmelden');
   await fresh.goto(`${base}/login.html?error=1`);
+  await fresh.locator('#j_username:focus').waitFor();
   await clip(fresh, 'anmelden-fehler', ['main.center-box']);
   await login(fresh, base, user, password);
 
@@ -352,11 +360,18 @@ async function serverPhase() {
   // 6. plan (Schnellstart 8: the whole window afterwards); the status line before (no plan yet) and after (usable)
   await open(page, base, 'plan', 'table.roster, #main .btn-primary');
   await clip(page, 'statuszeile-leer', ['.statusbar']);
+  // the running times come from the server and differ from run to run: in the picture those the guide names (planen.md)
+  await page.route(`**/api/plans/${month}`, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const running = await response.json();
+    return route.fulfill({ response, json: running.solving ? { ...running, elapsedMillis: 12000, improvedMillis: 9000 } : running });
+  });
   await solveButton(page).click();
-  await page.locator('.statusbar', { hasText: 'Planung läuft' }).waitFor({ timeout: 30000 });
-  await page.waitForTimeout(3000);
+  await page.locator('.statusbar', { hasText: 'Planung läuft (12 s), zuletzt besser vor 3 s' }).waitFor({ timeout: 30000 });
   await mark(page, [[page.getByRole('button', { name: 'Stopp', exact: true }), 1, 'top'], ['.statusbar .plan-headline', 2]]);
   await clip(page, 'beispiel-planen', ['.plan-actions', '.statusbar']);
+  await page.unrouteAll({ behavior: 'wait' });
   const planned = await solved(page);
   console.log('planned in', Math.round(planned.elapsedMillis / 1000), 's');
   await open(page, base, 'plan', 'table.roster');
@@ -546,6 +561,14 @@ async function serverPhase() {
   for (const dark of [false, true]) {
     await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' });
     await open(page, base, 'plan', 'table.roster');
+    // in the dark the text of a select stands a pixel higher or lower from run to run: laid out anew, always the same
+    if (dark) {
+      await page.evaluate(() => document.querySelectorAll('select').forEach((e) => {
+        e.style.display = 'none';
+        e.getBoundingClientRect();
+        e.style.display = '';
+      }));
+    }
     await shot(page, dark ? 'dienstplan-dunkel' : 'dienstplan');
   }
   await page.emulateMedia({ colorScheme: 'light' });

@@ -117,7 +117,12 @@ Gitea hält nur eine Kopie des Codes (`main` und Tags per Push) und führt keine
   (`macos-15`, Apple Silicon). Ein dmg für Intel-Macs bräuchte einen zweiten Job auf `macos-15-intel` mit der
   Intel-JDK (in `build-runtime.sh` schon hinterlegt) und ein eigenes dmg; das gibt es derzeit nicht.
 - **Linux arm64:** auf dem gehosteten Runner `ubuntu-24.04-arm` (deb, rpm, mit der aarch64-Laufzeit).
-- **Prüflauf vor einem Release:** **Actions**, **ARM packages and images**, **Run workflow**. Baut dmg und arm64-Pakete,
+- **Prüflauf, Pflicht vor jedem Release:** **Actions**, **ARM packages and images** (`desktop-packages.yml`), **Run
+  workflow** auf dem Stand, der das Tag bekommt; er muss grün sein. Die CI baut und startet das Programm für macOS
+  nicht. Ein grüner [Probelauf](#probelauf) desselben Stands enthält die Jobs `macos` und `linux-arm64` mit dem
+  Selbsttest (als `desktop-arm`) und ersetzt den Prüflauf dafür, nicht für die Image-Jobs `images-arm64` und
+  `release-images`. Auch der Tag-Lauf führt den Selbsttest aus, und ohne ihn bleibt das Release ein Entwurf; das Tag
+  und die Images unter `<version>` gibt es dann aber schon. Der Prüflauf baut dmg und arm64-Pakete,
   installiert sie, startet jeweils den Selbsttest des Programms (Fenster, Laufzeit, Backend: Demodaten, Planen,
   Export) und legt Ergebnis und Bildschirmfotos als Artefakte ab; dazu den Docker-Stack nativ auf arm64 mit dem
   Smoke-Test und die Image-Schritte des Releases für beide Plattformen, dazu die Schritte für die Registry
@@ -245,6 +250,11 @@ Der Release-Workflow macht dann:
      `package-repo` weiter und geben die SHA-256 von deb und rpm als Ausgabe des Jobs an; `package-repo` signiert
      die rpm und lädt sie mit einer eigenen Prüfsummendatei (`dispofold-<version>-rpm-SHA256SUMS.txt`) hoch. Ohne
      Paketquellen bleiben sie unsigniert in der Prüfsummendatei des Bau-Jobs.
+     Dazu die Stücklisten (SBOM, CycloneDX JSON) `Dispofold-<version>-sbom-backend.cdx.json` (die Java-Bibliotheken,
+     die das Programm unter Linux x86_64 mitbringt; die native Bibliothek von brotli4j ist je System eine andere) und `Dispofold-<version>-sbom-frontend.cdx.json` (die npm-Pakete der Oberfläche) und
+     aus beiden `Dispofold-<version>-third-party-licenses.txt` mit Name, Version und Lizenz
+     (`scripts/release/sbom.sh`). Die Java-Laufzeit, die Rust-Crates, Schriften, Icons und Basis-Images stehen nur in
+     `THIRD_PARTY.md`. Die Prüfsummen stehen in `dispofold-<version>-linux-SHA256SUMS.txt`.
    - **Paketquellen** (Jobs `package-repo`, `package-repo-check` und `package-repo-test`, nach Linux und arm64):
      siehe [Paketquellen](#paketquellen).
    - **Windows:** Setup und portables ZIP, auf dem Linux-Runner gebaut. Ist SignPath eingerichtet, werden sie

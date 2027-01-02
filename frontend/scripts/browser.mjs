@@ -3,8 +3,9 @@
 // file pickers in German. `npx playwright install chromium` provides both builds.
 import { chromium } from 'playwright';
 
-export async function launchBrowser() {
-  const browser = await chromium.launch({ channel: 'chromium', args: ['--lang=de-DE'], env: { ...process.env, LANG: 'de_DE.UTF-8', LANGUAGE: 'de' } });
+/** args: further arguments of Chromium. */
+export async function launchBrowser(args = []) {
+  const browser = await chromium.launch({ channel: 'chromium', args: ['--lang=de-DE', ...args], env: { ...process.env, LANG: 'de_DE.UTF-8', LANGUAGE: 'de' } });
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (options) => questionsAsDialogs(await newContext(options)); // browser.newPage uses it too
   return browser;
