@@ -21,7 +21,7 @@ const wallClock = localDate;
  * @param {object} o
  * @param {{id: string, name: string}[]} o.resources
  * @param {{id: string, resourceId: string, name: string, start: number, end: number, color: string, textColor: string,
- *   tooltip: string}[]} o.events tooltip is HTML
+ *   label: string, tooltip: string}[]} o.events name and tooltip are HTML, label is the plain text for screen readers
  * @param {number} o.start range start (epoch minutes)
  * @param {number} o.end range end (epoch minutes)
  * @param {'day'|'week'} o.mode
@@ -44,7 +44,11 @@ export async function createTimeline(container, o) {
     columns: [{ text: t('timeline.personColumn'), field: 'name', width: o.labelWidth, sortable: false }],
     resources: o.resources,
     events: o.events.map((e) => ({ id: e.id, resourceId: e.resourceId, name: e.name, startDate: wallClock(e.start),
-      endDate: wallClock(e.end), eventColor: e.color, style: `color:${e.textColor}`, tooltip: e.tooltip })),
+      endDate: wallClock(e.end), eventColor: e.color, style: `color:${e.textColor}`, label: e.label, tooltip: e.tooltip })),
+    eventRenderer({ eventRecord, renderData }) {
+      renderData.ariaLabel = eventRecord.label; // the library's own has no person
+      return eventRecord.name;
+    },
     features: {
       eventTooltip: { template: ({ eventRecord }) => eventRecord.tooltip },
       eventMenu: false,

@@ -1,6 +1,6 @@
 // Einstellungen → Erweiterungen (planners): the plugins built into this program, each switched on or off after a
 // confirmation; a switched on plugin shows its own settings below. Switching off keeps its settings.
-import { ask, guarded, h } from '../lib/dom.js';
+import { ask, guarded, h, keyboardBack } from '../lib/dom.js';
 import { info } from '../lib/info.js';
 import { t } from '../lib/texts.js';
 
@@ -26,11 +26,14 @@ export function view(plugins, reload) {
             toggle.checked = !on;
             return;
           }
+          const back = keyboardBack(toggle);
           toggle.disabled = true;
           const res = await guarded(() => ctx.api.setExtension(x.id, on), on ? t('extensions.switchedOn', { name: x.name }) : t('extensions.switchedOff', { name: x.name }));
           toggle.disabled = false;
-          if (res === undefined) toggle.checked = !on;
-          else {
+          if (res === undefined) {
+            toggle.checked = !on;
+            back();
+          } else {
             sessionStorage.setItem(SWITCHED, id);
             reload();
           }
