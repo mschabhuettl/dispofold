@@ -35,27 +35,52 @@ export function svg(tag, attrs, ...children) {
 let toastTimer;
 /**
  * How long a toast stays: success messages fade after 4 s, one with an action (such as "Rückgängig") after 10 s,
- * errors stay until the user closes them.
+ * errors stay until the user closes them. None goes while the keyboard is on its button.
  */
 export const toastDuration = (error, action = null) => (error ? null : action ? 10000 : 4000);
+
+/**
+ * The toast leaves its place at the lower edge for the upper one while it would lie over what has the keyboard
+ * (main.js calls this whenever that may have changed; a click leaves no keyboard on a button).
+ */
+export function clearOfKeyboard() {
+  const el = document.getElementById('toast');
+  const at = document.activeElement;
+  if (!el || el.hidden || !at || el.contains(at)) return;
+  const covers = () => {
+    const [a, b] = [el.getBoundingClientRect(), at.getBoundingClientRect()];
+    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  };
+  el.classList.remove('toast-top');
+  if (!at.matches(':focus-visible') || !covers()) return;
+  el.classList.add('toast-top');
+  if (covers()) el.classList.remove('toast-top'); // larger than the way between the two places
+}
 
 /** A message at the bottom; action { label, onclick } adds a button that closes the message and runs onclick. */
 export function toast(message, error = false, action = null) {
   const el = document.getElementById('toast');
   if (!el) return; // the page was replaced (desktop end or restart page)
-  const close = () => { el.hidden = true; };
+  const close = () => {
+    const keyboard = el.querySelector(':focus-visible');
+    el.hidden = true;
+    if (keyboard) document.getElementById('main').focus({ preventScroll: true }); // its button is gone: on at the page
+  };
   el.replaceChildren();
   append(el, [h('span', {}, message),
     action && h('button.toast-action', { type: 'button', onclick: () => { close(); action.onclick(); } }, action.label),
     error && h('button.toast-close', { type: 'button', 'aria-label': t('common.closeMessage'), title: t('common.closeMessage'), onclick: close }, '×')]);
   el.className = error ? 'toast error' : 'toast';
   el.hidden = false;
+  clearOfKeyboard();
   // announce through a live region that is always present
   const live = document.getElementById('live');
   if (live) live.textContent = message;
   clearTimeout(toastTimer);
   const ms = toastDuration(error, action);
-  if (ms) toastTimer = setTimeout(close, ms);
+  // not while the keyboard is on its button, which would leave the keyboard nowhere
+  const fade = () => { if (el.contains(document.activeElement)) toastTimer = setTimeout(fade, 1000); else close(); };
+  if (ms) toastTimer = setTimeout(fade, ms);
 }
 
 export const fmt = {
