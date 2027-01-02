@@ -134,6 +134,10 @@ pub fn known_text(code: &str, params: &serde_json::Map<String, serde_json::Value
             {reason}). Dispofold arbeitet mit der bisherigen Version weiter.",
         "desktop.update.rolledBack" => "Die Version {version} ist nicht gestartet. Dispofold arbeitet wieder mit der \
             vorherigen Version.",
+        "desktop.update.backupFailed" => "Dispofold konnte vor dem ersten Start der Version {version} keine Sicherung \
+            der Daten anlegen und hat diese Version deshalb nicht gestartet. Die Daten sind unverändert.\n\nBitte \
+            prüfen, ob der Ordner daten/sicherungen beschreibbar ist und auf dem Laufwerk noch Platz frei ist, und \
+            Dispofold neu starten. Läuft dann noch die bisherige Version, das Update erneut einspielen.",
         "desktop.version.damaged" => "Die Version {version} ist beschädigt und wird nicht verwendet (Grund: {reason}).",
         "desktop.state.damaged" => "Die gespeicherten Versionsangaben von Dispofold waren beschädigt und wurden nicht \
             verwendet.",
@@ -304,6 +308,18 @@ mod tests {
             "Dispofold 1.0.0 kann diese Daten nicht öffnen: Eine neuere Version von Dispofold hat sie gespeichert.\n\n\
              Gefunden: Stammdaten im Format 5 (bekannt bis 4).\n\nDie Daten bleiben unverändert. Bitte die neuere \
              Version installieren oder die Daten aus einer Sicherung von vor dem Update wiederherstellen."
+        );
+    }
+
+    #[test]
+    fn a_failed_backup_before_an_update_says_what_to_check_and_that_the_data_are_unchanged() {
+        let p: serde_json::Map<String, serde_json::Value> = serde_json::from_str(r#"{"version":"1.1.0"}"#).unwrap();
+        assert_eq!(
+            message("desktop.update.backupFailed", &p),
+            "Dispofold konnte vor dem ersten Start der Version 1.1.0 keine Sicherung der Daten anlegen und hat diese \
+             Version deshalb nicht gestartet. Die Daten sind unverändert.\n\nBitte prüfen, ob der Ordner \
+             daten/sicherungen beschreibbar ist und auf dem Laufwerk noch Platz frei ist, und Dispofold neu starten. \
+             Läuft dann noch die bisherige Version, das Update erneut einspielen."
         );
     }
 

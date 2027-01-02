@@ -305,6 +305,7 @@ dessen Parameter), `desktop.update.rolledBack` (`version`), `desktop.version.dam
 `desktop.translocated`, `desktop.dataFolder.unsafe`, `desktop.version.dataNewer` (`version`, `lastStarted`),
 `desktop.version.dataNewerPackage` (`version`, `lastStarted`, `command`: die erste Zeile von `PACKAGE_MANAGER`),
 `desktop.version.formatNewer` (`version`, `found`: was die App gefunden hat und bis wohin sie es kennt),
+`desktop.update.backupFailed` (`version`: die, vor deren erstem Start die Sicherung der Datenbank scheiterte),
 `desktop.app.startFailed` (`version`), `desktop.app.crashed` (`version`, `code`).
 
 ### Passwort und Datenbank
@@ -435,7 +436,9 @@ Entpacken und vor jedem Start einer installierten Version.
 1. Die App legt das geprüfte Update als `versionen/eingang/dispofold-<v>-update.zip` ab und endet mit Code 3.
 2. Der Launcher prüft es erneut, entpackt es atomar nach `versionen/<v>/` und kopiert `daten/db` nach
    `daten/sicherungen/vor-<v>-<zeit>/`. Danach setzt er in `state.json` `trial=<v>`. Die Datei in `eingang/`
-   wird danach gelöscht, auch wenn sie abgelehnt wurde. Der Grund erscheint als Meldung.
+   wird danach gelöscht, auch wenn sie abgelehnt wurde. Der Grund erscheint als Meldung. Scheitert die Kopie (kein
+   Schreibrecht, kein Platz), setzt er `trial` nicht, entfernt eine angefangene Kopie und endet mit
+   `desktop.update.backupFailed`; der nächste Start öffnet die bisherige Version.
 3. Die Probeversion startet. Wird sie innerhalb von 3 Minuten (`--ready-timeout`) bereit, gilt
    `current=<v>`, `previous=<alt>`. Zuerst wird `state.json` geschrieben, dann werden ältere Versionsordner
    außer `previous` entfernt. Lässt sich ein Ordner nicht löschen (etwa eine Dateisperre unter Windows), läuft
@@ -463,7 +466,8 @@ mit, gewinnt diese.
 
 - **Neue Version:** Vor dem ersten Start einer anderen Version als `lastStarted` sichert der Launcher
   `daten/db` nach `daten/sicherungen/vor-<v>-<zeit>/`. Das gilt auch für die Version eines neuen Installers. Bei
-  einer Probeversion ist diese Sicherung schon beim Ablegen entstanden.
+  einer Probeversion ist diese Sicherung schon beim Ablegen entstanden. Scheitert sie, startet die neue Version nicht
+  (`desktop.update.backupFailed`), auch beim nächsten Mal nicht, solange die Ursache besteht.
 - **Ältere Version:** Eine Version, die älter ist als `lastStarted`, startet nicht. Das kann passieren, wenn
   `current` beschädigt ist und nur eine ältere übrig bleibt. Dann erscheint eine Meldung, man soll mindestens
   `lastStarted` neu installieren. Die Daten bleiben unverändert, eine ältere Version läuft also nie auf einem
