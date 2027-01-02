@@ -50,6 +50,7 @@ Anleitung ist eingebaut, am Server wie im Programm am eigenen Rechner. Ins Inter
 |---|---|---|
 | Docker-Server | `dispofold-<version>-images.tar.gz` (amd64), `dispofold-<version>-images-arm64.tar.gz` (arm64) oder Registry (beide Plattformen), dazu `docker-compose.yml` und `env.example` | mehrere Planerinnen und Planer im Netz, Betrieb durch die IT, Anmeldung mit Benutzer und Rolle |
 | Windows-Setup | `Dispofold-<version>-windows-setup.exe` | ein Arbeitsplatz, Installation je Benutzer ohne Adminrechte |
+| Windows (winget) | `winget install mschabhuettl.Dispofold`, Updates mit `winget upgrade mschabhuettl.Dispofold` | wie das Setup; die Version in winget folgt dem Release mit etwas Verzug |
 | Windows portabel | `Dispofold-<version>-windows-portable.zip` | ein Arbeitsplatz ohne Installation, Daten im Ordner neben dem Programm |
 | Linux-Pakete (x86_64) | `Dispofold-<version>-linux-amd64.deb`, `Dispofold-<version>-linux-x86_64.rpm` | ein Arbeitsplatz |
 | Linux-Pakete (arm64) | `Dispofold-<version>-linux-arm64.deb`, `Dispofold-<version>-linux-aarch64.rpm` | ein Arbeitsplatz mit ARM-Prozessor |

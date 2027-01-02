@@ -292,13 +292,18 @@ Der Release-Workflow macht dann:
    deb-Dateien aus den `SHA256SUMS`-Dateien des Release (auf Arch zusätzlich gegen `makepkg --printsrcinfo`
    geprüft). Beide Dateien committen und genau diese zwei in das AUR-Repository `dispofold-bin` pushen. Die
    Release-Pipeline macht das nicht selbst, weil sie dafür nach dem Release auf `main` und ins AUR pushen müsste.
-7. **winget-Manifest** (von Hand, nach dem Veröffentlichen): Unter `packaging/winget/manifests/` liegt das Manifest
-   des Windows-Setups in der Drei-Dateien-Form des Repositorys `winget-pkgs`. Für eine neue Version den Ordner
-   umbenennen und in allen drei Dateien `PackageVersion`, in der Installer-Datei `InstallerUrl`, `InstallerSha256`
-   (aus `dispofold-<version>-windows-SHA256SUMS.txt`) und `ReleaseDate`, in der Sprachdatei die Links auf den Tag
-   anpassen. Der Workflow `winget.yml` prüft es beim Push: `winget validate`, die Prüfsumme gegen die Datei des
-   Release, stille Installation (`/S`) und Deinstallation (`uninstall.exe /S`) als Standardbenutzer. Eingereicht wird
-   das Manifest nicht automatisch.
+7. **winget-Manifest** (fester Teil jedes Releases, von Hand, nach dem Veröffentlichen; das Paket `mschabhuettl.Dispofold`
+   ist in `microsoft/winget-pkgs` angenommen): Unter `packaging/winget/manifests/` liegt das Manifest des Windows-Setups
+   in der Drei-Dateien-Form dieses Repositorys. Für eine neue Version den Ordner umbenennen und in allen drei Dateien
+   `PackageVersion`, in der Installer-Datei `InstallerUrl`, `InstallerSha256` (aus
+   `dispofold-<version>-windows-SHA256SUMS.txt`, Großbuchstaben) und `ReleaseDate`, in der Sprachdatei die Links auf den
+   Tag anpassen und committen. Der Workflow `winget.yml` prüft es beim Push: `winget validate`, die Prüfsumme gegen die
+   Datei des Release, stille Installation (`/S`) und Deinstallation (`uninstall.exe /S`) als Standardbenutzer. Danach
+   den Ordner der neuen Version in den Fork `mschabhuettl/winget-pkgs` unter
+   `manifests/m/mschabhuettl/Dispofold/<version>/` legen, auf einem Zweig `mschabhuettl.Dispofold-<version>`
+   pushen und einen Pull Request an `microsoft/winget-pkgs` öffnen (Titel: `New version: mschabhuettl.Dispofold version
+   <version>`, Text sachlich: Paket, Version, Verweis auf das Release). Dessen Prüfungen (Validierung, Virenprüfung,
+   Installationstest) abwarten und bei Rückfragen antworten; erst mit dem Zusammenführen ist die Version in winget.
 8. **Chocolatey-Paket** (von Hand, nach dem Veröffentlichen): `tools/chocolatey/update.sh <version>` setzt in
    `packaging/chocolatey/dispofold.nuspec` die Version und die Links auf den Tag, in `tools/chocolateyInstall.ps1` und
    `tools/VERIFICATION.txt` Adresse und SHA-256 des Windows-Setups (aus `dispofold-<version>-windows-SHA256SUMS.txt`);
