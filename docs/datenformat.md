@@ -580,3 +580,29 @@ eine ISO-8601-Zeichenkette in UTC, einer ohne eine lokale (`2027-01-03T10:00:00`
 Art (etwa Gleitkomma) kann Dispofold nicht sichern, bis eine neue Version des Formats sie aufnimmt. Die Spalten `doc` usw. enthalten
 die Dokumente als JSON-Text, wie die Datenbank sie speichert. Eine Beispieldatei (Schema 10, synthetische Daten)
 liegt in `backend/src/test/resources/backup/schema10.synthetic.json`.
+
+### Alte Sicherungen bleiben lesbar
+
+**Jede Sicherung, die eine veröffentlichte Version je geschrieben hat, bleibt lesbar**, ebenso jeder exportierte
+Datensatz: Eine neuere Version prüft sie, stellt sie wieder her oder übernimmt sie, mit denselben Daten. Umgekehrt gilt
+das nicht, eine ältere Version lehnt eine neuere Form ab (`backup.newer`, beim Datensatz `import.version`).
+
+Das prüft die CI bei jedem Lauf (Job `compat`, Test `OldReleaseFilesTest`) mit echten Dateien in
+`backend/src/test/resources/compat/`, je Form von der ältesten Version, die sie schrieb, dazu von 0.83.0. Geschrieben
+hat sie jeweils das veröffentlichte Server-Image mit einem kleinen erfundenen Datensatz: eine geänderte Regel, eine
+geladene Korrekturdatei, ein abgeschlossener und ein offener Monat. Die erwarteten Werte (`.expected.json`) sind die
+Antworten derselben alten Version, nicht die der heutigen. Herkunft und Prüfsummen stehen im `README.md` dort. Wird der
+Test rot, ist das Programm zu ändern, nicht die Datei.
+
+Kommt eine neue Form dazu (eine höhere `version` der Sicherung oder des Datensatzes), nach der Veröffentlichung der
+Version, die sie als erste schreibt:
+
+1. In `tools/compat/make-fixture.py` (`work`) den Schritt ergänzen, der die neue Form auslöst.
+2. `tools/compat/make-fixture.py <version> backend/src/test/resources/compat` ausführen (braucht Docker). Vorhandene
+   Dateien bleiben, wie sie sind.
+3. Die ausgegebenen Zeilen in das `README.md` dort eintragen und die Versionsnummer in
+   `OldReleaseFilesTest.everyGenerationHasAFile` ergänzen.
+
+Schon mit der Änderung selbst, vor der Veröffentlichung, zieht der Test der abgelehnten Sicherung auf die neue höchste
+Version um (`aBackupOfTheNextVersionIsRefusedAndChangesNothing`). Nicht dabei sind bisher Sicherungen des
+Desktop-Programms und solche mit Einstellungen einer Erweiterung.
