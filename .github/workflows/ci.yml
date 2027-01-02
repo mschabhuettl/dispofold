@@ -172,6 +172,30 @@ jobs:
         working-directory: backend
         run: ../scripts/ci/mvnw-retry.sh -B test
 
+  sbom:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Maven of the wrapper (with retries)
+        run: scripts/fetch-maven.sh
+      - name: Parts lists of a release (so that they do not first run in a release)
+        run: scripts/release/sbom.sh "$(node -p "require('./frontend/package.json').version")" "$RUNNER_TEMP/sbom"
+      - name: Show them
+        run: ls -l "$RUNNER_TEMP/sbom"
+
   backend-h2:
     # The desktop build uses an encrypted H2 file database; the same suite runs against it.
     permissions:
@@ -504,6 +528,14 @@ jobs:
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: frontend
         run: node scripts/check-plugin-pages.mjs
+      - name: Accessibility of every view by rule (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        working-directory: frontend
+        run: node scripts/check-a11y.mjs
+      - name: Work with the keyboard alone (browser)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        working-directory: frontend
+        run: node scripts/check-a11y-keyboard.mjs
 
   desktop-shell:
     # Unit tests of the program window (protocol, proof, proxy rules).
