@@ -345,7 +345,7 @@ function gapItem(ctx, dataset, areaName, g, ask, popover) {
       codes.length > 0 && info(t('check.gaps.functions', { codes: codes.join(', ') }), areaName.get(g.areaId) ?? g.areaId)),
     h('td', {}, gapTime(g)), h('td', {}, String(g.required - g.planned)),
     ask && h('td', {}, candidateButton(popover, { api: ctx.api, month: ctx.month, gap: g, dataset,
-      onSet: () => { popover.close(); ctx.setMonth(ctx.month); } })));
+      onSet: () => ctx.setMonth(ctx.month) })));
 }
 
 /** Findings on the master data with what to do and where. */

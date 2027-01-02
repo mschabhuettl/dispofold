@@ -80,8 +80,6 @@ export async function render(root, ctx, params = []) {
   const planMenu = menuButton(t('roster.planMenu'), 'plan-menu', () => [btnPin, btnUnpin, btnPin.disabled
     && h('p.muted', {}, state.solving ? t('roster.planMenu.solving') : closed() ? t('roster.closedHint') : t('roster.planMenu.noPlan'))]);
   // after the line of the planning values: Planen, or the menu while Planen is off
-  // the keyboard goes from Planen to Stopp: a key still held down from Planen must not stop the run
-  btnStop.addEventListener('keydown', (e) => { if (e.repeat) e.preventDefault(); });
   const focusPlan = () => (btnSolve.disabled ? planMenu.querySelector('button') : btnSolve).focus();
   // the planning values of this browser (Für Fachleute → Planung): named whenever one differs from the default, with
   // the way back to the defaults right there
@@ -216,9 +214,9 @@ export async function render(root, ctx, params = []) {
       const at = document.activeElement;
       btnSolve.disabled = state.solving || closed() || !dataset.people.length;
       btnStop.disabled = !state.solving;
-      // a button switched off loses the keyboard: Planen gives it to Stopp, Stopp back to Planen
-      if (at === btnSolve && btnSolve.disabled) btnStop.focus();
-      else if (at === btnStop && btnStop.disabled) btnSolve.focus();
+      // a button switched off loses the keyboard: to the menu next to it, where the next key neither starts nor stops a
+      // run (Planen is also switched off by the run of someone else)
+      if ((at === btnSolve || at === btnStop) && at.disabled) planMenu.querySelector('button').focus();
       btnUnpin.disabled = state.solving || closed() || !plan.assignments.length;
       btnPin.disabled = btnUnpin.disabled;
     }

@@ -260,12 +260,12 @@ async function render() {
   else document.getElementById('help-link').removeAttribute('aria-current');
   document.querySelector('.month-picker').hidden = !(part?.month ?? route.month);
   currentHash = location.hash;
+  const at = document.activeElement;
+  if (main.contains(at) || at?.closest('.popover')) keyboardFrom = at.closest('.page-tabs, .page-views')?.classList[0] ?? 'page';
   if (cleanup) cleanup();
   cleanup = null;
   const own = Object.create(ctx);
   shown = own;
-  const at = document.activeElement;
-  if (main.contains(at)) keyboardFrom = at.closest('.page-tabs, .page-views')?.classList[0] ?? 'page';
   datasetCache.invalidate(); // master data may have changed elsewhere since the last view
   main.replaceChildren(h('p.muted', {}, t('common.loading')));
   document.title = t('app.title', { page: part ? `${route.label}: ${part.label}` : route.label });
@@ -442,6 +442,9 @@ async function start() {
       notice.hidden = false;
     }
   } catch { /* no storage */ }
+
+  // Enter held down presses a button or link once: the keyboard stays on it, and each repeat would save, load or sort again
+  document.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter' && e.target.closest('button, a, summary')) e.preventDefault(); });
 
   const months = (await guarded(() => api.months())) ?? [];
   monthInput.addEventListener('change', () => setMonth(monthInput.value));

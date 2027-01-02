@@ -111,7 +111,8 @@ function sourceSection(root, ctx, dataset, person) {
     ctx.invalidateDataset();
     root.replaceChildren();
     await render(root, ctx, [person.id]);
-    root.querySelector('#f-excluded')?.focus(); // the switch is a new one: the keyboard stays on it
+    // the switch is a new one: the keyboard stays on it
+    if (document.activeElement === document.body) root.querySelector('#f-excluded')?.focus();
   };
   const problems = h('div.form-problems', { 'aria-live': 'polite' });
   const box = h('input', { id: 'f-excluded', type: 'checkbox', checked: Boolean(person.excludedFrom), onchange: async () => {
@@ -402,8 +403,11 @@ function editor(root, ctx, initial, personId, rules) {
         onclick: () => {
           local = local.filter((r) => !line.rows.includes(r));
           drawExceptions();
-          // the button went with its line: the keyboard goes on at the area's choice, else where an exception is added
-          form.querySelector(line.areaId ? `#f-area-${CSS.escape(line.areaId)}` : '#f-target').focus();
+          // the button went with its line: the keyboard goes on at the area or the areas as a whole (not on a field: the
+          // same key again would save the form there)
+          const place = areaRows.get(line.areaId)?.list.parentElement ?? form.querySelector('#person-areas');
+          place.tabIndex = -1;
+          place.focus({ preventScroll: true });
         } }, t('masterdata.remove')));
     const drawExceptions = () => {
       const areas = chosen();
