@@ -866,6 +866,10 @@ Systeme.
   die vorige lehnt die Daten ab. `versionen` nur zusammen mit dieser Kopie umbenennen, nie mit den jetzigen Daten.
 - **`daten` nie ohne `versionen` in eine ältere Version mitnehmen:** In `versionen/state.json` steht, welche Version die Daten
   zuletzt geöffnet hat, und eine ältere startet darauf nicht („Die Daten wurden zuletzt mit der neueren Version … geöffnet“).
+  Ab dem Setup, ZIP, Paket oder dmg von 0.85.0 steht die Version auch neben der Datenbank (`daten/db/dispofold.version`), und
+  das Programm startet auch dann nicht auf neueren Daten, wenn nur `daten` mitkommt. Das gilt nur, wenn beide Seiten so
+  installiert sind, die, die die Daten zuletzt geöffnet hat, und die, die sie öffnen soll; ein Update aus dem Programm
+  oder aus einer Datei bringt diesen Schutz nicht. Ältere Ausgaben bleiben ungeschützt:
   Kommt nur `daten` mit, sieht die ältere Version nicht, dass eine neuere die Daten schon geöffnet hat, und öffnet sie ohne
   Warnung. Nur einen Teil davon fängt ein zweiter Schutz ab: Ab 0.82.0 startet das Programm nicht auf einer Datenbank,
   deren Daten eine neuere Version in einem neueren Datenformat gespeichert hat. Ab 0.83.0 sagt das ein Fenster
