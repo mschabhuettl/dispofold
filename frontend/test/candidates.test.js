@@ -13,7 +13,7 @@ test('candidate rows keep the server order and show name, shift code, date and h
   ], people, shifts);
   assert.equal(rows.length, 2);
   assert.deepEqual([rows[0].name, rows[0].code, rows[0].day, rows[0].hours, rows[0].color], ['Erste Anna', 'T1', 'Mo 04.01.', 'geplant 96,0 h von Ziel 160,5 h', '#AABBCC']);
-  assert.equal(rows[0].label, 'Erste Anna, T1 am Mo 04.01., geplant 96,0 h von Ziel 160,5 h: Dienst setzen und fixieren');
+  assert.equal(rows[0].label, 'T1, Erste Anna, Mo 04.01., geplant 96,0 h von Ziel 160,5 h: Dienst setzen und fixieren');
   // unknown person or shift: the ids
   assert.deepEqual([rows[1].name, rows[1].code, rows[1].color], ['P7', 'X-Q', null]);
 });
@@ -25,7 +25,7 @@ test('people for whom the duty is only by hand are marked as such', () => {
   ], people, shifts);
   assert.equal(regular.onRequest, false);
   assert.equal(asked.onRequest, true);
-  assert.equal(asked.label, 'Erste Anna, T1 am Mo 04.01., geplant 96,0 h von Ziel 160,0 h: Dienst setzen und fixieren (nur von Hand)');
+  assert.equal(asked.label, 'T1, Erste Anna, Mo 04.01., geplant 96,0 h von Ziel 160,0 h, nur von Hand: Dienst setzen und fixieren');
 });
 
 test('no candidates: no rows (the list then says that nobody fits)', () => {

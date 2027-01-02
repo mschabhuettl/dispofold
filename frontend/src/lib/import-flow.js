@@ -2,7 +2,7 @@
 // messages, "master data changed" with keep or replace, the preview of an import keeping the changes made in
 // Dispofold (conflicts, notes), and the summary.
 import { monthLabel } from './dates.js';
-import { ask, guarded, h, saveBlob } from './dom.js';
+import { ask, guarded, h, keyboardBack, saveBlob } from './dom.js';
 import { messageText } from './codes.js';
 import { correctionsFold } from './corrections.js';
 import { conflictText, noteText, shortNames } from './data-files.js';
@@ -26,8 +26,12 @@ export function importSteps(ctx, result, current = () => null) {
   const made = new Set();
   let locked = false;
   const busy = (btn, fn) => async () => {
+    const back = keyboardBack(btn);
     btn.disabled = true;
-    try { await fn(); } finally { btn.disabled = Boolean(btn.off) || locked; }
+    try { await fn(); } finally {
+      btn.disabled = Boolean(btn.off) || locked;
+      back();
+    }
   };
   const button = (label, fn, primary = false, disabled = false) => {
     const b = h(`button.btn.${primary ? 'btn-primary' : 'btn-secondary'}`, { type: 'button', disabled }, label);

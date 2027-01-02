@@ -798,6 +798,7 @@ export const TEXTS = {
   'grid.compRest': 'Ersatzruhe',
   'grid.compRestCode': 'ER',
   'grid.absenceConflict': '{name}, aber Dienst {duty} geplant',
+  'grid.cellName': '{title}, {text}',
   'grid.onRequestLabel': '{label}, nur von Hand',
 
   // roster view
@@ -1056,7 +1057,7 @@ export const TEXTS = {
   'candidates.none': 'Niemand passt. Infrage kommt, wer an dem Tag frei ist und den Dienst ohne Regelverstoß übernehmen kann.',
   'candidates.onRequest': 'nur von Hand',
   'candidates.hours': 'geplant {planned} h von Ziel {target} h',
-  'candidates.item': '{name}, {code} am {day}, {hours}: Dienst setzen und fixieren',
+  'candidates.item': '{code}, {name}, {day}, {hours}: Dienst setzen und fixieren',
   'candidates.set': 'Dienst {code} am {day} für {name} gesetzt und fixiert',
   'candidates.gap': '{area}, {time}: fehlt {count}',
 

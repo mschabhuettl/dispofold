@@ -157,6 +157,7 @@ export async function render(root, ctx, params = []) {
   }
 
   let savedState = ''; // of the open form, as filled from the saved data (lib/form-state.js)
+  let opener = ''; // the button that opened it, gets the keyboard back from Abbrechen
   let retrying = false; // a conflict asks: the own values are not in a form meanwhile
   ctx.isDirty = () => {
     const form = root.querySelector('tr.edit-row form');
@@ -174,6 +175,7 @@ export async function render(root, ctx, params = []) {
    */
   function placeForm(kind, key, form, saved) {
     savedState = formState(saved);
+    opener = key == null ? `[data-new="${kind}"]` : sel(kind, key);
     root.querySelector('tr.edit-row')?.remove();
     const table = root.querySelector(`[data-table="${kind}"]`);
     const cols = table.querySelector('thead tr').children.length;
@@ -186,7 +188,7 @@ export async function render(root, ctx, params = []) {
 
   const problems = () => h('div.form-problems', { 'aria-live': 'polite', style: { flexBasis: '100%' } });
   const formButtons = () => [h('button.btn.btn-primary.btn-small', { type: 'submit' }, t('common.save')),
-    h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: draw }, t('common.cancel'))];
+    h('button.btn.btn-secondary.btn-small', { type: 'button', onclick: () => { draw(); root.querySelector(opener)?.focus(); } }, t('common.cancel'))];
 
   /** The form of an object; values refill it (after a conflict), else it shows the object as stored. */
   function openForm(kind, key, values = null) {
@@ -240,6 +242,7 @@ export async function render(root, ctx, params = []) {
         return undefined;
       }) });
     placeForm('areas', areaId, form, priorityForm({ dataset, area }));
+    opener = `[data-priority="${CSS.escape(String(areaId))}"]`;
   }
 
   async function busy(form, action) {

@@ -153,7 +153,7 @@ function chips(ctx, dataset, list, popover) {
         : rows.length
           ? h('ul', {}, rows.map(({ person, hit }) => h('li', {},
             h('button', { type: 'button', onclick: () => ctx.navigate(`person/${encodeURIComponent(person.id)}`) },
-              h('span.candidate-name', {}, personName(person)), h('span', {}, hit.date ? dayLabel(hit.date) : t('roster.chipMonth')),
+              h('span.candidate-name', {}, personName(person)), ' ', h('span', {}, hit.date ? dayLabel(hit.date) : t('roster.chipMonth')), ' ',
               h('span.hit-text.muted', {}, hitText(hit, areaName, shiftCodes(dataset), ctx.month))),
             hit.date && h('a.cell-link', { href: cellHref(person.id, hit.date),
               'aria-label': t('wishOverview.showLabel', { name: personName(person), day: dayLabel(hit.date) }) }, t('wishOverview.show')))))
@@ -345,7 +345,7 @@ function gapItem(ctx, dataset, areaName, g, ask, popover) {
       codes.length > 0 && info(t('check.gaps.functions', { codes: codes.join(', ') }), areaName.get(g.areaId) ?? g.areaId)),
     h('td', {}, gapTime(g)), h('td', {}, String(g.required - g.planned)),
     ask && h('td', {}, candidateButton(popover, { api: ctx.api, month: ctx.month, gap: g, dataset,
-      onSet: () => { popover.close(); ctx.setMonth(ctx.month); } })));
+      onSet: () => ctx.setMonth(ctx.month) })));
 }
 
 /** Findings on the master data with what to do and where. */

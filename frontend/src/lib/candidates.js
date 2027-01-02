@@ -19,9 +19,10 @@ export function candidateRows(candidates, people, shifts) {
     const day = dayLabel(c.date);
     const hours = t('candidates.hours', { planned: fmt.num(c.plannedHours, 1), target: fmt.num(c.targetHours, 1) });
     const onRequest = c.onRequest === true;
-    const label = t('candidates.item', { name, code, day, hours });
+    // the name of the button: in the order it shows them, so that voice control finds it by what is read there
+    const label = t('candidates.item', { name, code, day, hours: onRequest ? `${hours}, ${t('candidates.onRequest')}` : hours });
     return { key: `${c.personId}|${c.date}|${c.shiftId}`, name, code, color: s?.color ?? null, day, hours, onRequest,
-      label: onRequest ? `${label} (${t('candidates.onRequest')})` : label, request: candidateRequest(c) };
+      label, request: candidateRequest(c) };
   });
 }
 

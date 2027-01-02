@@ -8,7 +8,7 @@ import { printHeader } from '../lib/print.js';
 import { needsRulesForCategories, onRequestTest } from '../lib/restrictions.js';
 import { t } from '../lib/texts.js';
 import { gapsWithCandidates } from './candidate-list.js';
-import { cellChoice, createPopover, dayClass, dayHeader, legendBox, lightThemeWhilePrinting, rovingGrid, stickyHeights } from './grid-shared.js';
+import { cellChoice, cellName, createPopover, dayClass, dayHeader, legendBox, lightThemeWhilePrinting, rovingGrid, stickyHeights } from './grid-shared.js';
 import { printItem } from './plan-output.js';
 
 const NAME_LABELS = { short: t('functions.names.short'), full: t('functions.names.full') };
@@ -139,7 +139,8 @@ export async function render(root, ctx) {
       'aria-haspopup': open ? 'dialog' : null, 'aria-disabled': open ? null : 'true', tabindex: '-1',
       'data-cell': `gaps|${row.area.id}|${day.date}`, 'data-r': String(r), 'data-c': String(col),
       onclick: (e) => { if (open && editable()) openGap(e.currentTarget, row.area, c, day); } },
-    c.kind === 'gaps' ? shortGapLines(c) : '');
+    // the spaces keep the lines apart where they are read or spoken as one text
+    c.kind === 'gaps' ? shortGapLines(c).flatMap((line) => [line, ' ']) : '');
   }
 
   function positionRow(row, r, days) {
@@ -153,18 +154,20 @@ export async function render(root, ctx) {
     let label;
     let cls = 'cell-btn';
     let inner = '';
+    let shown = ''; // the short name in the cell, when it shows that
     if (c.kind === 'person') {
       const cell = c.cell;
       const info = { name: c.name, day: dayLabel(day.date), label: cell.onRequest ? t('grid.onRequestLabel', { label: cell.label }) : cell.label };
       label = cell.pinned ? t('roster.cellTitlePinned', info) : t('roster.cellTitle', info);
       cls += `${cell.pinned ? ' cell-pinned' : ''}${cell.conflict ? ' cell-hard' : ''}${cell.onRequest ? ' cell-on-request' : ''}`;
       inner = h('span.cell-code', shift.color ? { class: 'tinted', style: tintStyle(shift.color) } : {}, personLabel(c.person, c.name, nameMode));
+      if (inner.textContent !== c.name) shown = inner.textContent;
     } else {
       label = t('functions.emptyTitle', { shift: shift.name, day: dayLabel(day.date) });
       cls += ' cell-free';
     }
     // always focusable for arrow navigation; read-only cells do nothing on Enter or click
-    return h('button', { type: 'button', class: cls, title: label, 'aria-label': label, 'aria-haspopup': open ? 'dialog' : null,
+    return h('button', { type: 'button', class: cls, title: label, 'aria-label': cellName(label, shown), 'aria-haspopup': open ? 'dialog' : null,
       'aria-disabled': open ? null : 'true', tabindex: '-1', 'data-cell': `${shift.id}|${row.index}|${day.date}`,
       'data-r': String(r), 'data-c': String(col),
       onclick: (e) => {
@@ -239,7 +242,7 @@ export async function render(root, ctx) {
 }
 
 function legend(canEdit) {
-  return h('div.legend', { 'aria-label': t('roster.legend') },
+  return h('div.legend', { role: 'group', 'aria-label': t('roster.legend') },
     h('span', {}, h('span.swatch.weekend', {}), t('roster.legend.weekend')),
     h('span', {}, h('span.swatch.holiday', {}), t('roster.legend.holiday')),
     h('span', {}, h('span.cell-code.pinned', {}, 'ABC'), ' ', t('roster.legend.pinned')),

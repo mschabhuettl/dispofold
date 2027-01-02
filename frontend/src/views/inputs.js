@@ -494,6 +494,8 @@ export async function render(root, ctx) {
       : r.kind === 'NOT_SHIFT' ? t('inputs.wishText.notShift', { shift: shiftLabel(r.shiftId) }) : r.kind);
 
   function draw() {
+    const list = Object.keys(sections).find((key) => sections[key].contains(document.activeElement));
+    const place = list && document.activeElement.closest('tbody tr')?.sectionRowIndex;
     sections.absences.replaceChildren(rangeTable());
     const counts = new Map();
     for (const w of period.wishes) counts.set(w.personId, (counts.get(w.personId) ?? 0) + 1);
@@ -529,6 +531,14 @@ export async function render(root, ctx) {
     // the rows of the last change: into view once (they may be far down the list)
     if (scrollToMarked) root.querySelector('tr.row-added')?.scrollIntoView({ block: 'center' });
     scrollToMarked = false;
+    // the button of a removed entry had the keyboard: it goes on at the row now in its place, else at the heading of
+    // the list (not on a button: a key held down would remove the next entry too)
+    if (list) {
+      const rows = sections[list].querySelectorAll('tbody tr');
+      const next = rows[Math.min(place ?? 0, rows.length - 1)] ?? root.querySelector(`#h-${list}`);
+      next.tabIndex = -1;
+      next.focus({ preventScroll: true });
+    }
   }
   draw();
 
