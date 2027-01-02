@@ -3,20 +3,43 @@
 Für Dispofold selbst gilt `LICENSE`. Die folgenden Fremdkomponenten behalten ihre eigenen Lizenzen. Diese Datei liegt
 auch in den Images (`/app/THIRD_PARTY.md`, `/usr/share/nginx/html/THIRD_PARTY.md`) und in den Desktop-Paketen.
 
+Lizenzen stehen hier ausgeschrieben (EPL 1.0, MPL 2.0). Die Tabelle der Rust-Crates und die je Release erzeugte Liste
+übernehmen die Schreibweise der Pakete (`EPL-1.0` oder `EPL 1.0`); gemeint ist dieselbe Lizenz.
+
 ## Vereinbarkeit mit der AGPL-3.0
 
-Dispofold steht unter `AGPL-3.0-only`. Die Lizenzen unten sind damit vereinbar:
+Dispofold steht unter `AGPL-3.0-only`. Die Lizenzen unten sind damit vereinbar (eine technische Einschätzung, keine
+Rechtsberatung):
 
-- Freizügige Lizenzen (MIT, Apache 2.0, BSD, ISC, Zlib, Unicode-3.0, Unlicense, CC0, 0BSD, PostgreSQL License,
-  SIL OFL 1.1 für Schriften, CC BY 4.0 für Icons) dürfen in ein AGPL-Werk aufgenommen werden.
+- Freizügige Lizenzen (MIT, MIT-0, Apache 2.0, BSD, EDL 1.0, UPL 1.0, ISC, Zlib, Unicode-3.0, Unlicense, CC0, 0BSD,
+  PostgreSQL License, SIL OFL 1.1 für Schriften, CC BY 4.0 für Icons) dürfen in ein AGPL-Werk aufgenommen werden.
 - MPL 2.0 (fünf Crates, H2 mit Wahl der MPL 2.0) erlaubt die Weitergabe unter der GPL-Familie (Abschnitt 3.3);
   keine dieser Komponenten trägt den Vermerk "Incompatible With Secondary Licenses".
-- Eclipse Temurin (GPL 2.0 mit Classpath Exception) und die Pakete der Basis-Images sind eigenständige Programme,
-  die nur mitgeliefert werden (Zusammenstellung nach Abschnitt 5 der AGPL), nicht Teil von Dispofold.
+- EPL 1.0 und 2.0 allein wären es nicht; jede dieser Bibliotheken steht aber wahlweise unter einer zweiten Lizenz, und
+  Dispofold nutzt sie unter dieser: Vert.x unter Apache 2.0, H2 unter MPL 2.0, JTS unter EDL 1.0, die
+  Jakarta-Schnittstellen und Eclipse Parsson unter GPL 2.0 mit Classpath Exception.
+- GPL 2.0 mit Classpath Exception bei Java-Bibliotheken der Anwendung (SmallRye JDK Classfile API Backport, dazu die
+  eben genannten von Jakarta und Parsson): Das ist die GPL nur in Version 2, ohne die Ausnahme also nicht vereinbar.
+  Die Ausnahme erlaubt, die Bibliothek mit Programmen unter beliebiger Lizenz zu verbinden und das Ergebnis
+  weiterzugeben.
+- LGPL 2.1 (JBoss Transaction SPI): Die Lizenz erlaubt die Nutzung in Programmen unter anderen Lizenzen (Abschnitt 6)
+  und den Wechsel zur GPL auch in neueren Versionen (Abschnitt 3); die GPL 3.0 lässt sich mit der AGPL 3.0 verbinden.
+  Dasselbe gilt für zwei Klassen in `narayana-jta`[^narayana] und für die LGPL-Bibliotheken im AppImage.
+- GPL 2.0 oder später (`libjbig0` im AppImage, von der TIFF-Bibliothek verwendet): "oder später" schließt die GPL 3.0
+  ein. Copyright-Dateien weiterer Pakete im AppImage nennen die GPL für einzelne Dateien, neben der Lizenz der
+  Bibliothek selbst.
+- Eclipse Temurin (GPL 2.0 mit Classpath Exception) und die Alpine-Pakete der Basis-Images (darunter GPL 2.0 und GPL
+  3.0) sind eigenständige Programme, die nur mitgeliefert werden (Zusammenstellung nach Abschnitt 5 der AGPL), nicht
+  Teil von Dispofold.
+- CPL 1.0 (LZMA-Entpacker von NSIS) ist mit der GPL-Familie nicht vereinbar, betrifft aber nur das Setup-Programm, das
+  Dispofold als Daten enthält; die Ausnahme dieser Lizenz nimmt damit gelinkten Code ausdrücklich aus.
 - Die C- und C++-Laufzeit von Microsoft (die Visual-C++-Laufzeit in `dispofold.exe` statisch gelinkt, in der
   Java-Laufzeit für Windows als DLLs) sind Systembibliotheken im Sinne der GPL-Familie.
 - Der WebView2-Bootstrapper von Microsoft liegt unverändert im Windows-Setup, mit Microsofts Signatur (der Bau
   prüft sie). Das Setup führt ihn nur aus, wenn WebView2 fehlt; er lädt WebView2 von Microsoft und installiert es.
+
+[^narayana]: Das POM und 417 Quelldateien von `narayana-jta` 7.3.4.Final stehen unter Apache 2.0, zwei Klassen zu
+    Infinispan (`InfinispanStoreEnvironmentBean` und `InfinispanStoreEnvironmentBeanMBean`) nur unter LGPL 2.1.
 
 ## Im Repository enthalten
 
@@ -28,8 +51,8 @@ Dispofold steht unter `AGPL-3.0-only`. Die Lizenzen unten sind damit vereinbar:
 
 | Komponente | Version | Lizenz | Verwendung |
 |---|---|---|---|
-| Bryntum Scheduler Community (`@bryntum/scheduler-community`, `@bryntum/core-community`, `@bryntum/grid-community`, `@bryntum/engine-community`) | 8.0.0 | MIT | Zeitachse je Bereich; die Lizenz wird als `vendor/bryntum/LICENSE.txt` mit ausgeliefert |
-| Font Awesome Free (Teil von `@bryntum/core-community`) | 6.7.2 | Icons CC BY 4.0, Schrift SIL OFL 1.1, Code MIT | Icons der Zeitachse |
+| Bryntum Scheduler Community (`@bryntum/scheduler-community`, `@bryntum/core-community`, `@bryntum/grid-community`, `@bryntum/engine-community`) | 8.0.0 | MIT | Zeitachse je Bereich; ausgeliefert mit der Lizenz (`vendor/bryntum/LICENSE.txt`) und Bryntums Liste der darin verwendeten fremden Teile (`vendor/bryntum/licenses.md`) |
+| Font Awesome Free (Teil von `@bryntum/core-community`) | 6.7.2 | Icons CC BY 4.0, Schrift SIL OFL 1.1, Code MIT | Icons der Zeitachse; der Lizenztext der Schrift liegt als `vendor/fontawesome/OFL.txt` bei |
 | esbuild | 0.25.10 | MIT | Frontend-Build |
 | axe-core | 4.14.1 | MPL 2.0 | nur die Prüfung der Barrierefreiheit in der Entwicklung, nicht ausgeliefert |
 | marked | 18.1.2 | MIT | Frontend-Build: die eingebaute Anleitung aus `docs/anleitung/` und die Seite „Alle Änderungen“ (der Code selbst wird nicht ausgeliefert) |
@@ -39,7 +62,7 @@ Dispofold steht unter `AGPL-3.0-only`. Die Lizenzen unten sind damit vereinbar:
 | Timefold Solver Community Edition | 2.8.0 | Apache 2.0 | Solver |
 | Apache POI | 5.4.1 | Apache 2.0 | Excel-Export |
 | H2 Database | über Quarkus | MPL 2.0 oder EPL 1.0 | verschlüsselte Datenbank der Desktop-Version |
-| Eclipse Temurin JDK 21 (über jlink, für Linux, Windows und macOS) | 21.0.13+9 | GPL 2.0 mit Classpath Exception | mitgelieferte Java-Laufzeit der Desktop-Version (`runtime/`); Lizenztexte im Ordner `legal/` der Laufzeit |
+| Eclipse Temurin JDK 21 (über jlink, für Linux, Windows und macOS) | 21.0.13+9 | GPL 2.0 mit Classpath Exception | mitgelieferte Java-Laufzeit der Desktop-Version (`runtime/`); Lizenztexte im Ordner `legal/` der Laufzeit. Ausnahme Flatpak: dort entsteht die Laufzeit aus dem OpenJDK 21 der Erweiterung `org.freedesktop.Sdk.Extension.openjdk21`, unter derselben Lizenz |
 | Tauri und die Rust-Crates des Programmfensters | siehe unten | siehe unten | Programmfenster der Desktop-Version (`desktop-shell/`) |
 | NSIS (Laufzeit des Windows-Setups mit den Plugins System, nsDialogs und StartMenu) | 3 | zlib-Lizenz; LZMA-Entpacker CPL 1.0 mit Ausnahme für das Linken | Windows-Setup |
 | nsis_tauri_utils | über Tauri | MIT oder Apache 2.0 | Windows-Setup |
@@ -47,11 +70,11 @@ Dispofold steht unter `AGPL-3.0-only`. Die Lizenzen unten sind damit vereinbar:
 | Microsoft Visual C++ Runtime und Universal C Runtime (`vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll`, `ucrtbase.dll`, `api-ms-win-*.dll`) | mit Temurin 21.0.13+9 | weitergebbare Systembibliotheken nach den Lizenzbedingungen von Microsoft | Teil der Java-Laufzeit für Windows (`runtime\bin`), von Microsoft signiert |
 | Microsoft Visual-C++-Laufzeit (statisch) und Windows SDK (über `cargo-xwin`) | CRT 14.44.17.14, SDK 10.0.26100 | Lizenzbedingungen von Microsoft | Visual-C++-Laufzeit statisch in `dispofold.exe` gelinkt (`static_vcruntime`); die Universal C Runtime nimmt es aus Windows; das SDK liefert beim Bauen nur Importbibliotheken |
 | Flyway | über Quarkus | Apache 2.0 | Datenbankmigrationen |
-| Brotli4j mit der nativen Brotli-Bibliothek für Linux (`libbrotli.so` im JAR) | 1.23.0 | Apache 2.0, Brotli selbst MIT | über Quarkus; liegt in allen Desktop-Paketen, wird nur unter Linux geladen |
+| Brotli4j mit der nativen Brotli-Bibliothek (im JAR `native-<System>`) | 1.23.0 | Apache 2.0, Brotli selbst MIT | über Quarkus; je System eine eigene native Bibliothek (Linux x86_64, Linux aarch64, macOS aarch64); unter Windows, im Update-Paket und im Backend-Image (auch arm64) liegt die für Linux x86_64 bei; wo sie nicht zum System passt, wird sie nicht geladen |
 | PostgreSQL JDBC-Treiber | über Quarkus | BSD-2-Clause | Datenbankzugriff |
 | PostgreSQL (Docker-Image `postgres:17-alpine`) | 17 | PostgreSQL License | Datenbank |
 | nginx (Docker-Image `nginxinc/nginx-unprivileged:1.30-alpine`) | 1.30 | BSD-2-Clause | Auslieferung der Oberfläche, Weiterleitung an das Backend |
-| Alpine Linux, Debian (Basis der Images) | siehe Images | verschiedene freie Lizenzen der Pakete | Betriebssystem in den Images |
+| Alpine Linux (Basis aller Images) | siehe Images | verschiedene freie Lizenzen der Pakete | Betriebssystem in den Images |
 | Eclipse Temurin (Docker-Images) | 21 | GPL 2.0 mit Classpath Exception | Java-Laufzeit |
 | Apache httpd (Docker-Image `httpd:2.4-alpine`, nur `htpasswd`) | 2.4 | Apache 2.0 | nur `scripts/make-env.sh` für Test-Stacks, nicht ausgeliefert |
 | pytest, ruff | siehe `tools/demodata/requirements-dev.txt` | MIT | nur Tests und Lint des Demodaten-Generators |
@@ -65,10 +88,9 @@ kommerzielle Testversionen und dürfen nicht verwendet werden, ebenso die Stufen
 ## Java-Bibliotheken der Anwendung
 
 Neben den oben genannten liefert die Anwendung (Images, Desktop-Pakete, Update-Paket) rund 200 Java-Bibliotheken
-aus, die Quarkus, Timefold und Apache POI mitbringen. Die vollständige Liste mit den Lizenzangaben der Maven-POMs
-erzeugt `cd backend && ./mvnw -q org.codehaus.mojo:license-maven-plugin:2.4.0:add-third-party
--Dlicense.excludedScopes=test,provided,system` in `target/generated-sources/license/THIRD-PARTY.txt`. Stand
-0.13.0 stehen alle unter Apache 2.0 außer:
+aus, die Quarkus, Timefold und Apache POI mitbringen. Die vollständige Liste mit Versionen und Lizenzen wird je
+Release erzeugt (`scripts/release/sbom.sh`), siehe `Dispofold-<version>-third-party-licenses.txt` beim Release. Alle
+stehen unter Apache 2.0 außer den folgenden und den oben genannten (H2, PostgreSQL JDBC-Treiber):
 
 | Bibliothek | Version | Lizenz |
 |---|---|---|
@@ -80,17 +102,39 @@ erzeugt `cd backend && ./mvnw -q org.codehaus.mojo:license-maven-plugin:2.4.0:ad
 | curvesapi (über Apache POI) | 1.08 | BSD-3-Clause |
 | CRaC API (`org.crac`) | 1.5.0 | BSD-2-Clause |
 | HdrHistogram | 2.2.2 | BSD-2-Clause oder CC0 |
-| GraalVM SDK (`nativeimage`, `word`) | 25.0.4.1 | Universal Permissive License 1.0 |
+| GraalVM SDK (`nativeimage`, `word`) | 25.0.4.1 | UPL 1.0 (Universal Permissive License) |
 | Reactive Streams | 1.0.4 | MIT-0 |
 | SLF4J API | 2.0.18 | MIT |
-| JBoss Transaction SPI | 8.0.0.Final | Apache 2.0 (das POM nennt "Public Domain", das Repository des Projekts Apache 2.0) |
+| JBoss Transaction SPI | 8.0.0.Final | LGPL 2.1 oder später (das POM nennt "Public Domain"; maßgeblich sind die Köpfe der Quelldateien, eine davon, `ImportedTransaction`, nennt nur die Version 2.1) |
+
+## Quellcode
+
+Quelltexte der Bestandteile unter MPL, LGPL und GPL mit Classpath Exception, die Dispofold unverändert verwendet:
+
+- H2 Database: <https://github.com/h2database/h2database>
+- SmallRye JDK Classfile API Backport: <https://github.com/smallrye/jdk-classfile-backport>
+- JBoss Transaction SPI: <https://repo.maven.apache.org/maven2/org/jboss/jboss-transaction-spi/8.0.0.Final/>
+  (`-sources.jar`)
+- Eclipse Temurin 21.0.13+9: <https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13%2B9>
+  (`OpenJDK21U-jdk-sources_21.0.13_9.tar.gz`)
+- Crates unter MPL 2.0: `cssparser` und `cssparser-macros` <https://github.com/servo/rust-cssparser>, `selectors`
+  <https://github.com/servo/stylo>, `dtoa-short` <https://github.com/upsuper/dtoa-short>, `option-ext`
+  <https://github.com/soc/option-ext>
+- Jakarta-Schnittstellen und Eclipse Parsson: Die Adresse des Repositorys steht im POM der jeweiligen Bibliothek.
 
 ## Weitergabe als Images
 
 Die Release-Archive und Registries enthalten fertige Images. Damit werden neben dem eigenen Code auch die
 Basis-Images weitergegeben: Eclipse Temurin JRE (Backend), nginx (Frontend) und PostgreSQL
-(Datenbank, nur im Archiv), jeweils mit den Paketen ihrer Linux-Distribution. Deren Lizenztexte liegen in den
-Images selbst (z. B. `/usr/share/doc`, `/usr/share/licenses`, `/opt/java/openjdk/legal`).
+(Datenbank, nur im Archiv), jeweils mit Paketen von Alpine Linux. Darunter sind Pakete unter GPL 2.0 (z. B. BusyBox
+und apk-tools) und unter GPL 3.0 oder später (z. B. GnuPG und coreutils im Backend, bash in der Datenbank).
+
+Die Lizenztexte dieser Pakete liegen nicht in den Images. Welches Paket unter welcher Lizenz steht, sagt in jedem
+Image die Paketdatenbank `/lib/apk/db/installed` (Felder `P` Paket, `V` Version, `L` Lizenz, `c` Commit der
+Bauanleitung); die Bauanleitungen mit den Adressen der Quelltexte und den Patches stehen in
+<https://gitlab.alpinelinux.org/alpine/aports>. Lizenztexte liegen nur für die Java-Laufzeit
+(`/opt/java/openjdk/legal` im Backend) und für nginx mit seinen Modulen (`/usr/share/licenses/nginx*/COPYRIGHT` im
+Frontend, diese Pakete kommen von nginx.org) bei.
 
 ## Rust-Crates des Programmfensters
 

@@ -63,6 +63,7 @@ const vendor = [
   ['scheduler-community/svalbard-light.css', 'bryntum/svalbard-light.css'],
   ['scheduler-community/svalbard-dark.css', 'bryntum/svalbard-dark.css'],
   ['scheduler-community/LICENSE', 'bryntum/LICENSE.txt'],
+  ['scheduler-community/licenses.md', 'bryntum/licenses.md'],
   ['core-community/fontawesome/css/fontawesome.css', 'fontawesome/css/fontawesome.css'],
   ['core-community/fontawesome/css/solid.css', 'fontawesome/css/solid.css'],
   ['core-community/fontawesome/webfonts/fa-solid-900.woff2', 'fontawesome/webfonts/fa-solid-900.woff2'],
@@ -72,6 +73,12 @@ for (const [from, to] of vendor) {
   mkdirSync(dirname(target), { recursive: true });
   cpSync(join(nm, from), target);
 }
+// The package has no licence file for the Font Awesome font: OFL.txt is the notice of Font Awesome's stylesheet and the
+// licence text from the package's licenses.md (there under other fonts).
+const faNotice = readFileSync(join(nm, 'core-community/fontawesome/css/fontawesome.css'), 'utf8').match(/^\/\*!\n([\s\S]*?) \*\//)?.[1].replace(/^ \* /gm, '');
+const ofl = readFileSync(join(nm, 'core-community/licenses.md'), 'utf8').match(/^-+\nSIL OPEN FONT LICENSE Version 1\.1[\s\S]*?(?=^```$)/m)?.[0];
+if (!faNotice?.includes('Copyright') || !ofl) throw new Error('the notice or the licence text of Font Awesome is no longer where build.mjs looks for it');
+writeFileSync(join(dist, 'vendor/fontawesome/OFL.txt'), `${faNotice}\n${ofl}`);
 
 // All scripts get a content hash in the name (name-XXXXXXXX.js), so the server can cache them as immutable;
 // the HTML pages are rewritten to the hashed names below and are themselves never cached.
