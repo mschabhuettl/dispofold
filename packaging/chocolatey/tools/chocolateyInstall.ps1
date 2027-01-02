@@ -17,8 +17,8 @@ if (-not $registered) {
 $packageArgs = @{
   packageName    = $env:ChocolateyPackageName
   fileType       = 'exe'
-  url64bit       = 'https://github.com/mschabhuettl/dispofold/releases/download/v0.73.0/Dispofold-0.73.0-windows-setup.exe'
-  checksum64     = '37D5F8483E62413220C3093909729E8E0E90A082D3604CB4DC7A23B236D3EB49'
+  url64bit       = 'https://github.com/mschabhuettl/dispofold/releases/download/v0.84.0/Dispofold-0.84.0-windows-setup.exe'
+  checksum64     = '64FB3E896401ABEA2CD9A2568EB5A584351958FA5FEB50D126D10DED4AAF521B'
   checksumType64 = 'sha256'
   silentArgs     = '/S'
   validExitCodes = @(0)
