@@ -45,7 +45,7 @@ page.on('pageerror', (e) => check('no page error', false, e.message));
 page.on('dialog', () => {}); // the questions stay open for the keyboard
 
 /** What has the keyboard: a short name, and what is wrong with it ('' nothing). */
-const focused = () => page.evaluate(() => {
+const focusedNow = () => page.evaluate(() => {
   const el = document.activeElement;
   if (!el || el === document.body) return { name: 'the page itself', problem: 'nothing has the focus', lost: true };
   const name = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''} "${(el.getAttribute('aria-label') ?? el.textContent).trim().slice(0, 40)}"`;
@@ -69,6 +69,15 @@ const focused = () => page.evaluate(() => {
     : !hit || !(shown.contains(hit) || hit.contains(shown) || hit.closest('label')?.contains(shown)) ? `covered by ${hit?.tagName}.${hit?.className}` : '';
   return { name, problem, lost: false };
 });
+/** A scroll or a layout that is still moving is not a defect: look again for up to 2 s before a position problem counts. */
+async function focused() {
+  let f = await focusedNow();
+  for (let i = 0; i < 20 && /^(outside the window|covered by)/.test(f.problem); i++) {
+    await page.waitForTimeout(100);
+    f = await focusedNow();
+  }
+  return f;
+}
 const is = (selector) => page.evaluate((s) => document.activeElement.matches(s), selector);
 const seen = new Set();
 /** The stop the keyboard is on is visible; each place is reported once. */
