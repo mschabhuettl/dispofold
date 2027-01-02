@@ -5,18 +5,38 @@ auch in den Images (`/app/THIRD_PARTY.md`, `/usr/share/nginx/html/THIRD_PARTY.md
 
 ## Vereinbarkeit mit der AGPL-3.0
 
-Dispofold steht unter `AGPL-3.0-only`. Die Lizenzen unten sind damit vereinbar:
+Dispofold steht unter `AGPL-3.0-only`. Die Lizenzen unten sind damit vereinbar (eine technische Einschätzung, keine
+Rechtsberatung):
 
-- Freizügige Lizenzen (MIT, Apache 2.0, BSD, ISC, Zlib, Unicode-3.0, Unlicense, CC0, 0BSD, PostgreSQL License,
-  SIL OFL 1.1 für Schriften, CC BY 4.0 für Icons) dürfen in ein AGPL-Werk aufgenommen werden.
+- Freizügige Lizenzen (MIT, MIT-0, Apache 2.0, BSD, EDL 1.0, UPL 1.0, ISC, Zlib, Unicode-3.0, Unlicense, CC0, 0BSD,
+  PostgreSQL License, SIL OFL 1.1 für Schriften, CC BY 4.0 für Icons) dürfen in ein AGPL-Werk aufgenommen werden.
 - MPL 2.0 (fünf Crates, H2 mit Wahl der MPL 2.0) erlaubt die Weitergabe unter der GPL-Familie (Abschnitt 3.3);
   keine dieser Komponenten trägt den Vermerk "Incompatible With Secondary Licenses".
-- Eclipse Temurin (GPL 2.0 mit Classpath Exception) und die Pakete der Basis-Images sind eigenständige Programme,
-  die nur mitgeliefert werden (Zusammenstellung nach Abschnitt 5 der AGPL), nicht Teil von Dispofold.
+- EPL 1.0 und 2.0 allein wären es nicht; jede dieser Bibliotheken steht aber wahlweise unter einer zweiten Lizenz, und
+  Dispofold nutzt sie unter dieser: Vert.x unter Apache 2.0, H2 unter MPL 2.0, JTS unter EDL 1.0, die
+  Jakarta-Schnittstellen und Eclipse Parsson unter GPL 2.0 mit Classpath Exception.
+- GPL 2.0 mit Classpath Exception bei Java-Bibliotheken der Anwendung (SmallRye JDK Classfile API Backport, dazu die
+  eben genannten von Jakarta und Parsson): Das ist die GPL nur in Version 2, ohne die Ausnahme also nicht vereinbar.
+  Die Ausnahme erlaubt, die Bibliothek mit Programmen unter beliebiger Lizenz zu verbinden und das Ergebnis
+  weiterzugeben.
+- LGPL 2.1 (JBoss Transaction SPI): Die Lizenz erlaubt die Nutzung in Programmen unter anderen Lizenzen (Abschnitt 6)
+  und den Wechsel zur GPL auch in neueren Versionen (Abschnitt 3); die GPL 3.0 lässt sich mit der AGPL 3.0 verbinden.
+  Dasselbe gilt für zwei Klassen in `narayana-jta`[^narayana] und für die LGPL-Bibliotheken im AppImage.
+- GPL 2.0 oder später (`libjbig0` im AppImage, von der TIFF-Bibliothek verwendet): "oder später" schließt die GPL 3.0
+  ein. Copyright-Dateien weiterer Pakete im AppImage nennen die GPL für einzelne Dateien, neben der Lizenz der
+  Bibliothek selbst.
+- Eclipse Temurin (GPL 2.0 mit Classpath Exception) und die Alpine-Pakete der Basis-Images (darunter GPL 2.0 und GPL
+  3.0) sind eigenständige Programme, die nur mitgeliefert werden (Zusammenstellung nach Abschnitt 5 der AGPL), nicht
+  Teil von Dispofold.
+- CPL 1.0 (LZMA-Entpacker von NSIS) ist mit der GPL-Familie nicht vereinbar, betrifft aber nur das Setup-Programm, das
+  Dispofold als Daten enthält; die Ausnahme dieser Lizenz nimmt damit gelinkten Code ausdrücklich aus.
 - Die C- und C++-Laufzeit von Microsoft (die Visual-C++-Laufzeit in `dispofold.exe` statisch gelinkt, in der
   Java-Laufzeit für Windows als DLLs) sind Systembibliotheken im Sinne der GPL-Familie.
 - Der WebView2-Bootstrapper von Microsoft liegt unverändert im Windows-Setup, mit Microsofts Signatur (der Bau
   prüft sie). Das Setup führt ihn nur aus, wenn WebView2 fehlt; er lädt WebView2 von Microsoft und installiert es.
+
+[^narayana]: Das POM und 417 Quelldateien von `narayana-jta` 7.3.4.Final stehen unter Apache 2.0, zwei Klassen zu
+    Infinispan (`InfinispanStoreEnvironmentBean` und `InfinispanStoreEnvironmentBeanMBean`) nur unter LGPL 2.1.
 
 ## Im Repository enthalten
 
